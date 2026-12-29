@@ -1,8 +1,8 @@
 // 손맛의 시간 (docs/refactor-plan.md 12단계 ④): 타격 히트스톱, 저스트 회피 슬로모션, 패링·처치 뒤 여운 슬로우아웃,
-// 카메라 줌 펀치. 모두 실제 시간(ms)으로 줄고, 장면은 매 프레임 advance()가 돌려주는 배율로 게임 시계를 움직인다.
+// 큰 순간의 화면 확대. 모두 실제 시간(ms)으로 줄고, 장면은 매 프레임 advance()가 돌려주는 배율로 게임 시계를 움직인다.
 // Phaser 없이 Node 테스트로 확인한다(tools/time-feel.test.mjs). 장면이 resetState()에서 새로 만든다.
-import { BLOCK, HERO_HURT_FEEL, JUST_DODGE } from '../../../config.ts';
-import { gameTimeScale, hurtZoom } from '../../../combat/hitFeel.ts';
+import { BLOCK, JUST_DODGE } from '../../../config.ts';
+import { gameTimeScale } from '../../../combat/hitFeel.ts';
 import { slowMotionScale } from '../../../combat/justDodge.ts';
 import { parryZoom } from '../../../combat/parry.ts';
 
@@ -17,11 +17,12 @@ export class TimeFeel {
   slowOutLeft = 0;
   private slowOutScale = BLOCK.slowOutScale;
   private slowOutMs = BLOCK.slowOutMs;
-  /** 카메라 줌 펀치: 시작 뒤 흐른 시간(ms, 비활성 -1)과 세기·들고 나는 시간 */
+  /** 화면 확대: 시작 뒤 흐른 시간(ms, 비활성 -1), 시작 배율과 가장 큰 배율, 들고 나는 시간 */
   private zoomElapsed = -1;
+  private zoomFrom = 1;
   private zoomPeak = 1;
-  private zoomInMs = BLOCK.zoomInMs;
-  private zoomOutMs = BLOCK.zoomOutMs;
+  private zoomInMs: number = BLOCK.zoomInMs;
+  private zoomOutMs: number = BLOCK.zoomOutMs;
 
   /** 히트스톱을 건다. 남은 것보다 길 때만 바꾼다(가장 긴 것이 이긴다). */
   hitStop(ms: number, isParry = false): void {
@@ -80,37 +81,27 @@ export class TimeFeel {
     return scale;
   }
 
-  /** 카메라 줌 펀치. 더 강한 줌이 진행 중이면 약한 줌으로 덮어쓰지 않는다. */
-  zoom(peak: number, inMs = BLOCK.zoomInMs, outMs = BLOCK.zoomOutMs): void {
-    if (peak <= 1) return;
-    if (this.zoomElapsed >= 0 && this.zoomPeak > 1 && peak < this.zoomPeak) return;
+  /** 화면 확대. 더 강한 확대가 진행 중이면 덮지 않고, 새로 시작하면 지금 배율에서 이어서 당긴다. */
+  zoom(peak: number, inMs: number = BLOCK.zoomInMs, outMs: number = BLOCK.zoomOutMs): void {
+    if (peak <= 1 || (this.zoomElapsed >= 0 && peak < this.zoomPeak)) return;
+    this.zoomFrom = this.zoomElapsed < 0 ? 1 : this.zoomNow();
     this.zoomElapsed = 0;
     this.zoomPeak = peak;
     this.zoomInMs = inMs;
     this.zoomOutMs = outMs;
   }
 
-  /** 시온 피격 시 카메라 역줌 펀치(peak < 1). 더 큰 변위의 줌이 진행 중이면 덮어쓰지 않는다. */
-  hurtZoom(peak: number, inMs = HERO_HURT_FEEL.zoomInMs, outMs = HERO_HURT_FEEL.zoomOutMs): void {
-    if (peak >= 1 || peak <= 0) return;
-    if (this.zoomElapsed >= 0 && Math.abs(peak - 1) < Math.abs(this.zoomPeak - 1)) return;
-    this.zoomElapsed = 0;
-    this.zoomPeak = peak;
-    this.zoomInMs = inMs;
-    this.zoomOutMs = outMs;
-  }
-
-  /** 줌 펀치를 step(ms)만큼 흘리고 카메라에 줄 배율을 돌려준다. 진행 중인 줌이 없으면 undefined, 끝나면 1. */
+  /** 확대를 step(ms)만큼 흘리고 카메라에 줄 배율을 돌려준다. 진행 중인 확대가 없으면 undefined, 끝나면 1. */
   stepZoom(step: number): number | undefined {
     if (this.zoomElapsed < 0) return undefined;
     this.zoomElapsed += step;
-    if (this.zoomElapsed >= this.zoomInMs + this.zoomOutMs) {
-      this.clearZoom();
-      return 1;
-    }
-    return this.zoomPeak < 1
-      ? hurtZoom(this.zoomElapsed, this.zoomPeak, this.zoomInMs, this.zoomOutMs)
-      : parryZoom(this.zoomElapsed, this.zoomPeak, this.zoomInMs, this.zoomOutMs);
+    if (this.zoomElapsed < this.zoomInMs + this.zoomOutMs) return this.zoomNow();
+    this.clearZoom();
+    return 1;
+  }
+
+  private zoomNow(): number {
+    return parryZoom(this.zoomElapsed, this.zoomPeak, this.zoomInMs, this.zoomOutMs, this.zoomFrom);
   }
 
   clearZoom(): void {

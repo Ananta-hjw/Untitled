@@ -138,7 +138,7 @@ export class HeroDamage {
   }
 
   /**
-   * 맞은 연출: 몸이 젖혀지고 짧게 굳으며, 붉은 섬광·먼지·화면 가장자리·흔들림·역줌·타격 정지·소리가 함께 난다.
+   * 맞은 연출: 몸이 젖혀지고 짧게 굳으며, 붉은 섬광·먼지·화면 가장자리·흔들림·타격 정지·소리가 함께 난다.
    * 피해가 크거나(최대 체력의 15% 이상) 강한 공격(heavy)이면 더 세게.
    */
   private recoil(taken: number, died: boolean, dir: Spot, forceHeavy: boolean): void {
@@ -163,8 +163,7 @@ export class HeroDamage {
       heavy ? HERO_HURT_FEEL.heavyVignetteAlpha : HERO_HURT_FEEL.vignetteAlpha,
       heavy ? HERO_HURT_FEEL.heavyVignetteMs : HERO_HURT_FEEL.vignetteMs,
     );
-    feedback.shakeFor(heavy ? 'hurtHeavy' : 'hurt');
-    feedback.feel.hurtZoom(heavy ? HERO_HURT_FEEL.heavyZoomOutPeak : HERO_HURT_FEEL.zoomOutPeak);
+    feedback.shakeFor(heavy ? 'hurtHeavy' : 'hurt', { x: nx, y: ny });
     feedback.hitStop(heavy ? 'hurtHeavy' : 'hurt');
   }
 }

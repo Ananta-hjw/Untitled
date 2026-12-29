@@ -3,7 +3,6 @@ import test from 'node:test';
 import { ATTACK_FEEL, BLOCK } from '../src/config.ts';
 import {
   attackTrailStyle,
-  attackZoomPeak,
   counterLungeDistance,
   damageNumberMotion,
   hitRecoilOffset,
@@ -62,18 +61,6 @@ test('연속 히트 카운터는 유지 시간 안에 누적되고 시간이 지
   assert.equal(isHitComboActive(combo, 2500 + ATTACK_FEEL.comboTimeoutMs + 1), false);
   combo = nextHitCombo(combo, 2500 + ATTACK_FEEL.comboTimeoutMs + 10, 1);
   assert.equal(combo.count, 1, '만료 뒤 새 타격은 1부터 다시 시작');
-});
-
-test('공격·처치 카메라 줌과 히트스톱은 일반 < 치명타 < 3타 < 처치 < 반격 < 마지막 적 막타 위계를 따른다', () => {
-  assert.equal(attackZoomPeak('normal', false, false), 1);
-  assert.ok(attackZoomPeak('crit', false, false) > 1);
-  assert.ok(attackZoomPeak('finisher', false, false) > attackZoomPeak('crit', false, false));
-  assert.ok(attackZoomPeak('normal', true, false) > attackZoomPeak('finisher', false, false));
-  assert.ok(attackZoomPeak('counter', false, false) > attackZoomPeak('normal', true, false));
-  assert.ok(attackZoomPeak('normal', true, true) > attackZoomPeak('counter', false, false));
-  // 일반 공격 줌은 정밀 패링보다 과하지 않고, 막타 킬 줌만 정밀 패링 수준으로 크게 터진다.
-  assert.ok(attackZoomPeak('counter', false, false) < BLOCK.zoomPeak);
-  assert.ok(hitStopMs('kill') > hitStopMs('normal') && hitStopMs('kill') < hitStopMs('counter'));
 });
 
 test('탄성 데미지 숫자는 초반 크게 팝인되었다가 안착하고 끝에서 부드럽게 사라진다', () => {

@@ -181,43 +181,22 @@ export function parrySlowOutScale(
   return scale + (1 - scale) * t * t;
 }
 
-/**
- * 정밀 패링 단계별 리듬 슬로우아웃 계산:
- * - 1·2회 정밀 패링: 슬로우아웃 없음(0ms)으로 '탁-탁!' 경쾌한 리듬 유지
- * - 3연속 정밀 패링: 짧은 여운 슬로우아웃(chainSlowOutMs)
- * - 연타 파훼(chainBreak): 묵직한 클라이맥스 슬로우아웃(135ms)
- */
-export function parrySlowOutFor(chain: number, chainBreak: boolean): { durationMs: number; scale: number } {
-  if (chainBreak) return { durationMs: 135, scale: BLOCK.slowOutScale };
-  if (chain >= 3) return { durationMs: BLOCK.chainSlowOutMs, scale: BLOCK.slowOutScale };
-  return { durationMs: 0, scale: 1 };
-}
-
 /** 정밀 패링 직후 발도 반격(Riposte) 스텝·검호 연계 창 안에 있는지. */
 export function isParryRiposteActive(now: number, riposteUntil: number): boolean {
   return now < riposteUntil;
 }
 
 /**
- * 패링 카메라 줌 펀치(실제 시간 기준).
- * inMs 동안 1 → peak로 빠르게 당겼다가 outMs에 걸쳐 부드럽게 1로 돌아온다.
+ * 큰 순간의 화면 확대(실제 시간 기준). inMs 동안 from → peak로 당겼다가 outMs에 걸쳐 1로 돌아온다.
+ * 양쪽 다 천천히 출발하고 천천히 멈춰, 화면 가장자리가 한 프레임에 크게 튀지 않는다.
  */
-export function parryZoom(
-  elapsedMs: number,
-  peak = BLOCK.zoomPeak,
-  inMs = BLOCK.zoomInMs,
-  outMs = BLOCK.zoomOutMs,
-): number {
+export function parryZoom(elapsedMs: number, peak: number, inMs: number = BLOCK.zoomInMs, outMs: number = BLOCK.zoomOutMs, from = 1): number {
   if (elapsedMs < 0 || elapsedMs >= inMs + outMs || peak <= 1) return 1;
-  if (elapsedMs < inMs) {
-    const t = elapsedMs / inMs;
-    const ease = 1 - (1 - t) * (1 - t);
-    return 1 + (peak - 1) * ease;
-  }
-  const t = (elapsedMs - inMs) / outMs;
-  const ease = (1 - t) * (1 - t);
-  return 1 + (peak - 1) * ease;
+  if (elapsedMs < inMs) return from + (peak - from) * ease(elapsedMs / inMs);
+  return peak + (1 - peak) * ease((elapsedMs - inMs) / outMs);
 }
+
+const ease = (t: number): number => t * t * (3 - 2 * t);
 
 /**
  * 패링 1~2프레임 임팩트 프레임 어두운 오버레이 투명도(실제 시간 기준).

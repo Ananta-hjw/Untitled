@@ -234,21 +234,6 @@ export function counterLungeDistance(
   return Math.max(ATTACK_FEEL.counterRushMinLunge, Math.min(ATTACK_FEEL.counterRushMaxLunge, desired));
 }
 
-/** 공격 종류와 처치 여부에 따른 미세 카메라 줌 펀치 최대 배율(1 = 줌 없음). */
-export function attackZoomPeak(
-  kind: StrikeHitKind | undefined,
-  killed: boolean,
-  lastKill: boolean,
-): number {
-  if (lastKill) return ATTACK_FEEL.lastKillZoomPeak;
-  let peak = 1;
-  if (kind === 'crit') peak = Math.max(peak, ATTACK_FEEL.critZoomPeak);
-  else if (kind === 'finisher') peak = Math.max(peak, ATTACK_FEEL.finisherZoomPeak);
-  else if (kind === 'counter') peak = Math.max(peak, ATTACK_FEEL.counterZoomPeak);
-  if (killed) peak = Math.max(peak, ATTACK_FEEL.killZoomPeak);
-  return peak;
-}
-
 /**
  * 데미지 숫자의 예리한 스냅 팝인 배율과 알파.
  * t ∈ [0, 1]: 초반 0~0.09 구간에서 짧고 날카롭게 찍힌 뒤 안착하고, 끝 0.72~1에서 사라진다.

@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import type { StyleRankSnapshot } from '../combat/styleRank';
+import type { PaintTurns } from '../core/paintTurns';
 import { restyle } from './restyle';
+import { sceneTurns } from './sceneTurns';
 
 /** 화면에 고정된 정보 표시: 체력·경험치 막대, 버전 표시, 첫 조작 안내, 레벨 업 알림. */
 
@@ -41,8 +43,21 @@ export interface CalloutStyle {
 const CALLOUT_Y = 212;
 const CALLOUT_MAX_QUEUE = 3;
 
+/** 배너 아랫줄: 흡수 단수와 태세 감소·내상 회복 같은 정보를 한 줄로 */
+function parrySubText({ absorb, chips }: ParryFeedbackInfo): string {
+  const parts: string[] = [];
+  if (absorb && absorb.tier > 0) {
+    const { name, tier, maxTier } = absorb;
+    parts.push(tier >= maxTier ? `${name} ${tier}/${maxTier} · 발도 가능!` : `${name} ${'◆'.repeat(tier)}${'◇'.repeat(maxTier - tier)} (${tier}/${maxTier})`);
+  }
+  for (const chip of chips ?? []) parts.push(chip.label);
+  return parts.join('  ·  ');
+}
+
 export class Hud {
   private readonly scene: Phaser.Scene;
+  /** 전투 중에 바뀌는 글자는 여기에 넣어 한 프레임에 하나씩 그린다 */
+  private readonly turns: PaintTurns;
   private readonly bar: Phaser.GameObjects.Graphics;
   private readonly hpText: Phaser.GameObjects.Text;
   private hpInitialized = false;
@@ -71,8 +86,6 @@ export class Hud {
   private readonly parryBg: Phaser.GameObjects.Graphics;
   private readonly parryTitle: Phaser.GameObjects.Text;
   private readonly parrySub: Phaser.GameObjects.Text;
-  /** 다음 프레임에 그릴 흡수 뱃지 */
-  private absorbNext?: HudAbsorbInfo;
   private readonly absorbBadge: Phaser.GameObjects.Container;
   private readonly absorbBg: Phaser.GameObjects.Graphics;
   private readonly absorbLabel: Phaser.GameObjects.Text;
@@ -90,6 +103,7 @@ export class Hud {
 
   constructor(scene: Phaser.Scene, hintText: string) {
     this.scene = scene;
+    this.turns = sceneTurns(scene);
 
     this.badge = scene.add
       .text(0, VIEW_HEIGHT - 8, `프로토타입 v${__APP_VERSION__}`, { fontFamily: FONT, fontSize: '15px', color: '#e9d7b0' })
@@ -377,31 +391,19 @@ export class Hud {
    * 메인 판정 제목과 흡수 단수·태세 감소·내상 회복 같은 핵심 정보를 한 카드 안에 정리해 가독성을 높인다.
    */
   showParryFeedback(info: ParryFeedbackInfo): void {
+    const subText = parrySubText(info);
+    this.turns.put('parry',
+      () => restyle(this.parryTitle, info.title, { color: info.titleColor, fontSize: info.heavy ? '25px' : '22px' }),
+      () => !!subText && restyle(this.parrySub, subText, { color: info.absorb?.textColor ?? info.chips?.[0]?.color ?? '#d9ecff' }),
+      () => this.openParryBanner(info, !!subText));
+  }
+
+  /** 글자가 다 그려진 뒤: 글자 너비에 맞춰 명판을 그리고 배너를 띄운다. */
+  private openParryBanner(info: ParryFeedbackInfo, hasSub: boolean): void {
     const banner = this.parryBanner;
     const g = this.parryBg;
-    this.scene.tweens.killTweensOf(banner);
-
     const heavy = !!info.heavy;
-    const nextFontSize = heavy ? '25px' : '22px';
-    restyle(this.parryTitle, info.title, { color: info.titleColor, fontSize: nextFontSize });
-
-    const subParts: string[] = [];
-    if (info.absorb && info.absorb.tier > 0) {
-      if (info.absorb.tier >= info.absorb.maxTier) {
-        subParts.push(`${info.absorb.name} ${info.absorb.tier}/${info.absorb.maxTier} · 발도 가능!`);
-      } else {
-        const filled = '◆'.repeat(info.absorb.tier);
-        const empty = '◇'.repeat(Math.max(0, info.absorb.maxTier - info.absorb.tier));
-        subParts.push(`${info.absorb.name} ${filled}${empty} (${info.absorb.tier}/${info.absorb.maxTier})`);
-      }
-    }
-    if (info.chips?.length) {
-      for (const chip of info.chips) subParts.push(chip.label);
-    }
-    const hasSub = subParts.length > 0;
-    const subColor = info.absorb?.textColor ?? info.chips?.[0]?.color ?? '#d9ecff';
-    const subText = subParts.join('  ·  ');
-    if (hasSub) restyle(this.parrySub, subText, { color: subColor });
+    this.scene.tweens.killTweensOf(banner);
     this.parrySub.setVisible(hasSub);
     this.parryTitle.setY(hasSub ? -11 : 0);
     this.parrySub.setY(14);
@@ -476,7 +478,7 @@ export class Hud {
   setAbsorb(info?: HudAbsorbInfo): void {
     const badge = this.absorbBadge;
     if (!info || info.tier <= 0) {
-      this.absorbNext = undefined;
+      this.turns.drop('absorb');
       if (badge.visible) {
         this.scene.tweens.killTweensOf(badge);
         this.scene.tweens.add({
@@ -489,23 +491,16 @@ export class Hud {
       return;
     }
 
-    // 패링하는 프레임에는 배너와 체력 숫자도 새로 그린다. 뱃지는 다음 프레임으로 미뤄 한 프레임에 몰리지 않게 한다.
-    if (!this.absorbNext) this.scene.events.once(Phaser.Scenes.Events.PRE_UPDATE, () => this.drawAbsorb());
-    this.absorbNext = info;
-  }
-
-  private drawAbsorb(): void {
-    const info = this.absorbNext, badge = this.absorbBadge;
-    this.absorbNext = undefined;
-    // 그 사이 맵이 바뀌었으면 이 화면의 글자는 이미 사라졌다.
-    if (!info || !badge.active) return;
     const full = info.tier >= info.maxTier;
     const mult = `${info.damageScale.toFixed(info.damageScale % 1 === 0 ? 0 : 2).replace(/0$/, '')}×`;
-    const suffix = full ? ` · ${mult} 발도` : ` · ${mult}`;
-    const nextAbsorbColor = full ? '#fff28c' : info.textColor;
-    const nextAbsorbText = `${info.name}${suffix}`;
-    restyle(this.absorbLabel, nextAbsorbText, { color: nextAbsorbColor });
+    this.turns.put('absorb',
+      () => restyle(this.absorbLabel, `${info.name} · ${mult}${full ? ' 발도' : ''}`, { color: full ? '#fff28c' : info.textColor }),
+      () => this.drawAbsorb(info));
+  }
 
+  private drawAbsorb(info: HudAbsorbInfo): void {
+    const badge = this.absorbBadge;
+    const full = info.tier >= info.maxTier;
     const step = info.maxTier > 4 ? 11 : 14;
     const pipsW = info.maxTier * step + 4;
     const textX = 10 + pipsW + 4;
@@ -568,17 +563,12 @@ export class Hud {
       this.clearCombo();
       return;
     }
-    this.scene.tweens.killTweensOf(label);
     const color = accent === 'counter' ? '#bde6ff' : count >= 10 ? '#e86a58' : count >= 5 ? '#e6c26e' : '#e6e2d6';
-    const stroke = '#090b12';
-    this.positionCombo();
-    restyle(label, `${count} 연격`, { color, stroke, strokeThickness: 4 });
-    label.setVisible(true).setAlpha(1).setScale(1.18);
-    this.scene.tweens.add({
-      targets: label,
-      scale: 1,
-      duration: 95,
-      ease: 'Expo.easeOut',
+    this.turns.put('combo', () => restyle(label, `${count} 연격`, { color, stroke: '#090b12', strokeThickness: 4 }), () => {
+      this.scene.tweens.killTweensOf(label);
+      this.positionCombo();
+      label.setVisible(true).setAlpha(1).setScale(1.18);
+      this.scene.tweens.add({ targets: label, scale: 1, duration: 95, ease: 'Expo.easeOut' });
     });
   }
 
@@ -591,6 +581,7 @@ export class Hud {
     if (!snapshot) {
       if (this.lastStyleRank !== undefined) {
         this.lastStyleRank = undefined;
+        this.turns.drop('style');
         this.scene.tweens.killTweensOf(box);
         this.scene.tweens.add({
           targets: box,
@@ -604,82 +595,102 @@ export class Hud {
       }
       return;
     }
-    const { rank, meta, progress } = snapshot;
-    const changed = this.lastStyleRank !== rank;
-    if (changed) {
+    const { rank, meta } = snapshot;
+    if (this.lastStyleRank !== rank) {
       this.lastStyleRank = rank;
-      restyle(this.styleLetter, rank, { color: meta.color, stroke: '#0a0d14', strokeThickness: 4 });
       const perk = rank === 'S' ? '절정 · 화력↑' : rank === 'A' ? '압도 · 공명+' : meta.label;
-      restyle(this.styleLabel, perk, { color: meta.color });
-      const w = Math.max(118, Math.ceil(48 + this.styleLabel.width + 14));
-      this.styleBoxWidth = w;
-      const h = 42;
-      const cut = 7;
-      const g = this.styleBg.clear();
-      const drawBevel = (x: number, y: number, bw: number, bh: number, c: number) => {
-        g.beginPath();
-        g.moveTo(x + c, y);
-        g.lineTo(x + bw - c, y);
-        g.lineTo(x + bw, y + c);
-        g.lineTo(x + bw, y + bh - c);
-        g.lineTo(x + bw - c, y + bh);
-        g.lineTo(x + c, y + bh);
-        g.lineTo(x, y + bh - c);
-        g.lineTo(x, y + c);
-        g.closePath();
-      };
-      // 외부 은은한 글로우(A·S 랭크 강조)
-      if (rank === 'A' || rank === 'S') {
-        drawBevel(-3, -h / 2 - 3, w + 6, h + 6, cut + 2);
-        g.fillStyle(meta.accent, rank === 'S' ? 0.20 : 0.12).fillPath();
-      }
-      drawBevel(0, -h / 2, w, h, cut);
-      g.fillStyle(0x090c14, 0.90).fillPath();
-      drawBevel(0, -h / 2, w, h, cut);
-      g.lineStyle(rank === 'S' ? 1.8 : 1.3, meta.accent, rank === 'S' ? 0.96 : 0.78).strokePath();
-      // 왼쪽 랭크 마름모 문양(원 대신 각진 다이아몬드)
-      g.fillStyle(meta.accent, 0.18).fillPoints([
-        new Phaser.Math.Vector2(24, -18),
-        new Phaser.Math.Vector2(38, -4),
-        new Phaser.Math.Vector2(24, 10),
-        new Phaser.Math.Vector2(10, -4),
-      ], true);
-      g.lineStyle(1, meta.accent, 0.55).strokePoints([
-        new Phaser.Math.Vector2(24, -18),
-        new Phaser.Math.Vector2(38, -4),
-        new Phaser.Math.Vector2(24, 10),
-        new Phaser.Math.Vector2(10, -4),
-      ], true);
+      this.turns.put('style',
+        () => restyle(this.styleLetter, rank, { color: meta.color, stroke: '#0a0d14', strokeThickness: 4 }),
+        () => restyle(this.styleLabel, perk, { color: meta.color }),
+        () => {
+          this.drawStyleFrame(snapshot);
+          this.lastStyleFillW = -1;
+          this.drawStyleGauge(snapshot);
+          this.showStyleBox();
+          this.popStyleBox(rankedUp);
+        });
+      return;
     }
-    // 하단 스타일 게이지 바(각진 직선 바 — 너비나 랭크가 바뀔 때만 다시 그린다)
-    const barX = 48;
-    const barY = 9;
-    const barW = Math.max(60, this.styleBoxWidth - 60);
-    const barH = 4;
-    const fillW = Math.max(2, Math.round(barW * Math.max(0, Math.min(1, progress))));
-    if (changed || fillW !== this.lastStyleFillW) {
-      this.lastStyleFillW = fillW;
-      const bg = this.styleBar.clear();
-      bg.fillStyle(0x161c28, 0.92).fillRect(barX, barY, barW, barH);
-      bg.fillStyle(meta.accent, 0.96).fillRect(barX, barY, fillW, barH);
-    }
+    this.drawStyleGauge(snapshot);
+    // 새 등급의 글자를 그리는 중이면 다 그린 뒤에 나타난다.
+    if (!this.turns.has('style')) this.showStyleBox();
+  }
 
-    const wasHidden = !box.visible;
-    if (wasHidden || box.alpha < 1) {
-      this.scene.tweens.killTweensOf(box);
-      box.setVisible(true).setAlpha(1);
+  private showStyleBox(): void {
+    const box = this.styleBox, wasHidden = !box.visible;
+    if (!wasHidden && box.alpha >= 1) return;
+    this.scene.tweens.killTweensOf(box);
+    box.setVisible(true).setAlpha(1);
+    if (wasHidden && this.comboText.visible) this.positionCombo();
+  }
+
+  private popStyleBox(rankedUp: boolean): void {
+    const box = this.styleBox;
+    if (this.comboText.visible) this.positionCombo();
+    this.scene.tweens.killTweensOf(box);
+    box.setScale(rankedUp ? 1.2 : 1.06);
+    this.scene.tweens.add({ targets: box, scale: 1, duration: 115, ease: 'Expo.easeOut' });
+  }
+
+  /** 하단 스타일 게이지(각진 직선 막대). 너비나 등급이 바뀔 때만 다시 그린다. */
+  private drawStyleGauge({ meta, progress }: StyleRankSnapshot): void {
+    const barX = 48, barY = 9, barH = 4;
+    const barW = Math.max(60, this.styleBoxWidth - 60);
+    const fillW = Math.max(2, Math.round(barW * Math.max(0, Math.min(1, progress))));
+    if (fillW === this.lastStyleFillW) return;
+    this.lastStyleFillW = fillW;
+    const bg = this.styleBar.clear();
+    bg.fillStyle(0x161c28, 0.92).fillRect(barX, barY, barW, barH);
+    bg.fillStyle(meta.accent, 0.96).fillRect(barX, barY, fillW, barH);
+  }
+
+  /** 등급 글자 너비에 맞춘 명판 */
+  private drawStyleFrame({ rank, meta }: StyleRankSnapshot): void {
+    const w = Math.max(118, Math.ceil(48 + this.styleLabel.width + 14));
+    this.styleBoxWidth = w;
+    const h = 42;
+    const cut = 7;
+    const g = this.styleBg.clear();
+    const drawBevel = (x: number, y: number, bw: number, bh: number, c: number) => {
+      g.beginPath();
+      g.moveTo(x + c, y);
+      g.lineTo(x + bw - c, y);
+      g.lineTo(x + bw, y + c);
+      g.lineTo(x + bw, y + bh - c);
+      g.lineTo(x + bw - c, y + bh);
+      g.lineTo(x + c, y + bh);
+      g.lineTo(x, y + bh - c);
+      g.lineTo(x, y + c);
+      g.closePath();
+    };
+    // 외부 은은한 글로우(A·S 랭크 강조)
+    if (rank === 'A' || rank === 'S') {
+      drawBevel(-3, -h / 2 - 3, w + 6, h + 6, cut + 2);
+      g.fillStyle(meta.accent, rank === 'S' ? 0.20 : 0.12).fillPath();
     }
-    if ((changed || wasHidden) && this.comboText.visible) this.positionCombo();
-    if (rankedUp || changed) {
-      this.scene.tweens.killTweensOf(box);
-      box.setScale(rankedUp ? 1.2 : 1.06);
-      this.scene.tweens.add({ targets: box, scale: 1, duration: 115, ease: 'Expo.easeOut' });
-    }
+    drawBevel(0, -h / 2, w, h, cut);
+    g.fillStyle(0x090c14, 0.90).fillPath();
+    drawBevel(0, -h / 2, w, h, cut);
+    g.lineStyle(rank === 'S' ? 1.8 : 1.3, meta.accent, rank === 'S' ? 0.96 : 0.78).strokePath();
+    // 왼쪽 랭크 마름모 문양(원 대신 각진 다이아몬드)
+    g.fillStyle(meta.accent, 0.18).fillPoints([
+      new Phaser.Math.Vector2(24, -18),
+      new Phaser.Math.Vector2(38, -4),
+      new Phaser.Math.Vector2(24, 10),
+      new Phaser.Math.Vector2(10, -4),
+    ], true);
+    g.lineStyle(1, meta.accent, 0.55).strokePoints([
+      new Phaser.Math.Vector2(24, -18),
+      new Phaser.Math.Vector2(38, -4),
+      new Phaser.Math.Vector2(24, 10),
+      new Phaser.Math.Vector2(10, -4),
+    ], true);
   }
 
   /** 히트 카운터가 끊겼을 때 부드럽게 지운다. */
   clearCombo(): void {
     const label = this.comboText;
+    this.turns.drop('combo');
     if (!label.visible) return;
     this.scene.tweens.killTweensOf(label);
     this.scene.tweens.add({
@@ -769,7 +780,7 @@ export class Hud {
       bar.fillStyle(0xe8b93c);
       bar.fillRoundedRect(x, y, Math.max(8, width * ratio), height, 4);
     }
-    this.xpText.setText(need > 0 ? `Lv. ${level}  ${xp} / ${need}` : `Lv. ${level}  MAX`);
+    this.turns.put('xp', () => restyle(this.xpText, need > 0 ? `Lv. ${level}  ${xp} / ${need}` : `Lv. ${level}  MAX`));
   }
 
   /** 화면 위쪽에 "레벨 업!"을 잠깐 띄운다. */
@@ -789,8 +800,7 @@ export class Hud {
 
   /** 체력이 바뀔 때만 부른다. */
   setGold(gold: number): void {
-    this.goldText.setText(`● ${gold.toLocaleString()} G`);
-    this.positionAbsorbBadge();
+    this.turns.put('gold', () => restyle(this.goldText, `● ${gold.toLocaleString()} G`), () => this.positionAbsorbBadge());
   }
 
   /**
@@ -874,7 +884,7 @@ export class Hud {
     this.renderHpBar();
     const suffix = [herb > 0 ? `약초 +${herb}` : '', internal > 0 ? `내상 ${internal}` : ''].filter(Boolean).join(' · ');
     const nextHpText = suffix ? `HP ${hp} / ${maxHp}  ${suffix}` : `HP ${hp} / ${maxHp}`;
-    if (this.hpText.text !== nextHpText) this.hpText.setText(nextHpText);
+    this.turns.put('hp', () => restyle(this.hpText, nextHpText));
   }
 
   /** 동시에 도는 체력바 트윈(잔상·흔들림·번쩍임)을 한 프레임에 한 번만 그리도록 모은다. */

@@ -30,7 +30,7 @@ test('패링 히트스톱만 연속 막기 입력으로 바로 풀린다', () =>
   assert.equal(t.hitStopIsParry, false);
   // 공격 히트스톱과 잔여 슬로우아웃도 새 막기 입력(releaseForParry)에서는 즉시 풀린다
   t.hitStop(60, false);
-  t.slowOut(BLOCK.slowOutScale, BLOCK.chainSlowOutMs);
+  t.slowOut(BLOCK.slowOutScale, BLOCK.slowOutMs);
   assert.equal(t.releaseForParry(), true);
   assert.equal(t.hitStopLeft, 0);
   assert.equal(t.slowOutLeft, 0);
@@ -61,30 +61,21 @@ test('여운 슬로우아웃은 히트스톱이 풀린 다음 프레임부터 �
   assert.equal(t.slowOutLeft, BLOCK.unboundSlowOutMs - 16);
 });
 
-test('카메라 줌 펀치: 약한 줌은 강한 줌을 덮지 않고, 끝나면 1을 한 번 돌려준다', () => {
+test('화면 확대: 약한 것은 강한 것을 덮지 않고, 이어 당겨도 튀지 않으며, 끝나면 1을 한 번 돌려준다', () => {
   const t = new TimeFeel();
-  assert.equal(t.stepZoom(16), undefined, '줌이 없으면 카메라를 건드리지 않는다');
+  assert.equal(t.stepZoom(16), undefined, '확대가 없으면 카메라를 건드리지 않는다');
   t.zoom(1);
   assert.equal(t.stepZoom(16), undefined, '배율 1 이하는 무시');
   t.zoom(1.1, 40, 100);
   t.zoom(1.05, 10, 10);
-  assert.equal(t.stepZoom(20), parryZoom(20, 1.1, 40, 100), '강한 줌이 이어진다');
-  t.zoom(1.2, 30, 60);
-  assert.equal(t.stepZoom(10), parryZoom(10, 1.2, 30, 60), '더 강한 줌은 처음부터 다시');
+  const before = t.stepZoom(20);
+  assert.equal(before, parryZoom(20, 1.1, 40, 100), '강한 확대가 이어진다');
+  t.zoom(1.2, 100, 60);
+  const after = t.stepZoom(1);
+  assert.ok(after >= before && after < before + 0.001, '더 강한 확대는 지금 배율에서 이어서 당긴다');
   assert.equal(t.stepZoom(200), 1);
   assert.equal(t.stepZoom(16), undefined);
   t.zoom(1.1);
   t.clearZoom();
-  assert.equal(t.stepZoom(16), undefined);
-});
-
-test('시온 피격 역줌 펀치: 1 미만으로 밀렸다가 1로 복구된다', () => {
-  const t = new TimeFeel();
-  t.hurtZoom(1);
-  assert.equal(t.stepZoom(16), undefined, '1 이상은 무시');
-  t.hurtZoom(0.96, 30, 120);
-  const mid = t.stepZoom(30);
-  assert.ok(mid !== undefined && mid < 1 && Math.abs(mid - 0.96) < 1e-6);
-  assert.equal(t.stepZoom(200), 1);
   assert.equal(t.stepZoom(16), undefined);
 });

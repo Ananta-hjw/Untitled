@@ -812,9 +812,11 @@ test('카르가스: 돌진 후속타를 회피하면 3갈래 불똥이 흩어지
   let t = playTo(dodge.skills, dodge.body, 1000, 420, 0, 'run');
   assert.equal(dodge.skills.parried(t, true), false);
   assert.equal(dodge.skills.casting.step, 'followup-windup');
+  const followup = [];
   while (dodge.skills.casting?.step !== 'recover' && t < 8000) {
-    dodge.skills.update(turnAt(t += 16, dodge.body.character.x + 300, dodge.body.character.y));
+    dodge.skills.update(turnAt(t += 16, dodge.body.character.x + 300, dodge.body.character.y, followup));
   }
+  assert.deepEqual(followup.filter(([k]) => k === 'glint'), [['glint', 'parry']], '돌진 때 안광을 썼어도 후속타의 금빛 안광이 다시 뜬다');
   assert.equal(dodge.skills.rocks.filter(r => r.ember).length, 3, '후속타를 회피하면 3갈래 불똥이 흩어진다');
 
   // 2) 체력이 60% 문턱을 넘으면 결계 중앙 도약 잿불 폭풍이 발동하고, 3파를 버티거나 바위 2발 반사로 깨뜨릴 수 있다

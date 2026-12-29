@@ -1844,7 +1844,10 @@ test('골드와 아이템: 슬라임이 골드를 떨어뜨리고, 물약 병 �
     s.enemies = [e]; c.hp = 1; c.setPosition(p.x + 60, p.y); p.face(1);
     s.startAttack(s.now, 1, 0);
     for (let i = 0; i < 40 && c.alive; i++) g.step(t += 16, 16);
-    const afterKill = { alive: c.alive, gold: s.inventory.gold, hud: s.hud.goldText.text };
+    // 골드 글자는 쓰러뜨린 프레임을 가볍게 하려고 몇 프레임 안에 차례로 그린다 (core/paintTurns.ts).
+    const killed = { alive: c.alive, gold: s.inventory.gold };
+    for (let i = 0; i < 12; i++) g.step(t += 16, 16);
+    const afterKill = { ...killed, hud: s.hud.goldText.text };
     // 물약 병: 체력이 가득하면 못 마시고, 다치면 버튼으로 한 모금 마신다.
     s.inventory = { gold: 100, items: {} }; s.refreshInventory();
     // 쓰러뜨린 순간의 히트스톱이 끝날 때까지 기다린다 (멈춘 동안 누른 버튼은 끝난 뒤 처리된다).
@@ -4062,7 +4065,8 @@ test('보스 노란색 게이지(15): 정밀 패링 1~4·5~6·7단 공격(-1·-2
   await load('village-north');
   const result = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game'), p = s.player;
-    const step = (n = 1) => { for (let i = 0; i < n; i++) s.update(0, 16); };
+    // 글자는 프레임이 끝날 때 차례로 그린다 (core/paintTurns.ts).
+    const step = (n = 1) => { for (let i = 0; i < n; i++) { s.update(0, 16); s.events.emit('postupdate', 0, 16); } };
     for (let i = 0; i < 400 && !s.boss; i++) step();
     const boss = s.boss, c = boss.character;
     p.invulnerableUntil = Infinity;
@@ -7877,7 +7881,7 @@ test('집 휴식은 시온이 앉아 쉬는 시트와 서서히 차는 회복 �
     const at = {x:p.x, y:p.y};
     const pose = () => s.children.getByName('rest-hero-pose');
     const hp = () => Number(s.hud.hpText.text.match(/HP (\\d+)/)[1]);
-    const tick = n => { for (let i=0; i<n; i++) s.update(0, 16); };
+    const tick = n => { for (let i=0; i<n; i++) { s.update(0, 16); s.events.emit('postupdate', 0, 16); } };
     s.openDialogue(s.interactables.find(spot => spot.id === 'rest-home'));
     s.storyChoice.accept();
     const start = { locked: s.traveling, pose: pose()?.frame.name, hero: p.visible, saved: JSON.parse(__saves.getItem('untitled-rpg.rest')).point };
@@ -11179,31 +11183,40 @@ test('맵을 옮기면 두 맵 전의 그림을 지우고, 실내는 그 권역 
   assert.deepEqual([result.next.broken, result.inn.broken, result.back.broken], [[], [], []]);
 });
 
-test('전투 글자는 글과 색이 함께 바뀌어도 한 번만 다시 그린다', async () => {
+test('전투 글자는 글과 색이 함께 바뀌어도 한 번만, 그것도 한 프레임에 하나씩 그린다', async () => {
   await load();
   const result = await evaluate(`(() => {
-    const s = window.__game.scene.getScene('game'), hud = s.hud;
+    const s = window.__game.scene.getScene('game'), hud = s.hud, g = window.__game;
     const proto = Object.getPrototypeOf(hud.hpText), update = proto.updateText;
+    let t = performance.now();
     const drawn = [];
     proto.updateText = function () { drawn.push(this); return update.apply(this, arguments); };
     const count = act => { drawn.length = 0; act(); return drawn.length; };
+    const step = () => g.step(t += 16, 16);
+    for (let i = 0; i < 5; i++) step();
     try {
-      const popup = count(() => s.progressEffects.showPopup(100, 100, '테스트', '#123456'));
       const absorb = { name: '흡수', tier: 2, maxTier: 7, damageScale: 1, color: 0xffffff, textColor: '#abcdef' };
-      const badge = count(() => hud.setAbsorb(absorb));
-      const later = count(() => s.events.emit('preupdate', 0, 0));
-      const shown = hud.absorbBadge.visible && hud.absorbLabel.text.startsWith('흡수');
-      const again = count(() => { hud.setAbsorb(absorb); hud.setAbsorb(undefined); s.events.emit('preupdate', 0, 0); });
-      // 뱃지를 그리기 전에 맵이 바뀌어도 사라진 글자를 건드리지 않는다.
+      // 패링 한 번에 바뀌는 것들을 한꺼번에 부른다.
+      const atOnce = count(() => {
+        hud.showParryFeedback({ title: '시험 패링', accent: 0xffffff, titleColor: '#123456', chips: [{ label: '태세 -1', color: '#ffffff' }] });
+        hud.setAbsorb(absorb);
+        hud.setCombo(7);
+        s.progressEffects.showPopup(100, 100, '테스트', '#123456');
+      });
+      const perFrame = [];
+      for (let i = 0; i < 8; i++) perFrame.push(count(step));
+      const shown = hud.parryBanner.visible && hud.parryTitle.text === '시험 패링' && hud.absorbBadge.visible
+        && hud.absorbLabel.text.startsWith('흡수') && hud.comboText.visible && hud.comboText.text === '7 연격';
+      const again = count(() => { hud.setAbsorb(absorb); hud.setAbsorb(undefined); step(); });
+      // 글자를 그리기 전에 맵이 바뀌어도 사라진 글자를 건드리지 않는다.
       hud.setAbsorb({ ...absorb, tier: 3, name: '이전 맵' });
-      const old = hud.absorbLabel, g = window.__game;
-      let t = performance.now();
+      const old = hud.absorbLabel;
       s.scene.restart();
-      for (let i = 0; i < 5; i++) g.step(t += 16, 16);
-      return { popup, badge, later, shown, again, stale: !!old.active || old.text === '이전 맵' };
+      for (let i = 0; i < 5; i++) step();
+      return { atOnce, most: Math.max(...perFrame), total: perFrame.reduce((a, b) => a + b, 0), shown, again, stale: !!old.active || old.text === '이전 맵' };
     } finally { proto.updateText = update; }
   })()`);
-  assert.deepEqual(result, { popup: 1, badge: 0, later: 1, shown: true, again: 0, stale: false });
+  assert.deepEqual(result, { atOnce: 0, most: 1, total: 5, shown: true, again: 0, stale: false });
 });
 
 test('사라지는 호박파이: 범인을 짐작하고, 두건 쓴 사람을 뒤쫓다 들키면 다시 하고, 루안의 비밀을 본다', { timeout: 120000 }, async () => {
@@ -12849,4 +12862,31 @@ test('11장 본편 원화: 그라벤 인물과 퀘스트 소품, 병실의 꽃�
     gathering: result.depths.map(depth => ['gather', depth]), depths: result.depths,
     active: [['active', 1000]], fading: ['dissipate'], clear: true, retreat: 'retreat', mirel: true,
   });
+});
+
+test('화면 흔들림: 세상만 부드럽게 밀렸다가 제자리로 돌아오고, 체력 막대 같은 고정된 표시는 흔들리지 않는다', async () => {
+  await load();
+  const result = await evaluate(`(() => {
+    const s = window.__game.scene.getScene('game'), g = window.__game, cam = s.cameras.main;
+    s.enemies.forEach(e => e.kill());
+    let t = performance.now();
+    const step = () => g.step(t += 1000 / 60, 1000 / 60);
+    for (let i = 0; i < 90; i++) step();
+    // 그린 직후의 카메라로 화면 위 자리를 잰다.
+    const at = o => { const m = o.getWorldTransformMatrix(), c = cam.matrixCombined;
+      return c.e + (m.tx + cam.scrollX * (1 - o.scrollFactorX)) * c.a; };
+    const rest = { world: at(s.player), hud: at(s.hud.hpText), scroll: cam.scrollX };
+    s.feedback.shakeFor('hurtHeavy', { x: 1, y: 0 });
+    const world = [], hud = [];
+    for (let i = 0; i < 20; i++) { step(); world.push(at(s.player) - rest.world); hud.push(at(s.hud.hpText) - rest.hud); }
+    s.feedback.shakeFor('normal', { x: 1, y: 0 });
+    step();
+    return { peak: Math.max(...world), least: Math.min(...world), jump: Math.max(...world.map((x, i) => Math.abs(x - (world[i - 1] ?? 0)))),
+      end: world.at(-1), hud: Math.max(...hud.map(Math.abs)), scroll: cam.scrollX - rest.scroll, normal: cam.shakeEffect.isRunning };
+  })()`);
+  assert.ok(result.peak > 4 && result.peak < 14, JSON.stringify(result));
+  assert.ok(result.least > -0.6 && result.jump < 6, `한쪽으로 이어져 움직인다 ${JSON.stringify(result)}`);
+  assert.ok(Math.abs(result.end) < 0.5 && Math.abs(result.scroll) < 0.5, `제자리로 돌아온다 ${JSON.stringify(result)}`);
+  assert.ok(result.hud < 0.01, `고정된 표시는 흔들리지 않는다 ${result.hud}`);
+  assert.equal(result.normal, false, '평타는 화면을 밀지 않는다');
 });
