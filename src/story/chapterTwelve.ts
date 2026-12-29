@@ -184,6 +184,7 @@ export const CHAPTER_TWELVE_INSPECTIONS: Record<string, DialogueLine[]> = {
     scene('성벽 위 전망', '브람이 접은 종이 한 장을 건네고 고개를 숙인다. 부관이 종이를 품에 넣고 쪽문 안으로 사라진다.'),
     hero('…브람 씨? 이 밤에 기사단 부관이랑 무슨 얘기를….'),
     iris('들어가서 물어볼까? …아니, 이미 가 버렸네. 일단 종탑으로 가자. 이 시간엔 거기서 성 안팎이 다 보여.'),
+    hero('응, 알겠어. …브람 씨가 숨길 일이 있을 리 없는데, 일단 올라가 보자.'),
   ].map(line => ({ ...line, illustration: 'graben-overlook' })),
   'story-bell-tower': [
     scene('그라벤 종탑', '종탑 난간에 기대어 서자, 성 안의 꺼진 지붕들과 성벽 밖 야영지의 작은 불빛들이 한눈에 들어온다.'),
@@ -255,21 +256,26 @@ export function chapterTwelveDialogue(npc: NpcId, state: QuestState): DialogueLi
       return curfew !== undefined && (state['grandma-reply']?.status ?? 'done') === 'done'
         ? [say('graben-mason', '석공', '채석장 간 형님들이 늦네요. 신고는 했는데…. 이 시간이면 벌써 와서 밥 달라고 했을 텐데.')] : undefined;
     case 'graben-merchant':
-      return [merchant('종탑 거리 잡화점입니다. 고원 길 나서기 전에 약초랑 짐 정리하고 가세요.')];
+      return [merchant('어서 오세요. 고원 바람이 차니까 길 나서기 전에 약초랑 짐 한 번 더 챙겨 가세요.')];
     case 'graben-smith':
-      return [smith('그라벤 대장간이오. 쇠를 다듬고 강화하는 건 맡겨 두시오. 새 벼림은 아직 때가 아니지만.')];
+      return [smith('어서 오시오. 칼날이 무뎌지면 큰일이니 강화나 손질은 맡겨 두시오. 새 벼림은 아직 때가 아니지만.')];
     case 'graben-medic':
-      return [medic('기사단 의무실입니다. 다친 데가 있거나 물약 병이 비었으면 언제든 들르십시오.')];
+      return [medic('고생 많으십니다. 다친 데가 있거나 물약 병이 비었으면 사양 말고 언제든 들르십시오.')];
     case 'bram':
       return [say('bram', '브람', chapterTwelveDone(state) ? '네가 갈 길이 남았지. 여기 사람들은 내가 본다. 몸 조심해라.'
         : '성벽 앞까지 왔는데 문턱이 제일 높더군. …그 칼 버릇 얘긴 나중에 술이나 한잔하며 하자.')];
     case 'orsa':
-      return [say('orsa', '오르사', roster === Infinity ? '서류가 접수된 것만 해도 다행이오. 여기서 기다리는 동안은 내가 명부를 잘 지키리다.'
-        : '심사 서류 빈칸 때문에 벌써 두 번이나 돌려받았소. 한 번만 같이 봐 주시겠소?')];
+      return roster === Infinity
+        ? [say('orsa', '오르사', '서류가 접수된 것만 해도 다행이오. 여기서 기다리는 동안은 내가 명부를 잘 지키리다.')]
+        : [say('orsa', '오르사', '심사 서류 빈칸 때문에 벌써 두 번이나 돌려받았소. 한 번만 같이 봐 주시겠소?'), hero('물론이죠. 어디가 비었는지 같이 볼게요.')];
     case 'pio':
-      return [say('pio', '피오', pioSparStep(state) === Infinity ? '형, 하나도 안 밀렸어! 다음엔 내가 진짜로 한 번 뚫어 볼 거야!'
-        : state['wooden-sword']?.status === 'done' ? '형! 브람 아저씨가 깎아 준 목검, 아직도 멀쩡해! 한 번 겨뤄 보자!'
-        : '형! 오는 길에 깎은 막대기로 매일 연습했어! 약속대로 한 번 겨뤄 보자!')];
+      if (pioSparStep(state) === Infinity) return [say('pio', '피오', '형, 하나도 안 밀렸어! 다음엔 내가 진짜로 한 번 뚫어 볼 거야!')];
+      return [
+        say('pio', '피오', state['wooden-sword']?.status === 'done'
+          ? '형! 브람 아저씨가 깎아 준 목검, 아직도 멀쩡해! 한 번 겨뤄 보자!'
+          : '형! 오는 길에 깎은 막대기로 매일 연습했어! 약속대로 한 번 겨뤄 보자!'),
+        hero('좋아, 그동안 얼마나 늘었는지 한 번 볼까?'),
+      ];
     case 'hanna':
       return [say('hanna', '한나', '다시 만나서 정말 반가워요, 시온 씨. 모닥불 옆에 죽 데워 뒀으니 쉬고 가세요.')];
     case 'toma':
@@ -277,9 +283,9 @@ export function chapterTwelveDialogue(npc: NpcId, state: QuestState): DialogueLi
     case 'benya':
       return [benya('포구에서 그물 깁던 손으로 요즘은 천막을 꿰매고 있소. 바람이 차니 단단히 매야지.')];
     case 'ida':
-      return [ida(state['scattered-names']?.status === 'done'
-        ? '시온 오빠! 재너미 역참에서 얼룩이 같이 찾아 주셨잖아요! 우리 염소, 여기까지 무사히 걸어왔어요!'
-        : '밤나무골에서 데려온 염소예요. 성벽 밑 풀이 억세도 잘 먹어요.')];
+      return state['scattered-names']?.status === 'done'
+        ? [ida('시온 오빠! 재너미 역참에서 얼룩이 같이 찾아 주셨잖아요! 우리 염소, 여기까지 무사히 걸어왔어요!'), hero('오, 얼룩이도 무사히 왔구나! 고개 넘느라 둘 다 고생 많았네.')]
+        : [ida('밤나무골에서 데려온 염소예요. 성벽 밑 풀이 억세도 잘 먹어요.')];
     default:
       return undefined;
   }

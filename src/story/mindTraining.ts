@@ -264,7 +264,7 @@ export function trialResultPrompt(trial: MindTrialDef, score: TrialScore, result
   return {
     title: trial.title, text: `${made}${result.isBest ? ' · 새 기록!' : ''}`,
     summary: `${gradeLine(trial)}\n${bestText(trial, result.best)}`,
-    hint: got ? `받은 것: ${got}` : '바로 다시 할 수 있습니다.',
+    hint: got ? `받은 것: ${got}` : '바로 다시 도전할 수 있다.',
     yes: '다시 하기', no: '눈을 뜬다',
   };
 }

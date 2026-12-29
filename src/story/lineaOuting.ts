@@ -115,9 +115,13 @@ export function rideEndLines(jolts: number): DialogueLine[] {
   const remark = jolts === 0 ? '한 번도 안 덜컹거렸어! 시온, 수레꾼 해도 되겠다.'
     : jolts <= 2 ? `다 왔다! 엉덩이는 ${jolts === 1 ? '한 번' : '두 번'}밖에 안 떴어. 일지에 적어 둘게.`
       : `${jolts}번. 내가 다 셌어. …시온, 나 환자야.`;
-  return jolts > 2
-    ? [linea(remark), hero('미안…. 돌아갈 땐 안 덜컹거리게 할게.'), linea('농담이야. 이렇게 웃은 거 오랜만이야.')]
-    : [linea(remark)];
+  if (jolts === 0) {
+    return [linea(remark), hero('아까부터 엄청 조심해서 밀었거든. 어때, 바깥 바람 좋지?'), linea('응, 정말 좋다. 나오길 잘했어.')];
+  }
+  if (jolts <= 2) {
+    return [linea(remark), hero('그 정도면 선방한 거 아니야? 돌아갈 땐 아예 안 흔들리게 해 줄게.')];
+  }
+  return [linea(remark), hero('미안…. 돌아갈 땐 안 덜컹거리게 할게.'), linea('농담이야. 이렇게 웃은 거 오랜만이야.')];
 }
 
 /** 외출하는 날과 그 뒤의 평소 말. 달라지지 않는 사람은 undefined. */
@@ -130,11 +134,14 @@ export function outingDialogue(npc: NpcId, state: QuestState): DialogueLine[] | 
     case 'linea':
       return done ? [linea('어제 일지, 두 쪽이나 썼어. 「맑음, 바람 조금, 사람 많음」.')] : undefined;
     case 'serena':
-      return [say('serena', '세레나', done ? '어제는 국을 한 그릇 다 비웠어. 몇 주 만인지 몰라.'
-        : step === 3 || step === 4 ? '천천히 다녀와. 엄마는 이불 좀 털어 놓을게.'
-          : step === 5 ? '바람 냄새를 잔뜩 묻혀 왔네. 어서 가 봐. 할 말이 많은 얼굴이야.' : '리네아가 바깥에 나가고 싶어 하지? 요 며칠 계속 창가에만 앉아 있더라.')];
+      if (done) return [say('serena', '세레나', '어제는 국을 한 그릇 다 비웠어. 몇 주 만인지 몰라.')];
+      if (step === 3 || step === 4) return [say('serena', '세레나', '천천히 다녀와. 엄마는 이불 좀 털어 놓을게.')];
+      if (step === 5) return [say('serena', '세레나', '바람 냄새를 잔뜩 묻혀 왔네. 어서 가 봐. 할 말이 많은 얼굴이야.')];
+      return [say('serena', '세레나', '리네아가 바깥에 나가고 싶어 하지? 요 며칠 계속 창가에만 앉아 있더라.'), hero('네, 잠시라도 바람 좀 쐬게 해 주고 싶어서요.')];
     case 'eila':
-      return [say('eila', '에일라', step <= 1 ? '리네아가 오늘은 창가에 앉아 있더구나. 무슨 일 있니?' : '아주 천천히야. 해 지기 전에 들어오고.')];
+      return step <= 1
+        ? [say('eila', '에일라', '리네아가 오늘은 창가에 앉아 있더구나. 무슨 일 있니?'), hero('날씨가 좋아서 잠깐 바깥바람이라도 쐬어 줄까 해서요.')]
+        : [say('eila', '에일라', '아주 천천히야. 해 지기 전에 들어오고.')];
     case 'doran':
       return done || step <= 2 ? undefined : [say('doran', '도란', '바퀴에 가죽을 두 겹 감았다. 그래도 자갈길에서는 살살 밀어라.')];
     case 'rosetta':

@@ -495,7 +495,12 @@ export function chapterDialogue(npc: NpcId, state: QuestState): DialogueLine[] |
     rosetta: '여관은 남쪽 입구와 너무 가까워서 다들 여기로 옮겼어. 담요는 넉넉해!',
   };
   const text = (phase === 'raid' ? raidTexts : texts)[npc];
-  const extra = npc === 'ruan' && pieBesideRuan(state) ? PIE_AFTER_RAID_LINES : [];
+  const extra = npc === 'ruan' && pieBesideRuan(state) ? PIE_AFTER_RAID_LINES
+    : phase === 'aftermath' && npc === 'linea'
+      ? [{ speaker: '시온', portrait: 'hero-neutral' as const, text: state['missing-sia']?.status === 'done'
+        ? '응, 분명 괜찮을 거야. 시아 씩씩하잖아. 그러니까 넌 네 몸부터 챙겨.'
+        : '아직 찾는 중이야. 꼭 찾아올 테니까 너무 무리하지 말고 쉬고 있어.' }]
+      : [];
   const names: Partial<Record<NpcId, string>> = { ruan: '루안', linea: '리네아', serena: '세레나', eila: '에일라', teon: '테온', rosetta: '로제타', herman: '헤르만', vernel: '베르넬', merina: '메리나', doran: '도란' };
   return text ? [{ speaker: names[npc]!, portrait: npc as NamedNpcId, text }, ...extra] : undefined;
 }

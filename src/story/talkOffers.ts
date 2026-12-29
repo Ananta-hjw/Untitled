@@ -173,21 +173,21 @@ export interface RestOfferText {
   readonly yes: string;
 }
 
-const INN_HINT = '숙박은 무료입니다. 일반 숙박은 퀘스트 진행과 필드 시간대에 영향을 주지 않습니다.';
-const FREE_REST_HINT = '휴식은 무료이며 퀘스트 진행과 시간대는 바뀌지 않습니다.';
+const INN_HINT = '숙박은 무료이며, 쉬고 일어나도 현재 진행 중인 일과 시간은 그대로 유지됩니다.';
+const FREE_REST_HINT = '휴식은 무료이며, 쉬고 일어나도 현재 진행 중인 일과 시간은 그대로 유지됩니다.';
 
 export const REST_OFFER_TEXT: Readonly<Record<Exclude<RestPointId, 'home'>, RestOfferText>> = {
-  inn: { title: '여관에서 잠자기', text: '로제타가 준비한 방에서 잠시 쉬어 가세요.', place: '로웬 마을 여관', hint: INN_HINT, yes: '잠자기' },
+  inn: { title: '여관에서 잠자기', text: '로제타가 정성껏 펴 둔 침구에서 잠시 숨을 돌린다.', place: '로웬 마을 여관', hint: INN_HINT, yes: '잠자기' },
   shelter: { title: '고개 쉼터에서 쉬어 가기', text: '도르가 모닥불에 장작을 한 아름 더 얹는다.', place: '동쪽 고갯길 고개 쉼터', hint: FREE_REST_HINT, yes: '쉬어 가기' },
   'ferry-inn': { title: '나루 여관에서 잠자기', text: '여관 주인이 강 쪽 창을 닫고 방을 내준다.', place: '물안개 나루 여관', hint: INN_HINT, yes: '잠자기' },
-  'willow-inn': { title: '버들목 여관에서 잠자기', text: '여관 주인이 버드나무 쪽 창을 닫고 방을 내준다.', place: '버들목 여관', hint: FREE_REST_HINT, yes: '잠자기' },
+  'willow-inn': { title: '버들목 여관에서 잠자기', text: '여관 주인이 버드나무 가지가 스치는 창을 닫고 따뜻한 찻주전자를 내려놓는다.', place: '버들목 여관', hint: FREE_REST_HINT, yes: '잠자기' },
   'pond-village': { title: '연못골 모닥불에서 쉬어 가기', text: '오델이 모닥불에 마른 갈대를 얹고 자리를 내준다.', place: '연못골 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },
   'jaeneomi-tavern': { title: '재너미 주막에서 잠자기', text: '주막 주인이 아궁이에 장작을 넣고 국 냄새가 밴 방을 내준다.', place: '재너미 주막', hint: FREE_REST_HINT, yes: '잠자기' },
   'white-spring-fork': { title: '갈림길 쉼터에서 쉬어 가기', text: '바위 그늘에 눈을 쓸어 내고, 남은 장작에 불을 붙인다.', place: '하얀 샘 갈림길 쉼터', hint: FREE_REST_HINT, yes: '쉬어 가기' },
   'north-ruins': { title: '유적 모닥불에서 쉬어 가기', text: '베르넬이 피워 둔 불이 아직 살아 있다. 식은 빵을 불가에 올려 둔다.', place: '북쪽 유적 앞뜰', hint: FREE_REST_HINT, yes: '쉬어 가기' },
   'graben-barracks': { title: '기사단 숙소에서 잠자기', text: '침대가 삐걱거린다. 접어 둔 담요가 두 장 있다.', place: '그라벤 기사단 숙소', hint: FREE_REST_HINT, yes: '잠자기' },
-  'graben-camp': { title: '성벽 밖 야영지에서 쉬어 가기', text: '한나가 모닥불 옆에 따뜻한 죽 한 그릇과 담요를 내준다.', place: '성벽 밖 야영지 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },
+  'graben-camp': { title: '성벽 밖 야영지에서 쉬어 가기', text: '한나가 바람막이 천막 안쪽에 담요를 펴고 데워 둔 죽을 한 그릇 건넨다.', place: '성벽 밖 야영지 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },
   'pilgrim-gorge': { title: '협곡 모닥불에서 쉬어 가기', text: '사그라든 불씨에 마른 가지를 얹는다. 절벽 아래로 바람 소리가 지나간다.', place: '순례 협곡 야영 자리', hint: FREE_REST_HINT, yes: '쉬어 가기' },
   'white-spring-inn': { title: '순례자 여관에서 잠자기', text: '여관 안주인이 화덕에 장작을 얹고, 담요와 따뜻한 보리차를 내준다.', place: '하얀 샘 순례자 여관', hint: FREE_REST_HINT, yes: '잠자기' },
-  'refugee-camp': { title: '야영지 모닥불에서 쉬어 가기', text: '한나가 김이 나는 죽 한 그릇을 건네고 모닥불 곁에 자리를 내준다.', place: '피난민 야영지 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },
+  'refugee-camp': { title: '야영지 모닥불에서 쉬어 가기', text: '한나가 모닥불 가에 자리를 내주며 김이 모락모락 나는 죽 한 그릇을 건넨다.', place: '피난민 야영지 모닥불', hint: FREE_REST_HINT, yes: '쉬어 가기' },
 };

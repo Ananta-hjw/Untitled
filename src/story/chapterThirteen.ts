@@ -155,11 +155,12 @@ export const CHAPTER_THIRTEEN_INSPECTIONS: Record<string, DialogueLine[]> = {
     trapped('천천히 하시오. 여기 천장이 성질이 급해.'),
     scene('바위 협곡', '등 뒤에서 돌이 구르는 소리가 난다. 빈터의 돌 언덕이 천천히 숨을 쉰다.'),
     gorgeIris('시온. 뒤에 저 언덕… 아까도 저기 있었어?'),
+    hero('…아니. 움직이고 있어! 이리스, 조심해!'),
   ],
   [MINE_WALL_ID]: [
     scene('금 간 벽', '한 번에 무너진다. 안쪽에서 찬 바람이 밀려 나온다.'),
     gorgeMason('이걸 한 번에…. 저 망치 그만둘까요?'),
-    hero('저 언덕, 안 깨네요.'),
+    hero('아니요, 결 보는 법 알려 주신 덕분이에요. …그런데 저 언덕은 안 깨네요.'),
     gorgeMason('이쪽은 바위가 달라서 안 울려요.'),
   ],
   'story-claw-marks': [
@@ -183,7 +184,9 @@ export const KNOCK_LINES = {
     scene('돌 더미', '돌 더미 너머에서 작은 소리가 난다. 똑. 똑똑.'),
     gorgeIris('들었어? 방금 저거!'),
     gorgeMason('우리끼리 쓰는 신호예요. "여기 있다." …살아 있어요.'),
+    hero('다행이다…! 그럼 어딘지 찾을 수 있겠네요.'),
     gorgeMason('이쪽에서 두드리면 저쪽도 두드려요. 대답이 늦을수록 먼 거예요. 세 군데서 재 보면 어디 있는지 나와요.'),
+    hero('알겠어요. 세 자리에서 두드려 볼게요.'),
   ],
   hint: [gorgeMason('세 동그라미가 다 닿는 데를 찾아요. 하나만 닿는 데는 아니에요.')],
   wrong: [scene('돌 더미', '귀를 대 보았다. 바람 소리만 난다.')],
@@ -195,6 +198,7 @@ export const GRAIN_LINES = {
   opening: [
     gorgeMason('돌도 나무처럼 결이 있어요. 물을 부으면 젖은 데가 먼저 마르는 줄이 보여요. 거기가 결이에요.'),
     gorgeMason('그 줄 끝에 서서 치면 갈라져요. 떠 놓은 돌 셋, 해 보세요.'),
+    hero('물 마르는 줄 끝이요? 알겠어요, 저 돌 셋부터 해 볼게요.'),
   ],
   chip: [gorgeMason('겉만 튀었어요. 돌이 "거기 아니야" 한 거예요.')],
   split: [gorgeMason('맞아요, 거기. 저는 그거 보는 데 삼 년 걸렸는데. 좀 억울하네.')],
@@ -254,7 +258,7 @@ export function chapterThirteenDialogue(npc: NpcId, state: QuestState): Dialogue
       if (keystone !== undefined) return [gorgeIris(keystone >= 5 ? '버팀목 다 내렸어. 이제 저 벽만 어떻게 하면 되는데.' : '저 언덕, 진짜 숨 쉬어. 세어 봤는데 하나에 열둘쯤.')];
       return [gorgeIris(knock === 0 ? '물이랑 빵 챙겼어. 다섯 명이니까 넉넉하게 열 명분!' : knock === 1 ? '저쪽 금 간 벽부터 살펴보자.' : knock >= 3 ? '물 고이는 틈 쪽이야! 얼른 가서 불러 보자.' : '쉿. 두드리는 소리 놓치겠다.')];
     case 'graben-mason':
-      if (done) return [gorgeMason('형님들이 저보고 두드리는 박자가 급하대요. 사흘이나 기다린 사람들이 할 말이에요?')];
+      if (done) return [gorgeMason('형님들이 저보고 두드리는 박자가 급하대요. 사흘이나 기다린 사람들이 할 말이에요?'), hero('하하, 그만큼 반가우셨나 보죠. 다들 무사하셔서 다행이에요.')];
       if (wearer !== undefined) return [gorgeMason(wearer >= 6 ? '형님들은 채석장에 다시 나갔어요. 하루만 쉬라고 했더니 하루 쉬었대요. 갱도 안에서.' : '형님들 얼굴 보니까 다리에 힘이 풀려요.')];
       if (keystone !== undefined) return [gorgeMason(keystone >= 5 ? '벽 두께는 제가 재 봤어요. 어른 팔 하나예요.' : '받침돌만 한 번에 깨면 돼요. 한 번에요.')];
       return knock === 0 ? undefined : [gorgeMason(knock === 1 ? '안쪽 벽에 금이 갔는데 너무 두꺼워요. 일단 살펴봐 주세요.' : knock >= 3 ? '물 고이는 틈이에요! 거기다 말을 걸면 들릴 거예요.' : '세 자리에서 다 두드려 봐요. 대답이 올 때까지 기다리고요.')];
@@ -273,9 +277,13 @@ export function chapterThirteenDialogue(npc: NpcId, state: QuestState): Dialogue
         : [say(npc, '피오', done ? '형! 파쇄 일격으로 사람 구했다며! 그 이름 내가 지은 거야! 다 말하고 다녔어!' : '나도 연습할래! 에잇, 파쇄다! …막대기가 부러졌어.')];
     case 'old-mason':
       if (wearer === undefined) return undefined;
-      return [oldMason(towerStep(state) === Infinity ? '다림추는 잘 쓰고 있소? 매달아만 둬도 마음이 반듯해진다오.'
-        : done ? '갱도는 닫았소. 이제 하늘 아래서만 캘 거요.' : wearer === 5 ? '국이 다 됐소. 다섯 그릇 끓이던 걸 열 그릇 끓이려니 솥이 모자라는군.' : wearer === 4 ? '돌을 다 벗겼구먼. 옆구리에 뭐가 보일 걸세.' : '저놈이 다시 돌을 집기 전에 치시오.')];
-    case 'quarry-mason-1': case 'quarry-mason-2': case 'quarry-mason-3': case 'quarry-mason-4':
+      if (towerStep(state) === Infinity) {
+        return [oldMason('다림추는 잘 쓰고 있소? 매달아만 둬도 마음이 반듯해진다오.'), hero('네, 잘 챙기고 있어요. 어르신도 무리하지 마세요.')];
+      }
+      return [oldMason(done ? '갱도는 닫았소. 이제 하늘 아래서만 캘 거요.' : wearer === 5 ? '국이 다 됐소. 다섯 그릇 끓이던 걸 열 그릇 끓이려니 솥이 모자라는군.' : wearer === 4 ? '돌을 다 벗겼구먼. 옆구리에 뭐가 보일 걸세.' : '저놈이 다시 돌을 집기 전에 치시오.')];
+    case 'quarry-mason-2':
+      return [scene('석공', MASON_CHATTER[npc]), hero('다들 맛있게 드셨다니 다행이에요. 몸은 이제 괜찮으세요?')];
+    case 'quarry-mason-1': case 'quarry-mason-3': case 'quarry-mason-4':
       return [scene('석공', MASON_CHATTER[npc])];
     default:
       return undefined;

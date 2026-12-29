@@ -280,6 +280,7 @@ export const SIDE_INSPECTIONS: Record<string, DialogueLine[]> = {
     kaya('줄로는 안 돼. 덫을 놓고 몰아서 잡자. 밭고랑에 덫 자리 셋을 만들어 둘게.'),
     kaya('덩굴이는 맞으면 몸을 풀어 흩어졌다가 다시 뭉쳐. 덫에 묶여 굳어 있을 때 쳐야 제대로 끝나.'),
     kaya('난 여기서 숲 쪽 길목을 막을게. 넌 밭에서 놈들을 덫 쪽으로 몰아.'),
+    { speaker: '시온', portrait: 'hero-neutral', text: '알았어. 내가 밭에서 몰아 볼게, 숲 쪽은 맡길게.' },
   ],
   // · 3 숲 아래 샘터
   'story-creeper-trail': [

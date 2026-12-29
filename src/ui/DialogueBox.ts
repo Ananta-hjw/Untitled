@@ -204,8 +204,30 @@ const PORTRAITS: Record<Portrait, { key: string; url: string }> = {
   'gorge-grandma': { key: 'portrait-gorge-grandma', url: gorgeGrandmaPortrait },
   'cart-driver': { key: 'portrait-cart-driver', url: cartDriverPortrait },
 };
-/** 초당 나오는 글자 수 (38자는 읽기 전에 지나가서 조금 늦췄다) */
-const CHARS_PER_SECOND = 28;
+/** 기본 글자 출력 속도 (구두점·말줄임표에서 자연스럽게 숨을 고르므로 기본은 30자/초로 경쾌하게) */
+const CHARS_PER_SECOND = 30;
+const CHAR_STEP_MS = 1000 / CHARS_PER_SECOND;
+const OPEN_FADE_MS = 120;
+const PORTRAIT_EASE_MS = 110;
+
+/** 대사 한 줄의 글자별 등장 시각(ms): 쉼표·마침표·말줄임표에서 사람 말처럼 잠깐 숨을 고른다 */
+function buildRevealSchedule(text: string): number[] {
+  const times: number[] = [];
+  let acc = 0;
+  for (let i = 0; i < text.length; i++) {
+    acc += CHAR_STEP_MS;
+    times.push(acc);
+    const ch = text[i]!;
+    const next = text[i + 1];
+    if (ch === '…') acc += 210;
+    else if (ch === ',') acc += 90;
+    else if (ch === '—') acc += 100;
+    else if ((ch === '.' || ch === '?' || ch === '!') && next && next !== '.' && next !== '?' && next !== '!' && next !== '"' && next !== ')' && next !== '」') {
+      acc += 165;
+    }
+  }
+  return times;
+}
 const ROWEN_HOMECOMING_ART = { key: 'dialogue-rowen-homecoming', url: rowenHomecomingUrl };
 const LINEA_SYMPTOM_JOURNAL_ART = { key: 'dialogue-linea-symptom-journal', url: lineaSymptomJournalUrl };
 const ANCIENT_LETTER_COPY_ART = { key: 'dialogue-ancient-letter-copy', url: ancientLetterCopyUrl };
@@ -325,6 +347,11 @@ export class DialogueBox {
   private index = 0;
   private shown = 0;
   private elapsed = 0;
+  private openElapsed = OPEN_FADE_MS;
+  private portraitElapsed = PORTRAIT_EASE_MS;
+  private lastPortrait?: Portrait;
+  private hasAnyPortrait = false;
+  private revealAt: number[] = [];
   private onClose?: () => void;
   private onLine?: (index: number) => void;
   private width = 0;
@@ -379,8 +406,12 @@ export class DialogueBox {
     this.onClose = onClose;
     this.onLine = onLine;
     this.index = 0;
+    this.openElapsed = 0;
+    this.lastPortrait = undefined;
+    this.hasAnyPortrait = lines.some(l => !!l.portrait && this.scene.textures.exists(PORTRAITS[l.portrait].key));
     this.setVisible(true);
     this.showLine();
+    this.applyEase();
   }
 
   /** 탭하거나 키를 눌렀을 때. */
@@ -415,8 +446,12 @@ export class DialogueBox {
     if (!this.isOpen) return;
     const text = this.lines[this.index].text;
     this.elapsed += deltaMs;
+    if (this.openElapsed < OPEN_FADE_MS) this.openElapsed = Math.min(OPEN_FADE_MS, this.openElapsed + deltaMs);
+    if (this.portraitElapsed < PORTRAIT_EASE_MS) this.portraitElapsed = Math.min(PORTRAIT_EASE_MS, this.portraitElapsed + deltaMs);
+    this.applyEase();
     if (this.shown < text.length) {
-      const next = Math.min(text.length, Math.floor((this.elapsed / 1000) * CHARS_PER_SECOND));
+      let next = this.shown;
+      while (next < text.length && (this.revealAt[next] ?? 0) <= this.elapsed) next++;
       if (next !== this.shown) {
         this.shown = next;
         this.bodyText.setText(text.slice(0, next));
@@ -438,29 +473,55 @@ export class DialogueBox {
     const line = this.lines[this.index];
     this.shown = 0;
     this.elapsed = 0;
+    this.revealAt = buildRevealSchedule(line.text);
     this.bodyText.setText('');
     this.nameText.setText(line.speaker);
     if (line.portrait) {
       const { key } = PORTRAITS[line.portrait];
       if (this.scene.textures.exists(key)) {
+        if (this.lastPortrait !== line.portrait) {
+          this.portraitElapsed = 0;
+          this.lastPortrait = line.portrait;
+        }
         this.portrait.setTexture(key).setVisible(true);
         this.portrait.setScale(PORTRAIT_HEIGHT / this.portrait.height);
       } else {
         this.portrait.setVisible(false);
+        this.lastPortrait = undefined;
       }
     } else {
       this.portrait.setVisible(false);
+      this.lastPortrait = undefined;
     }
     const art = line.illustration && QUEST_ILLUSTRATIONS[line.illustration];
     if (art && this.scene.textures.exists(art.key)) this.illustration.setTexture(art.key).setVisible(true);
     else this.illustration.setVisible(false);
     this.drawPanel();
+    this.applyEase();
+  }
+
+  private applyEase(): void {
+    const openT = Math.min(1, this.openElapsed / OPEN_FADE_MS);
+    const panelAlpha = 0.25 + 0.75 * openT;
+    this.panel.setAlpha(panelAlpha);
+    this.nameText.setAlpha(panelAlpha);
+    this.bodyText.setAlpha(panelAlpha);
+    this.shade.setAlpha(openT);
+    if (this.portrait.visible) {
+      const pT = Math.min(1, this.portraitElapsed / PORTRAIT_EASE_MS);
+      const ease = 1 - (1 - pT) ** 2;
+      const baseX = MARGIN + PORTRAIT_WIDTH / 2 + 10;
+      this.portrait.setPosition(baseX - (1 - ease) * 12, VIEW_HEIGHT - MARGIN + 6).setAlpha(panelAlpha * (0.35 + 0.65 * ease));
+    }
   }
 
   private drawPanel(): void {
     const width = this.width || this.scene.scale.gameSize.width;
-    const hasPortrait = this.portrait.visible;
-    const left = MARGIN + (hasPortrait ? PORTRAIT_WIDTH : 0);
+    const illustration = this.lines[this.index]?.illustration;
+    const panorama = illustration === 'rowen-homecoming' || illustration === 'graben-overlook' || illustration === 'graben-tower-view';
+    // 대화 안에 초상화 화자가 있으면 초상화 없는 화자·지문 줄에서도 창 폭을 고정해 좌우 220px 튐을 없앤다.
+    const reservePortrait = this.portrait.visible || (this.hasAnyPortrait && !panorama);
+    const left = MARGIN + (reservePortrait ? PORTRAIT_WIDTH : 0);
     const right = width - MARGIN;
     const top = VIEW_HEIGHT - MARGIN - PANEL_HEIGHT;
 

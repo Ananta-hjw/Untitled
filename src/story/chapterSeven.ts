@@ -223,11 +223,13 @@ export const CHAPTER_SEVEN_INSPECTIONS: Record<string, DialogueLine[]> = {
     { ...scene('둘째 석판', '갑옷 입은 사람이 돌문 앞에 앉아 있다. 사람들이 그 앞에 등불을 두고 간다.'), illustration: 'ruins-tablet-1' },
     hero('같은 사람이에요. 문을 등지고 산길 쪽을 보고 있네.'),
     vernelSays('다들 집으로 돌아가는데, 이 사람만 남은 거지. …등불은 고맙다는 뜻이었을까, 미안하다는 뜻이었을까.'),
+    hero('…둘 다였을 것 같아요. 지켜 줘서 고맙고, 혼자 남겨 둬서 미안하고.'),
   ],
   'story-ruins-tablet-3': [
     { ...scene('셋째 석판', '우물 앞에 작은 사람이 서 있다. 그런데 얼굴이 있어야 할 자리가 비어 있다.'), illustration: 'ruins-tablet-2' },
-    hero('…….'),
-    vernelSays('탁본은 다 떴어. 여기 돌벽은 추우니까 나가서 천천히 보자. 저기 도르래, 돌아갈까?'),
+    hero('…얼굴 자리가 비어 있어요. 깎인 게 아니라, 처음부터 안 새긴 것처럼.'),
+    vernelSays('응, 나도 등골이 서늘하네. …탁본은 다 떴어. 여기 돌벽은 추우니까 나가서 천천히 보자. 저기 도르래, 돌아갈까?'),
+    hero('네, 일단 저 도르래부터 돌려 볼게요.'),
   ],
   'story-ruins-pulley': [
     hero('(녹이 슬었지만 줄은 멀쩡하네. 힘껏 돌리면….)'),
@@ -239,13 +241,14 @@ export const CHAPTER_SEVEN_INSPECTIONS: Record<string, DialogueLine[]> = {
     vernelSays('밀어서 열리는 문이 아니야. 봐, 저 석상들 받침이 둥글어. 돌아가게 만든 거야.'),
     hero('어느 쪽을 보게 돌려야 하는데요?'),
     vernelSays('여기서 보이는 건 셋뿐이야. 서쪽의 우물 돋을새김, 동쪽의 산길, 그리고 이 문. …석판이 셋이었지?'),
+    hero('아, 방금 본 석판 그림대로 석상을 맞추라는 거군요. 해 볼게요!'),
   ],
   // 석상 셋은 고르기 창으로 돌린다(world/stages/northRuins.ts). 창을 열 수 없을 때만 이 줄을 보인다.
   ...Object.fromEntries(PUZZLE_STATUES.map((statue, i) => [puzzleSpotId(i), [scene(statue.name, statue.look)]])),
   'story-open-door': [
     scene('열린 돌문', '돌문이 천천히 벽 속으로 미끄러져 들어갔다. 안쪽에서 차고 마른 공기가 흘러나온다.'),
-    hero('안쪽 벽에도 글자가 가득해요.'),
-    vernelSays('이걸 다…. 마을 기록에는 한 줄도 없던 이야기야.'),
+    hero('천 년 넘게 닫혀 있던 문인데… 안쪽 벽에도 글자가 가득해요.'),
+    vernelSays('이걸 다…. 마을 기록에는 한 줄도 없던 이야기야. 시온, 조심해서 같이 들어가 보자.'),
   ],
   'story-beyond-door': [
     hero('(바람 소리인가. …아니야.)'),

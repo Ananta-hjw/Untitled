@@ -320,7 +320,8 @@ export function chapterNineDialogue(npc: NpcId, state: QuestState): DialogueLine
     case 'eila':
       return eve ? [say('eila', '에일라', '페른이 왔더구나. 내일 아침에 떠나는 걸로 하자. 오늘은 리네아를 일찍 재워.')]
         : step === 1 ? [say('eila', '에일라', '세레나랑 인사 다 끝나면 내 쪽으로 와. 떠나기 전에 일러 둘 게 있어.')]
-        : [say('eila', '에일라', away ? '차례는 안 잊었지? 고개, 손끝, 숨. …물약 병은 채워 갈래?' : '고개, 손끝, 숨. 잊지 마. 그리고 검사는 절대 안 돼.')];
+        : away ? [say('eila', '에일라', '차례는 안 잊었지? 고개, 손끝, 숨. …물약 병은 채워 갈래?'), hero('네, 꼭 기억하고 있어요. 들른 김에 물약도 확인하고 갈게요.')]
+        : [say('eila', '에일라', '고개, 손끝, 숨. 잊지 마. 그리고 검사는 절대 안 돼.')];
     case 'ruan':
       return eve ? undefined : [say('ruan', '루안', away ? '벌써 돌아왔나? …아, 들른 거군. 수레 곁을 오래 비우지 마라.' : '수레에서 떨어지지 마라. 도망치는 놈을 쫓아가고 싶을 때가 제일 위험하다.')];
     case 'teon':
@@ -328,11 +329,17 @@ export function chapterNineDialogue(npc: NpcId, state: QuestState): DialogueLine
     case 'herman':
       return eve ? undefined : [say('herman', '헤르만', away ? '그분께 두 사람이 길을 떠났다고 말씀드려야겠네. 베르넬 편에라도.' : '잘 다녀오게. 리네아가 힘들다고 하면 무리하지 말고 쉬어 가고.')];
     case 'doran':
-      return eve ? undefined : [say('doran', '도란', away ? '수레바퀴 소리는 안 나더냐. …안 나면 됐다.' : '페른 녀석 수레바퀴, 어젯밤에 다시 조여 놨다. 말은 하지 마라.')];
+      if (eve) return undefined;
+      return away
+        ? [say('doran', '도란', '수레바퀴 소리는 안 나더냐?'), hero('하나도 안 삐걱거렸어요. 아저씨가 손봐 주신 덕분이에요.'), say('doran', '도란', '흥, 그럼 됐다.')]
+        : [say('doran', '도란', '페른 녀석 수레바퀴, 어젯밤에 다시 조여 놨다. 말은 하지 마라.')];
     case 'rosetta':
       return eve ? undefined : [say('rosetta', '로제타', away ? '리네아 방 창가에 화분을 갖다 놨어. 돌아왔을 때 허전하지 않게.' : '리네아 주려고 구운 거야. 부서지기 쉬우니까 네가 들어.')];
     case 'merina':
-      return eve ? undefined : [say('merina', '메리나', away ? '리네아는 잘 가고 있대? 편지라도 오면 나도 보여 줘!' : '멀미약 챙겼어? 해독초는? …나 왜 내가 떠나는 것 같지.')];
+      if (eve) return undefined;
+      return away
+        ? [say('merina', '메리나', '리네아는 잘 가고 있대? 편지라도 오면 나도 보여 줘!'), hero('응, 무사히 잘 가고 있어. 소식 오면 꼭 전해 줄게.')]
+        : [say('merina', '메리나', '멀미약 챙겼어? 해독초는? …나 왜 내가 떠나는 것 같지.')];
     case 'vernel':
       return eve ? undefined : [say('vernel', '베르넬', '사본 챙겼지? 바깥에서 옛 글자 아는 사람 만나면 꼭 보여 줘. 나는 등불 기름 채우러 간다.')];
     case 'fern':
@@ -341,13 +348,17 @@ export function chapterNineDialogue(npc: NpcId, state: QuestState): DialogueLine
       return step < 6 ? undefined : [say('dor', '도르', step <= 8 ? '아가씨 손 봤나. 산 타는 사람 손은 아니더구먼. 따뜻하게 해 줘.'
         : '그 아가씨, 웃는 얼굴이 자네가 말하던 그대로더군. 내려올 때 또 들르게.')];
     case 'evan':
-      return step < 9 ? undefined : [say('evan', '에반', step <= 12 ? '물이 순한 날이다. 서두르지 마라. 강은 어디 안 가.'
-        : '그 아이는 잘 건너갔느냐? 강 가운데서 종소리도 들었겠지. 요즘은 매일 울린다.')];
+      if (step < 9) return undefined;
+      return step <= 12
+        ? [say('evan', '에반', '물이 순한 날이다. 서두르지 마라. 강은 어디 안 가.')]
+        : [say('evan', '에반', '그 아이는 잘 건너갔느냐? 강 가운데서 종소리도 들었겠지. 요즘은 매일 울린다.'), hero('네, 아주 순하게 건넜어요. 리네아도 종소리 들으며 좋아했어요.')];
     case 'joan':
-      return step < 9 ? undefined : [say('joan', '조안', step <= 10 ? '그 애가 리네아지? 네가 배에서 하도 얘기해서 처음 보는 것 같지가 않다.'
-        : step <= 12 ? '준비되면 말해. 자리는 가운데가 제일 덜 흔들려.' : '배는 여기 둘게. 언제든 건네줄 테니까 다녀와.')];
+      if (step < 9) return undefined;
+      return step <= 10
+        ? [say('joan', '조안', '그 애가 리네아지? 네가 배에서 하도 얘기해서 처음 보는 것 같지가 않다.'), hero('하하, 너희 둘 금방 친해질 줄 알았어.')]
+        : [say('joan', '조안', step <= 12 ? '준비되면 말해. 자리는 가운데가 제일 덜 흔들려.' : '배는 여기 둘게. 언제든 건네줄 테니까 다녀와.')];
     case 'lily-priest':
-      return step === 14 ? [say('lily-priest', '순례 사제', '짐은 다 실었소. 떠날 때 말하시오.')] : undefined;
+      return step === 14 ? [say('lily-priest', '순례 사제', '짐은 단단히 묶어 두었소. 아가씨 숨 고르거든 언제든 출발하자고 말하시오.')] : undefined;
     default:
       return undefined;
   }
@@ -356,9 +367,9 @@ export function chapterNineDialogue(npc: NpcId, state: QuestState): DialogueLine
 function fernLines(step: number): DialogueLine[] | undefined {
   // 막 돌아온 날의 인사는 8장의 말이 맡는다(story/chapterEight.ts).
   if (step < 1) return undefined;
-  const text = step <= 2 ? '아가씨 자리는 제일 안쪽에 만들어 뒀어. 짐짝 취급은 안 하지, 암. 필요한 거 있으면 골라 보고.'
-    : step <= 5 ? '아가씨는 벌써 탔어. 인사는 천천히 해. 해가 높을 때만 나서면 돼. 필요한 거 있으면 골라 보고.'
-      : step <= 8 ? '오늘은 여기까지. 수레도 숨을 돌려야 하거든. 필요한 거 있어?'
-        : '나는 여기서 장사 좀 하다가 돌아갈게. 강 건너는 하얀 수레가 나보다 나을 거야. 필요한 거 있어?';
+  const text = step <= 2 ? '아가씨 자리는 제일 안쪽에 푹신하게 깔아 뒀어. 짐짝 취급은 안 하지, 암. 길 떠나기 전에 빠진 거 있으면 챙겨 가.'
+    : step <= 5 ? '아가씨는 벌써 탔어. 인사는 천천히 해. 해가 높을 때만 나서면 돼. 약초나 장구 더 볼 거 있나?'
+      : step <= 8 ? '오늘은 여기까지. 수레도 숨을 돌려야 하거든. 내일 길에 쓸 물건 있으면 골라 보게.'
+        : '나는 여기서 장사 좀 하다가 돌아갈게. 강 건너는 하얀 수레가 나보다 나을 거야. 몸조심하고, 필요한 건 지금 챙겨 둬.';
   return [say('fern', '페른', text)];
 }

@@ -293,9 +293,15 @@ function razenTalk(state: QuestState): DialogueLine[] {
 function irisTalk(state: QuestState): DialogueLine[] | undefined {
   const guest = guestStep(state) ?? 0, sun = sunStep(state), letter = letterStep(state);
   if (letter === Infinity) return [iris('조는 짜였어. 말만 준비되면 바로 출발이야. …괜찮을 거야. 아버지, 지하 창고에 자물쇠를 세 개나 달아 놨거든.')];
-  if (letter !== undefined) return [iris(letter >= 4 ? '열 번 다 울린 뒤에도 여기 있어도 돼. 단장님이 같은 조로 적어 주셨잖아.' : '휴가 이틀이 이렇게 짧은 거였어? 이따 밤에 종탑 올라가자. 우리 마을 불 켜지는 거 보여 줄게.')];
+  if (letter !== undefined) return letter >= 4
+    ? [iris('열 번 다 울린 뒤에도 여기 있어도 돼. 단장님이 같은 조로 적어 주셨잖아.')]
+    : [iris('휴가 이틀이 이렇게 짧은 거였어? 이따 밤에 종탑 올라가자. 우리 마을 불 켜지는 거 보여 줄게.'), hero('응, 좋아. 꼭 보러 가자.')];
   switch (sun) {
-    case undefined: return [iris(guest < 2 ? '성문 밖에 벽이랑 얘기하는 아저씨 봤어? 어제부터 저러고 있대.' : guest === 2 ? '성문에 벽이랑 얘기하는 아저씨 봤어? 문지기 아저씨가 져 주는 거 처음 봤어.' : '거울이 또 휘었대. 저번에 휜 것도 나 때문인데.')];
+    case undefined: return guest < 2
+      ? [iris('성문 밖에 벽이랑 얘기하는 아저씨 봤어? 어제부터 저러고 있대.'), hero('아, 나 아는 사람이야. 잠깐 가서 얘기 좀 해 보고 올게.')]
+      : guest === 2
+        ? [iris('문지기 아저씨가 누구한테 져 주는 거 처음 봤어. 대체 어떤 사람이야?'), hero('말로 설명하기 좀 어려운데… 아무튼 빚진 게 좀 있는 사람이야.')]
+        : [iris('거울이 또 휘었대. 저번에 휜 것도 나 때문인데.')];
     case 0: return [iris('먼저 인사해. 놀라지 마, 화난 거 아니야. 원래 저 얼굴이야.')];
     case 1: return [iris('이쪽! 거울 뒤로 와 봐. 앞에 서면 눈부셔.')];
     case 2: return [iris('물부터 떠 놔. 진짜로.')];
@@ -309,12 +315,24 @@ function irisTalk(state: QuestState): DialogueLine[] | undefined {
 
 function jornTalk(step: number | undefined): DialogueLine[] {
   switch (step) {
-    case 1: return [jorn('거울은 만지지 마라. 손자국 난다.')];
-    case 2: return [jorn('식는다.')];
-    case 3: return [jorn('급하게 보지 마라. 불은 또 온다.')];
-    case 5: return [jorn('노라는 저 노래를 하루에 백 번 부른다.')];
-    case 6: return [jorn('돌은 도망 안 간다. 해가 간다.')];
-    default: return [jorn(step === 7 ? '…길 조심해라.' : '왔냐.')];
+    case 1: return [
+      jorn('거울은 함부로 만지지 마라. 손자국 남으면 햇빛이 흐려진다.'),
+      hero('네, 멀리서만 볼게요. 이리스한테 다녀오겠습니다!'),
+    ];
+    case 2: return [
+      jorn('식는다. 서 있지 말고 얼른 앉아라.'),
+      hero('네! …이리스가 물을 미리 떠 놓으라던데, 왜 그런 거예요?'),
+      jorn('…쓸데없는 소리나 하고. 먹어 보면 안다.'),
+    ];
+    case 3: return [jorn('급하게 보지 마라. 종탑 불빛은 또 온다. 천천히 세어 봐라.')];
+    case 5: return [
+      jorn('노라는 저 노래를 하루에 백 번도 넘게 부른다. 마을에 모르는 애가 없지.'),
+      hero('노래에 옛 글자 뜻이 다 들어 있다니 신기해요.'),
+    ];
+    case 6: return [jorn('돌은 도망 안 간다. 해가 가지. 첫째 거울에 볕 들 때 어서 보고 와라.')];
+    default: return step === 7
+      ? [jorn('…길 조심해라. 이리스 저 녀석, 또 무리하면 네가 좀 말려라.'), hero('네, 아버님. 국 정말 잘 먹었습니다!')]
+      : [jorn('왔냐. 먼 길 오느라 고생했다.')];
   }
 }
 
@@ -327,16 +345,19 @@ export function chapterFourteenDialogue(npc: NpcId, state: QuestState): Dialogue
   switch (npc) {
     case 'iris': return irisTalk(state);
     case 'jorn': return jornTalk(sun);
-    case 'nora': return [nora(sun === 7 ? '또 와! 다음엔 노래 뒷부분도 가르쳐 줄게. 내가 지은 거야!' : '지붕 아래 점 하나, 콩알만 한 우리 아이! …또 불러 줘?')];
+    case 'nora': return sun === 7
+      ? [nora('또 와! 다음엔 노래 뒷부분도 가르쳐 줄게. 내가 지은 거야!'), hero('응, 꼭 다시 들으러 올게, 노라.')]
+      : [nora('지붕 아래 점 하나, 콩알만 한 우리 아이! …또 불러 줘?'), hero('응, 한 번 더 들려 줘. 목소리가 참 좋네.')];
     case 'sun-villager-a': return [scene('마을 사람', sun !== undefined && sun >= 5 ? '어젯밤 불빛 봤수. 문 닫으라는 말이 저쪽까지 갔다지. 요른이 밤새 웃더라니까. …웃는 얼굴은 아니었지만.' : '여긴 해가 하루에 한 시간밖에 안 들어요. 거울이 나머지를 벌어다 주지.')];
     case 'sun-villager-b': return [scene('마을 사람', '이리스가 왔다고? 거울 하나 더 휘겠구먼. 하하.')];
     case 'kairen':
       if (done) return [kairen('명령서를 기다리지 않습니다. 기사들이 모이는 대로 출발하겠습니다.')];
       if (letter !== undefined) return [kairen(letter >= 4 ? '두 분은 오늘 밤 같은 조입니다.' : '휴가는 내일 아침까지입니다. 이리스 경께도 전해 주십시오.')];
       if (sun !== undefined) return [kairen('쉬는 법을 모르는 기사에게는 같이 쉴 사람이 필요합니다. 부탁드립니다.')];
-      return [kairen(guest === 0 ? '성문의 손님은 들어오셨습니까. 벽에 기대 주무시면 등이 젖습니다.'
-        : guest === 1 ? '제3조에는 기사의 보증을 세지 않는다고 적혀 있습니다. 제가 도울 수 없는 일입니다.'
-        : '손님께서 들어오신 모양이군요. 볼일이 끝나시면 말씀하십시오.')];
+      return guest === 0
+        ? [kairen('성문의 손님은 들어오셨습니까. 벽에 기대 주무시면 등이 젖습니다.'), hero('아직 문 밖에서 기다리고 계세요. 곧 모시고 들어올게요.')]
+        : [kairen(guest === 1 ? '제3조에는 기사의 보증을 세지 않는다고 적혀 있습니다. 제가 도울 수 없는 일입니다.'
+          : '손님께서 들어오신 모양이군요. 볼일이 끝나시면 말씀하십시오.')];
     case 'graben-gatekeeper':
       return [say(npc, '문지기', done ? '해받이 마을의 불이 아직 켜지지 않았습니다. 성문은 언제든 열어 드리겠습니다.'
         : guest < 1 ? '손님을 찾는 분입니다. 어제부터 조항을 세 번씩 읽으셨습니다.' : guest === 1 ? '두 분이 같은 이름을 대시면 됩니다. 기사단의 보증은 세지 않습니다.'

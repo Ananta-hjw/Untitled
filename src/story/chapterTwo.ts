@@ -503,16 +503,28 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
       teon: [{ speaker: '테온', portrait: 'teon', text: '이번엔 여기 남을게. 남은 사람들은 내가 지킨다. …그러니까 너는 뒤돌아보지 말고 가.' }],
       linea: [{ speaker: '리네아', portrait: 'linea', text: '오늘 뭐 먹었는지까지 다 일지에 적어 둘게. 돌아오면 끝까지 읽어야 해.' }],
       herman: [{ speaker: '헤르만', portrait: 'herman', text: '마을 걱정은 말게. 고개 너머에서도 부디 몸 조심하게나.' }],
-      serena: [{ speaker: '세레나', portrait: 'serena', text: '잠깐 들른 거야? 밥은 먹었고? …리네아는 엄마가 보고 있으니까 한술 뜨고 가.' }],
+      serena: [
+        { speaker: '세레나', portrait: 'serena', text: '잠깐 들른 거야? 밥은 먹었고? …리네아는 엄마가 보고 있으니까 한술 뜨고 가.' },
+        { speaker: '시온', portrait: 'hero-neutral', text: '네, 잠깐 얼굴만 뵈러 왔어요. 엄마도 끼니 거르지 마세요.' },
+      ],
       ruan: [{ speaker: '루안', portrait: 'ruan', text: state['refugee-column']?.status === 'done'
         ? '오랜만이구나. 어깨에 힘이 빠졌어. …길에서 좋은 걸 배운 모양이다.'
         : '이제 앉았다 일어나는 건 혼자 한다. …너는 급할 때 숨부터 멈추더라. 그것만 고쳐라.' }],
-      eila: [{ speaker: '에일라', portrait: 'eila', text: state['lily-gate']?.status === 'done'
-        ? '하얀 샘의 치유사를 만났다고? 다행이구나, 정말. 리네아는 내가 매일 보고 있으니 걱정 마.'
-        : '리네아는 내가 매일 보고 있어. 너는? 물약 병은 안 비었니?' }],
+      eila: state['lily-gate']?.status === 'done'
+        ? [{ speaker: '에일라', portrait: 'eila', text: '하얀 샘의 치유사를 만났다고? 다행이구나, 정말. 리네아는 내가 매일 보고 있으니 걱정 마.' }]
+        : [
+            { speaker: '에일라', portrait: 'eila', text: '리네아는 내가 매일 보고 있어. 너는? 물약 병은 안 비었니?' },
+            { speaker: '시온', portrait: 'hero-neutral', text: '아직 넉넉해요. 리네아 잘 부탁드려요, 선생님.' },
+          ],
       doran: [{ speaker: '도란', portrait: 'doran', text: '밖에 좀 돌아다니더니 눈매가 달라졌군. 칼 무뎌졌으면 이리 내.' }],
-      merina: [{ speaker: '메리나', portrait: 'merina', text: '시온! 밖에서는 약초 구하기 힘들지? 잔뜩 말려 뒀으니까 챙겨 가.' }],
-      rosetta: [{ speaker: '로제타', portrait: 'rosetta', text: '어머, 시온! 눈 밑이 시커멓네. 방 비었으니까 한숨 자고 가.' }],
+      merina: [
+        { speaker: '메리나', portrait: 'merina', text: '시온! 밖에서는 약초 구하기 힘들지? 잔뜩 말려 뒀으니까 챙겨 가.' },
+        { speaker: '시온', portrait: 'hero-neutral', text: '고마워요, 메리나 누나. 들른 김에 넉넉히 챙겨 갈게요.' },
+      ],
+      rosetta: [
+        { speaker: '로제타', portrait: 'rosetta', text: '어머, 시온! 눈 밑이 시커멓네. 방 비었으니까 한숨 자고 가.' },
+        { speaker: '시온', portrait: 'hero-neutral', text: '고맙습니다, 아주머니. 시간 되면 잠깐 눈 좀 붙이고 갈게요.' },
+      ],
     } : {}),
     ...(state['night-bell']?.status === 'done' && !ferryInnRepaired(state) ? {
       // 종소리의 밤: 그날 밤 솜을 끼고 깊이 잠들어 남편이 나가는 줄도 몰랐다.
@@ -579,13 +591,13 @@ export function chapterTwoDialogue(npc: NpcId, state: QuestState): DialogueLine[
       'ferry-fisher': [{ speaker: '나루 어부', portrait: 'ferry-fisher', text: '그물은 다 말려 놨어. 이제 저놈의 안개만 없어지면 되는데.' }],
     } : {}),
     ...(missingStep > 1 ? {
-      'fisher-daughter': [{ speaker: '어부의 딸', portrait: 'fisher-daughter', text: '아빠가 강에서 잃은 형 이름을 불렀어요.' }],
+      'fisher-daughter': [{ speaker: '어부의 딸', portrait: 'fisher-daughter', text: '아빠가 강에서 잃은 형 이름을 부르며 나가셨어요…. 제발 무사히 돌아오셔야 할 텐데.' }],
     } : {}),
     ...(missingStep > 2 ? {
-      'herbalist-elder': [{ speaker: '약초 가게 할머니', portrait: 'herbalist-elder', text: '영감이 먼저 간 딸아이를 찾는다고 문을 열었지.' }],
+      'herbalist-elder': [{ speaker: '약초 가게 할머니', portrait: 'herbalist-elder', text: '영감이 먼저 간 딸아이를 찾는다고 문을 열었지…. 내가 조금만 더 붙잡았어야 했는데.' }],
     } : {}),
     ...(missingStep > 3 ? {
-      'mill-apprentice': [{ speaker: '방앗간 젊은이', portrait: 'mill-apprentice', text: '형이… 군대에서 돌아오지 못한 친구 이름을 불렀어요.' }],
+      'mill-apprentice': [{ speaker: '방앗간 젊은이', portrait: 'mill-apprentice', text: '형이 군대에서 돌아오지 못한 친구 이름을 부르며 나갔어요…. 꼭 찾아 주세요, 부탁드립니다.' }],
     } : {}),
     // 퀘스트 14 "안개를 잣는 자" 뒤: 에반·모르간과 마을 사람들은 귀환 직후 안개가 걷힌 것을 안다.
     ...(mistCleared ? {

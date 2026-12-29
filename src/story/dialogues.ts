@@ -123,9 +123,11 @@ export const DIALOGUES = {
   ],
   'npc-sia': [
     { speaker: '시아', portrait: 'sia', text: '오빠! 엄마한테 비밀인 거 있는데, 이따 수련 끝나고 알려 줄게!' },
-    { speaker: '시아', portrait: 'sia', text: '아, 언니네 창문 끈이 또 헐거워졌대. 이따 내가 가서 묶어 줘야지. 내가 묶으면 안 풀리거든!' },
+    hero('또 뭔데? 사고만 치지 마.'),
+    { speaker: '시아', portrait: 'sia', text: '사고 아니거든! 아, 언니네 창문 끈이 헐거워졌대. 이따 내가 가서 묶어 줘야지.' },
     { speaker: '시아', portrait: 'sia', text: '…요즘 밤마다 이상한 꿈을 꿔. 누가 멀리서 부르는 것 같은.' },
-    { speaker: '시아', portrait: 'sia', text: '아냐, 별거 아니야. 축제 때 같이 등불 띄우는 거 잊지 마!' },
+    hero('요즘 잠을 설쳐서 그래. 걱정 마, 오늘 밤엔 재밌게 놀자.'),
+    { speaker: '시아', portrait: 'sia', text: '응! 축제 때 같이 등불 띄우는 거 잊지 마!' },
   ],
   'npc-linea': [
     { speaker: '리네아', portrait: 'linea', text: '아직 안 갔어? 루안 아저씨가 광장 수련소에서 기다리실걸. 늦으면 또 잔소리 듣겠다.' },
@@ -150,12 +152,14 @@ export const DIALOGUES = {
     { speaker: '에일라', portrait: 'eila', text: '그래, 올해는 사다리부터 내가 붙잡고 있어야겠어.' },
   ],
   'npc-merina': [
-    { speaker: '메리나', portrait: 'merina', text: '어서 와! 들판이나 숲길 나갈 때 해독 약초 하나 챙겨 둘래? 몸이 무거워지거나 독에 걸렸을 때 바로 씹으면 돼.' },
+    { speaker: '메리나', portrait: 'merina', text: '어서 와! 들판이나 숲길 나갈 때 해독 약초 하나 챙겨 둘래? 독에 걸렸을 때 바로 씹으면 돼.' },
+    hero('알겠어요, 들판 나가기 전에 꼭 챙길게요.'),
     { speaker: '메리나', portrait: 'merina', text: '장부를 보면 마을 사정이 다 보여. 올해는 다들 웃는 얼굴이야. 테온은 외상값만 빼고.' },
   ],
   'npc-doran': [
     { speaker: '도란', portrait: 'doran', text: '오, 시온! 그 나무검 들고 또 수련 가냐?' },
-    { speaker: '도란', portrait: 'doran', text: '언젠가 진짜 검 한 자루 두들겨 주마. 그때까지 손목 아껴 두라고!' },
+    hero('아저씨가 진짜 검 두들겨 주실 때까지는 이걸로 버텨야죠.'),
+    { speaker: '도란', portrait: 'doran', text: '하하, 꼭 한 자루 두들겨 주마! 그때까지 손목 아껴 두라고!' },
     { speaker: '도란', portrait: 'doran', text: '요즘 숲에서 잡혔다는 도마뱀 비늘을 하나 봤는데, 쇠처럼 단단하더라. 마물 주제에 웬 쇠비늘인지.' },
   ],
   'npc-rosetta': [
@@ -167,10 +171,12 @@ export const DIALOGUES = {
     { speaker: '베르넬', portrait: 'vernel', text: '아, 미안. 이 옛 기록을 옮겨 적느라 정신이 팔려서 못 봤네.' },
     { speaker: '베르넬', portrait: 'vernel', text: '여기 그려진 표식… 북쪽 유적 입구 쪽에서 본 것과 비슷한데. 안쪽은 무너져서 들어가 보질 못했어.' },
     { speaker: '베르넬', portrait: 'vernel', text: '축제가 끝나면 다시 가 볼 생각이야. 그때 너도 같이 갈래? 하하, 농담이야.' },
+    hero('농담이라도 불러 주세요. 저도 안쪽이 좀 궁금하거든요.'),
   ],
   'npc-teon': [
     { speaker: '테온', portrait: 'teon', text: '시온! 오늘도 들판 나가? 슬라임 조심하고.' },
-    { speaker: '테온', portrait: 'teon', text: '요즘 숲길 쪽에 마물이 늘었대. 루안 선생님께도 말씀드려 놨어.' },
+    hero('응, 수련 끝나면 한번 둘러보려고. 요즘 별일 없었어?'),
+    { speaker: '테온', portrait: 'teon', text: '숲길 쪽에 마물이 늘었대. 루안 선생님께도 말씀드려 놨어.' },
     { speaker: '테온', portrait: 'teon', text: '그래도 남쪽 입구는 내가 지키니까 걱정 마! 오늘 밤 잔치 때도 자리 안 비울 거야.' },
   ],
   // 3장 사람들 (평소 대사는 story/chapterThree.ts chapterThreeDialogue가 먼저 고른다)

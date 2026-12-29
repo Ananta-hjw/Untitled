@@ -158,6 +158,7 @@ export const CHAPTER_FOUR_SIDE_INSPECTIONS: Record<string, DialogueLine[]> = {
     hero('저기 좀 봐. 이정표 뒤에서 뭔가 우는데.'),
     scene('재너미 역참', '전령 초소 이정표 뒤 덤불에서 얼룩 염소가 고개를 내민다. 소녀가 달려가 목을 끌어안는다.', 'goat-girl-reunion'),
     scene('염소 찾던 소녀', '얼룩아! …오르사 할머니한테 혼나겠다. 같이 가 줄래요?', 'goat-girl-reunion'),
+    { speaker: '시온', portrait: 'hero-neutral', text: '응, 걱정 마. 내가 같이 가서 잘 말씀드릴게.', illustration: 'goat-girl-reunion' },
   ],
 };
 

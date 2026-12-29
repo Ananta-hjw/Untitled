@@ -241,7 +241,11 @@ export function chapterTenDialogue(npc: NpcId, state: QuestState): DialogueLine[
   const ward = wardStep(state);
   switch (npc) {
     case 'gorge-pilgrim':
-      if (step < Infinity) return [smokePilgrim(step <= 3 ? '저기 와요! 저기, 연기 뒤에!' : step === 5 ? '저희는 여기 가만히 있을게요. 진짜로 가만히요.' : '조용해졌어요. …끝난 거예요?')];
+      if (step < Infinity) {
+        return step <= 3 ? [smokePilgrim('저기 와요! 저기, 연기 뒤에!')]
+          : step === 5 ? [smokePilgrim('저희는 여기 가만히 있을게요. 진짜로 가만히요.')]
+            : [smokePilgrim('조용해졌어요. …끝난 거예요?'), hero('네, 이제 괜찮아요. 다들 무사해서 다행이에요.')];
+      }
       return luggageDialogue(npc, state);
     case 'gorge-grandma':
       if (step < Infinity) return [smokeGrandma(step <= 3 ? '방울은 내가 흔들었어. 팔 빠지는 줄 알았네.' : '총각, 다녀와. 밥은 못 해 주지만 기다려는 줄게.')];
@@ -249,7 +253,10 @@ export function chapterTenDialogue(npc: NpcId, state: QuestState): DialogueLine[
     case 'cart-driver': return luggageDialogue(npc, state);
     case 'lily-priest':
       if (ward === undefined) return undefined;
-      return [priest(ward === 0 ? '미렐 님이 벌써 나와 계시는구려. 아가씨 곁에 있어 주시오. 짐은 내가 내리리다.' : ward < 7 ? '아가씨는 잘 들어갔소? 나는 바퀴에 낀 재부터 털어야겠소.' : '그라벤 쪽 길은 나도 젊을 때 두어 번 가 봤을 뿐이라오. 물은 넉넉히 가져가시오.')];
+      if (ward > 0 && ward < 7) {
+        return [priest('아가씨는 잘 들어갔소? 나는 바퀴에 낀 재부터 털어야겠소.'), hero('네, 미렐 님께서 창가 자리에 눕혀 주셨어요. 정말 고맙습니다, 사제님.')];
+      }
+      return [priest(ward === 0 ? '미렐 님이 벌써 나와 계시는구려. 아가씨 곁에 있어 주시오. 짐은 내가 내리리다.' : '그라벤 쪽 길은 나도 젊을 때 두어 번 가 봤을 뿐이라오. 물은 넉넉히 가져가시오.')];
     case 'linea': return ward === undefined ? undefined : lineaLines(ward);
     case 'mirel': return chapterTenDone(state) ? [mirel('아침은 먹었어요. 정말이에요. …반은요.')] : undefined;
     case 'lily-abbess':
@@ -263,13 +270,23 @@ export function chapterTenDialogue(npc: NpcId, state: QuestState): DialogueLine[
         : '병실이 환해졌어요. 웃음소리가 마당까지 들리던걸요.')];
     case 'hospice-examiner':
       if (ward === undefined || ward < 2) return undefined;
-      return [say('hospice-examiner', '검사 담당 수사', '그 아가씨는 좀 어떻습니까. …아니요, 권하려는 게 아닙니다. 그냥 궁금해서요.')];
+      return [
+        say('hospice-examiner', '검사 담당 수사', '그 아가씨는 좀 어떻습니까. …아니요, 권하려는 게 아닙니다. 그냥 궁금해서요.'),
+        hero('다행히 안정을 찾고 있어요. 신경 써 주셔서 감사합니다.'),
+      ];
     case 'hospice-patient-a': case 'hospice-patient-b': case 'hospice-patient-c':
       if (ward === undefined) return undefined;
-      return [say(npc, '순례자', ward < 7 ? '하얀 수레가 닿았대요. 협곡에 불이 났다던데, 그걸 뚫고 왔다면서요?' : PATIENTS_AFTER[npc])];
+      return [say(npc, '순례자', ward < 7 ? PATIENTS_ARRIVAL[npc] : PATIENTS_AFTER[npc])];
     default: return lineaSettled(state) ? rowenNews(npc) : undefined;
   }
 }
+
+/** 리네아가 하얀 수레로 도착한 직후 줄을 선 순례자들의 말 */
+const PATIENTS_ARRIVAL = {
+  'hospice-patient-a': '하얀 수레가 닿았대요. 협곡에 불이 났다던데, 그걸 뚫고 왔다면서요?',
+  'hospice-patient-b': '수레에 탄 아가씨가 꽤 힘들어 보이던데… 미렐 님 곁에 왔으니 이제 괜찮겠지요.',
+  'hospice-patient-c': '수레 바퀴에 잿가루가 잔뜩 묻어 있더라고요. 정말 고생 많으셨겠어요.',
+} as const;
 
 /** 리네아가 깨어난 뒤 줄을 선 순례자들의 말 */
 const PATIENTS_AFTER = {
@@ -281,24 +298,48 @@ const PATIENTS_AFTER = {
 /** 시온에게서 리네아가 창가 자리에 안착했다는 소식을 들은 로웬과 나루 사람들 */
 function rowenNews(npc: NpcId): DialogueLine[] | undefined {
   switch (npc) {
-    case 'serena': return [say(npc, '세레나', '잘 닿았구나. …다행이다, 정말. 오늘은 그릇을 넷 꺼내 놓고 혼자 웃었어. 금방 다 앉을 것 같아서.')];
-    case 'eila': return [say(npc, '에일라', '나은 게 아니라 멈춘 거라고? …그걸로 됐어. 그 말을 얼마나 기다렸는지 몰라. 물약 병은 채워 갈래?')];
-    case 'ruan': return [say(npc, '루안', '끝까지 데려다줬구나. …지키는 칼이 제일 무겁지. 어깨 좀 돌려 봐라. 뭉쳤을 거다.')];
-    case 'teon': return [say(npc, '테온', '리네아 방에도 등불을 걸었다며? 여기 셋, 거기 하나. …그럼 이제 넷이네.')];
-    case 'herman': return [say(npc, '헤르만', '베르넬 편에 그분께도 전했네. 자네가 벗을 끝까지 데려다주었다고. …주무시느라 들으셨는지는 모르겠네만.')];
-    case 'doran': return [say(npc, '도란', '잘 갔으면 됐다. …그 손수레 말이다. 안 뜯고 뒀다. 돌아오면 또 태우라고 할 거 아니냐.')];
-    case 'rosetta': return [say(npc, '로제타', '거기 밥이 맛있대? …좋은 일인데 왜 섭섭하지. 돌아오기만 해 봐, 두 배로 먹일 거야.')];
-    case 'merina': return [say(npc, '메리나', '리네아한테 편지 쓸 거지? 내 얘기도 한 줄만 넣어 줘. 가게는 그대로고, 나는 더 예뻐졌다고!')];
-    case 'rick': return [rickSays('오늘도 횃불 당번이에요. 이제 기름 안 흘려요. …거의요.')];
-    case 'evan': return [say(npc, '에반', '하얀 샘까지 잘 갔다고. …됐다. 데리러 갈 때도 천천히 저어 주마.')];
-    case 'joan': return [say(npc, '조안', '하얀 샘까지 잘 닿았다며? 다행이야. 데리러 갈 때 나도 같이 저을게.')];
+    case 'serena': return [
+      say(npc, '세레나', '리네아가 창가 자리에 잘 닿았다니 이제야 마음이 놓인다. 아침에 나도 모르게 그릇을 넷 꺼내 놓고 혼자 웃었지 뭐니.'),
+      hero('금방 다 같이 둘러앉을 날이 올 거예요, 엄마.'),
+    ];
+    case 'eila': return [
+      say(npc, '에일라', '병이 멈췄다니, 그 말을 얼마나 기다렸는지 몰라. 먼 길 고생 많았다, 시온. 물약 병은 비지 않았니?'),
+      hero('아직 넉넉해요. 선생님께서 적어 주신 쪽지 덕분에 미렐 님이 바로 알아봐 주셨어요.'),
+    ];
+    case 'ruan': return [
+      say(npc, '루안', '끝까지 데려다주고 왔구나. 누굴 지키며 걷는 칼이 제일 무거운 법이지. 어깨 좀 돌려 봐라, 잔뜩 뭉쳤을 거다.'),
+    ];
+    case 'teon': return [
+      say(npc, '테온', '리네아 병실 창가에도 등불을 걸어 뒀다며? 우리 마을 셋에 거기 하나까지, 이제 등불이 넷이네!'),
+      hero('응, 밤에도 무섭지 않게 창가에 걸어 뒀어. 로웬 횃불들도 잘 부탁해.'),
+    ];
+    case 'herman': return [
+      say(npc, '헤르만', '베르넬 편에 성역의 그분께도 소식을 전했네. 자네가 벗을 끝까지 데려다주었다고 말일세. 잘했네, 시온.'),
+    ];
+    case 'doran': return [
+      say(npc, '도란', '무사히 닿았으면 됐다. 그 손수레 안 뜯고 대장간 뒤에 고이 모셔 뒀다. 리네아 돌아오면 또 태우라고 할 거 아니냐.'),
+    ];
+    case 'rosetta': return [
+      say(npc, '로제타', '어머, 거기 밥이 그렇게 맛있대? 잘 먹는 건 좋은데 왜 괜히 섭섭하지. 돌아오기만 해 봐, 내가 두 배로 맛있게 차려 줄 거야!'),
+      hero('하하, 리네아도 아주머니 국이 제일 그립다고 했어요.'),
+    ];
+    case 'merina': return [
+      say(npc, '메리나', '리네아한테 편지 쓸 거지? 내 얘기도 한 줄만 넣어 줘. 가게는 그대로고, 나는 더 예뻐졌다고!'),
+      hero('알겠어요, 잊지 말고 꼭 적어 보낼게요.'),
+    ];
+    case 'rick': return [rickSays('시온 씨! 저 오늘도 횃불 당번이에요. 이제 기름도 거의 안 흘려요. 진짜예요!')];
+    case 'evan': return [say(npc, '에반', '하얀 샘까지 무사히 닿았다고 들었네. 참 다행이야. 나중에 데리러 갈 때도 내가 천천히 저어 주마.')];
+    case 'joan': return [
+      say(npc, '조안', '리네아 잘 지낸다며? 강 건널 때 눈빛 보니까 금방 기운 차릴 것 같았어. 다음엔 둘이 나란히 앉아서 건너자!'),
+      hero('응, 그때는 나도 편하게 앉아서 갈게. 고마워, 조안.'),
+    ];
     default: return undefined;
   }
 }
 
 /** 5·8단계는 퀘스트 대사가 맡고, 2·3단계에는 리네아가 자리에 없다 */
 function lineaLines(ward: number): DialogueLine[] | undefined {
-  if (ward === 0) return [linea('문이 정말 하얗다. …시온, 나 머리 이상하지 않아?')];
+  if (ward === 0) return [linea('문이 정말 하얗다. …시온, 나 머리 이상하지 않아?'), hero('아니, 하나도 안 이상해. 먼 길 오느라 고생했어, 리네아.')];
   if (ward === 1) return [linea('저분이 그 검사하는 분이야? 생각보다 순하게 생겼네.')];
   if (ward === 4) return [scene('창가의 침상', '리네아가 고르게 숨을 쉬며 깊이 잠들어 있다. 미렐에게 밤새 있었던 이야기를 먼저 듣자.')];
   if (ward === 6) return [linea('등불은 안 뜨거운 데, 물병은 가까운 데, 종이는 창 쪽. 일기장은 비밀.')];

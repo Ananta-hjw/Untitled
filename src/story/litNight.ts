@@ -163,10 +163,13 @@ export function litNightDialogue(npc: NpcId, state: QuestState): DialogueLine[] 
   const planned = step >= 3;
   switch (npc) {
     case 'rick':
+      if (!after && !night && step < 2) {
+        return [rickSays('북쪽이 소란하다면서요? 저, 저도 갈까요?'), hero('아니, 릭은 남문 쪽을 잘 봐 줘. 북쪽은 테온이랑 같이 가 볼게.')];
+      }
       return [rickSays(after ? '횃불, 아침까지 다 켜져 있었어요. …한 번 꺼진 건 비밀로 해 주세요.'
         : night ? '불은 제가 볼게요. 시온 씨는 앞만 보세요!'
           : step >= 4 ? '기름통 무거워요…. 그래도 창보다는 마음이 편해요.'
-            : step >= 2 ? '루안 어르신이 기름통을 들라고 하셨어요. 창보다 어려운 일이래요.' : '북쪽이 소란하다면서요? 저, 저도 갈까요?')];
+            : '루안 어르신이 기름통을 들라고 하셨어요. 창보다 어려운 일이래요.')];
     case 'teon':
       return after ? [teon('밤새 하나도 못 잤는데 이상하게 안 졸려. 오늘 밤도 횃불은 켜 둘 거야.')] : undefined;
     case 'ruan':
@@ -180,15 +183,16 @@ export function litNightDialogue(npc: NpcId, state: QuestState): DialogueLine[] 
       return [say('eila', '에일라', after ? '다친 사람이 없어서 할 일이 없었어. 이런 밤만 있으면 좋겠구나.'
         : night ? '문은 열어 둘게. 다치면 바로 들어와.' : '밤새 담장 쪽이 시끄럽더라. 다들 조심해야 할 텐데.')];
     case 'serena':
-      return !planned ? undefined : [say('serena', '세레나', after ? '창으로 다 봤어. 불빛 앞에 서 있는 네 등이 아버지랑 똑같더라.'
-        : night ? '엄마는 괜찮아. 어서 가 봐, 다들 기다리잖니.' : '다치지 마. 저녁은 따뜻하게 데워 둘게.')];
+      if (!planned) return undefined;
+      if (after) return [say('serena', '세레나', '창으로 다 봤어. 불빛 앞에 서 있는 네 등이 아버지랑 똑같더라.'), hero('…엄마, 무사히 지나갔으니까 이제 걱정 마세요.')];
+      return [say('serena', '세레나', night ? '엄마는 괜찮아. 어서 가 봐, 다들 기다리잖니.' : '다치지 마. 저녁은 따뜻하게 데워 둘게.')];
     case 'linea':
       return !planned ? undefined : [say('linea', '리네아', after ? '밤에 창문이 환했어. 무섭지 않은 밤은 오랜만이라, 일지에 「밝음」이라고 적었어.'
         : night ? '창으로 횃불 셋 다 보여. 세고 있을게. 꺼지면 소리 지를 거야.' : '오늘 밤에 불을 켠다며? 잘 보이게 침대를 창가로 돌려 달라고 했어.')];
     case 'rosetta':
       return !planned ? undefined : [say('rosetta', '로제타', after ? '밤새 지킨 사람들 아침은 전부 여관에서 낸다! 너도 먹고 가.' : '밤참은 내가 만들어 둘게. 다들 배고프면 못 버텨.')];
     case 'doran':
-      return after ? [say('doran', '도란', '횃불대, 내가 한나절 내내 두드린 거다. 바람에 자빠진 건 하나도 없지?')] : undefined;
+      return after ? [say('doran', '도란', '횃불대, 내가 한나절 내내 두드린 거다. 바람에 자빠진 건 하나도 없지?'), hero('하나도 안 흔들렸어요. 아저씨 솜씨 덕분에 든든했어요.')] : undefined;
     default:
       return undefined;
   }

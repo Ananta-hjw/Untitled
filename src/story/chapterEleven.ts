@@ -225,6 +225,7 @@ export const CHAPTER_ELEVEN_INSPECTIONS: Record<string, DialogueLine[]> = {
     scene('벽 밑', '메아리만 돌아온다. 벽에 붙어 있던 바위들이 꿈틀거린다.'),
     iris('거기! 소리 지르면 안 돼! …아, 늦었네. 칼 있지?', '낯선 정찰병'),
     iris('뒤에 다친 사람이 둘이야. 이쪽으로만 못 오게 해 줘!', '낯선 정찰병'),
+    hero('알겠어! 뒤로 물러서, 내가 막을게!'),
   ],
   // 거울을 다 맞추기 전에는 고르기 창(보는 법, 처음부터)이 열리고, 맞춘 뒤에 이 줄이 나온다(world/stages/plateauFoot.ts).
   [MIRROR_SIGNAL_ID]: [
@@ -287,7 +288,7 @@ export function chapterElevenDialogue(npc: NpcId, state: QuestState): DialogueLi
     case 'lily-abbess': return visitor < Infinity ? undefined
       : [say(npc, '수녀 원장', '천사님은 아무 때나 오셨다 가세요. 그래서 창을 안 잠가 둔답니다.')];
     case 'iris': return gate !== Infinity ? undefined
-      : [iris('기사는 조가 짜여야 성벽 밖에 나갈 수 있어. 신청서는 냈어. …처리되는 데 며칠 걸린대.')];
+      : [iris('기사는 조가 짜여야 성벽 밖에 나갈 수 있어. 신청서는 벌써 냈는데… 처리되는 데 며칠 걸린대. 조금만 기다려 줘.')];
     case 'kairen': return gate !== Infinity ? undefined : [kairen('불편한 것이 있으면 말씀하십시오. 제9조에 따라 손님께는 담요가 두 장입니다.')];
     case 'graben-gatekeeper': return gate === undefined || gate === 0 ? undefined : [gatekeeper(gate === 1 ? '조항은 벽에 있습니다. 천천히 읽으십시오.' : gate === Infinity ? '제9조 손님이시군요. 그분은 아직 절고 계십니다. 나갔다 들어오셔도 됩니다.' : '제9조 손님이시군요. 들어가셔도 됩니다.')];
     case 'graben-knight-a': return [scene('다친 기사', gate === undefined ? '괜찮아요. 발목만 빼면요. …이리스가 저를 업고 뛰었어요. 저보다 작으면서.' : '들것이 생각보다 편하네요. 비밀이에요.')];
@@ -298,7 +299,7 @@ export function chapterElevenDialogue(npc: NpcId, state: QuestState): DialogueLi
 }
 
 const KNIGHT_LINES = {
-  'graben-knight-c': '단장님 구령은 세 가지뿐이에요. 모여, 벌려, 버텨. 외우기 쉽죠. 지키기는 어렵고요.',
-  'graben-knight-d': '방패는 자기 앞을 막는 게 아닙니다. 옆 사람 앞을 막는 거예요.',
-  'graben-knight-e': '구르는 놈들은 벽에 박으면 뒤집혀요. 매가 떨어뜨린 돌에도요.',
+  'graben-knight-c': '단장님 구령은 세 가지뿐이에요. 모여, 벌려, 버텨. 말은 짧은데, 그 덕에 여태 안 뚫렸죠.',
+  'graben-knight-d': '방패는 자기 앞을 막는 게 아닙니다. 옆 사람 앞을 막는 거예요. 서로 믿고 서는 거죠.',
+  'graben-knight-e': '구르는 놈들은 벽에 박으면 뒤집혀요. 매가 떨어뜨린 돌에도요. 고원 길에선 지형부터 살피세요.',
 } as const;

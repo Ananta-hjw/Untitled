@@ -651,8 +651,12 @@ export function chapterThreeDialogue(npc: NpcId, state: QuestState): DialogueLin
     case 'joan':
       if (!joanBackAtFerry(state)) return undefined;
       // 작별 때의 약속("강을 건널 땐 내가 노를 저어 줄게")을 지킨다.
-      return [joan('왔구나, 시온! 동쪽 강변으로 건너가는 거지? 타, 내가 저어 줄게. 아빠가 손질해 둔 배라 튼튼해.'),
-        joan('…시아는 아직이야? 그래. …밥은 먹고 다녀. 얼굴이 반쪽이야.')];
+      return [
+        joan('왔구나, 시온! 동쪽 강변으로 건너가는 거지? 타, 내가 저어 줄게. 아빠가 손질해 둔 배라 튼튼해.'),
+        joan('…시아 소식은 아직이야?'),
+        { speaker: '시온', portrait: 'hero-neutral', text: '응, 아직이야. 그래도 동쪽으로 흔적이 이어지고 있어.' },
+        joan('그래…. 그래도 밥은 꼭 챙겨 먹고 다녀, 시온. 얼굴이 반쪽이야.'),
+      ];
     case 'dona': return [dona(step >= 7 ? '아린이 또 뛰어다니네요. 다 나은 뒤로 하루도 가만있질 않아요.' : '어서 오세요. 강길 따라 먼 곳에서 오셨나 봐요.')];
     case 'arin': {
       // 렌이 역참 마당에 온 뒤로는 지도 귀퉁이 그림 이야기(라젠 유대 "지도 귀퉁이의 그림"의 복선: 물고기·새·나무)

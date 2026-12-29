@@ -79,7 +79,7 @@ export function sideQuestPrompt(def: QuestDef, accepted: QuestState): ChoiceProm
   ].filter(Boolean);
   return {
     title: `서브 퀘스트 · ${def.title}`,
-    text: '이 의뢰를 받을까요?',
+    text: '부탁을 들어줄까요?',
     summary: `할 일  ·  ${first.label}${steps > 1 ? ` (외 ${steps - 1}단계)` : ''}\n보상  ·  ${rewards.join(', ')}`,
     hint: '나중에 받으려면 다시 말을 걸면 됩니다.',
     yes: '수락', no: '나중에',
@@ -118,7 +118,7 @@ const HEAL_SUMMARY = '체력 모두 회복 · 둔화 해제 · 물약 병 가득
 
 export const EILA_HEAL_PROMPT: ChoicePrompt = {
   title: '에일라의 치료',
-  text: '다친 데가 있으면 봐 줄게.',
+  text: '어디 다친 데는 없니? 잠깐 앉아 봐, 상처도 보고 물약 병도 채워 줄게.',
   summary: HEAL_SUMMARY,
   yes: '치료받기', no: '괜찮아요',
 };
@@ -146,7 +146,7 @@ export const ABBESS_HEAL_PROMPT: ChoicePrompt = {
 
 export const GRABEN_MEDIC_HEAL_PROMPT: ChoicePrompt = {
   title: '기사단 의무실 치료',
-  text: '제7조 손님이시군요. 상처를 소독하고 물약 병도 채워 드리겠습니다.',
+  text: '고생 많으셨습니다. 잠깐 앉으시면 상처 소독하고 물약 병도 가득 채워 드리겠습니다.',
   summary: HEAL_SUMMARY,
   yes: '치료받기', no: '괜찮아요',
 };
@@ -170,7 +170,7 @@ export const FESTIVAL_HOST_PICK = {
 export const KITE_PROMPT: ChoicePrompt = {
   title: '다시 나는 연',
   text: '핀이 얼레를 내밀며 강 위 하늘을 가리킨다.',
-  summary: '줄 당기기 버튼을 누르고 있으면 당기고, 떼면 풀어요.\n바람이 불 때 당기면 연이 오른다 · 줄이 너무 팽팽하면 연이 떨어진다\n45초 안에 끝까지 띄우면 성공',
+  summary: '줄 당기기 버튼을 누르고 있으면 당기고, 떼면 풀어요.\n바람이 불 때 당기면 연이 오르고, 줄이 너무 팽팽하면 떨어져요.\n45초 안에 끝까지 띄우면 성공이에요.',
   yes: '연 띄우기', no: '나중에',
 };
 

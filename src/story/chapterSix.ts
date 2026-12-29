@@ -173,10 +173,12 @@ export const CHAPTER_SIX_INSPECTIONS: Record<string, DialogueLine[]> = {
   // 둘째 줄부터 세레나가 우물가에 와 있다(world/stages/rowen.ts의 FIRST_WELL_STAGE).
   'story-first-well': [
     scene('오래된 첫 우물', '두레박을 내리자 차고 맑은 물이 올라온다. 물에 비친 얼굴이 잠깐 흔들린다.'),
-    serenaSays('여기 있었구나. 넌 어릴 때부터 속상하면 꼭 이리로 왔지.'),
-    serenaSays('네가 아주 어릴 때부터 아버지 따라 이 우물가에 앉아 놀곤 했어. 마을이 처음 설 때 판 우물이라, 집안 대대로 지켜 왔단다.'),
+    serenaSays('여기 있었구나. 속상하거나 마음이 복잡할 때면 꼭 이 우물가로 왔지.'),
+    hero('…아까 리네아가 그렇게 힘들어하는 걸 보니까, 잠깐 바람 좀 쐬고 싶었어요.'),
+    serenaSays('알아. 네가 어릴 때 아버지 따라 여기 앉아 있던 모습이 아직도 선해. 마을이 처음 설 때 판 우물이라 집안 대대로 지켜 온 자리잖니.'),
     hero('제가 없는 동안은 누가 돌봤어요?'),
-    serenaSays('엄마가 했지. 두레박줄도 새로 갈았어. …들어가자. 리네아 짐 싸는 것 좀 도와줘.'),
+    serenaSays('엄마가 했지. 두레박줄도 새로 갈아 뒀어. …조금 진정됐니? 그럼 슬슬 들어가자. 리네아 짐 싸는 것 좀 같이 도와줘야지.'),
+    hero('네, 엄마. 같이 들어가요.'),
   ],
   'story-lantern-box': [
     serenaSays('리네아가 일지를 읽어 줬잖니. 「셋이서 등불 띄우기」. 가는 길에 여분 등불이라도 하나 쥐여 주려고.'),
@@ -268,20 +270,20 @@ export function chapterSixDialogue(npc: NpcId, state: QuestState): DialogueLine[
       return [say('ruan', '루안', done ? '대련은 언제든 좋다. 다리가 시원찮아도 칼은 아직 쥔다.'
         : step > 4 ? '도란 영감이 칼을 보더니 혀를 차더냐. 허, 그만큼 휘둘렀다는 뜻이다. 다 돌았으면 집으로 가거라.' : '마을부터 둘러보고 오너라. 도란 영감이 네 칼을 보고 싶어 할 거다.')];
     case 'doran':
-      if (step < 4) return [say('doran', '도란', '돌아왔냐! 칼은 이따 보자. 루안 영감한테 먼저 인사드려.')];
+      if (step < 4) return [say('doran', '도란', '오, 진짜 돌아왔구나! 칼은 이따 제대로 보자. 루안 영감한테 먼저 인사드려라.')];
       return [say('doran', '도란', '북쪽 유적 돌 이야기는 잊지 마라. 쓸 만하면 그 칼, 한 번 더 벼려 주마.')];
     case 'teon':
-      if (step < 5) return [say('teon', '테온', '시온! 이따 남문에 들러. 할 말이 있어.')];
+      if (step < 5) return [say('teon', '테온', '시온! 무사히 돌아왔네! 이따 남문에 꼭 들러, 전할 소식이 있어.')];
       return [say('teon', '테온', '페른 아저씨는 수레를 맡겨 두고 강 건너로 물건 떼러 갔어. 수레는 내가 지키고 있지.')];
     case 'eila':
       if (step < 6) return [say('eila', '에일라', '시온…! 무사했구나. 마을 분들께 먼저 인사드리고 와. 나는 여기 있을게.')];
       return [say('eila', '에일라', '어머니께 어서 가 보렴. 기다리고 계셔.')];
     case 'herman':
-      return [say('herman', '헤르만', '돌아왔구먼. 어머니부터 뵙게. 할 이야기는 그다음일세.')];
+      return [say('herman', '헤르만', '무사히 돌아왔구먼, 참 반갑네. 어머니부터 뵙고 오게. 할 이야기는 그다음일세.')];
     case 'vernel':
-      return [say('vernel', '베르넬', '북쪽 유적 길 말이야, 거의 다 치웠어. 나중에 들러. 보여 줄 게 있어.')];
+      return [say('vernel', '베르넬', '오랜만이야, 시온! 북쪽 유적 길, 거의 다 치워 놨어. 인사 돌고 나중에 꼭 들러.')];
     case 'merina':
-      return [say('merina', '메리나', '어서 와! 가게는 그대로야. 필요한 거 있으면 말해.')];
+      return [say('merina', '메리나', '어머, 시온! 몇 주 만이야? 얼굴이 많이 탔네. 필요한 거 있으면 언제든 들러!')];
     case 'linea':
       return [
         scene('리네아의 집', '리네아가 잠들어 있다. 머리맡에 펼쳐진 일지는 오늘 날짜에서 글씨가 끊겨 있다.'),

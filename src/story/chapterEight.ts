@@ -253,7 +253,13 @@ export const WELL_STONE_LINES: readonly DialogueLine[] = [
 /** 유적 안쪽을 본 뒤의 평소 말. 달라지지 않는 사람은 undefined (7장의 말이 이어진다). */
 export function chapterEightDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
   const forged = questStep(state, 'second-forging') === Infinity;
-  if (npc === 'doran' && forged) return [say('doran', '도란', '칼은 어떠냐. …손이 덜 흔들리면 됐다. 날은 봐 줄 테니 자주 들러라.')];
+  if (npc === 'doran' && forged) {
+    return [
+      say('doran', '도란', '칼은 어떠냐. 휘두를 때 손이 덜 흔들리지?'),
+      hero('네, 훨씬 가볍고 단단해졌어요. 고맙습니다, 아저씨.'),
+      say('doran', '도란', '그럼 됐다. 날은 봐 줄 테니 자주 들러라.'),
+    ];
+  }
   const step = oneLanternStep(state);
   if (step === undefined) return undefined;
   // 0~1은 유적에서 돌아온 날 저녁, 2부터는 물을 길어 다시 올라가는 이튿날.
@@ -262,19 +268,27 @@ export function chapterEightDialogue(npc: NpcId, state: QuestState): DialogueLin
     case 'vernel':
       return [say('vernel', '베르넬', done ? '등불 기름만 채우고 내려갈 거야. …한 시간만 더 있다가.' : '촌장님께 먼저 말씀드려. 나는 모닥불 곁에서 기록 좀 정리하고 내려갈게.')];
     case 'herman':
-      return [say('herman', '헤르만', done ? '날이 풀리면 이 늙은이도 한번 올라가 봐야겠네. 인사가 너무 늦었으니.' : '그분 곁이 춥지는 않던가.')];
+      return done
+        ? [say('herman', '헤르만', '날이 풀리면 이 늙은이도 한번 올라가 봐야겠네. 인사가 너무 늦었으니.')]
+        : [say('herman', '헤르만', '그분 곁이 춥지는 않던가.'), hero('돌벽 사이라 서늘했어요. 내일 등불이랑 맑은 물 챙겨서 다시 올라가 보려고요.')];
     case 'linea':
       return [say('linea', '리네아', nextDay ? '감자 할아버지한테 안부 전해 줘.' : '왔구나. 촌장님부터 뵙고 와. 나 안 자고 기다릴게.')];
     case 'serena':
-      return !nextDay ? undefined : [say('serena', '세레나', step === 2 ? '오늘도 북쪽에 가니? 빵 챙겨 가. 넉넉히 싸 뒀어.' : '우물가에 한참 서 있더구나. …목마른 사람이라도 만났니?')];
+      if (!nextDay) return undefined;
+      return step === 2
+        ? [say('serena', '세레나', '오늘도 북쪽에 가니? 빵 챙겨 가. 넉넉히 싸 뒀어.'), hero('고마워요, 엄마. 잘 챙겨 갈게요.')]
+        : [say('serena', '세레나', '우물가에 한참 서 있더구나. …목마른 사람이라도 만났니?'), hero('네… 아주 오래 기다린 분께 우리 마을 물 좀 떠 드리려고요.')];
     case 'ruan':
       return step < 1 ? undefined : [say('ruan', '루안', '돌로 된 놈이 무릎을 꿇었다고? …허. 나는 평생 그런 상대는 못 만나 봤다.')];
     case 'eila':
-      return !nextDay ? undefined : [say('eila', '에일라', '오늘 페른이 온다지. 리네아 짐은 다 꾸려 뒀단다.')];
+      return !nextDay ? undefined : [say('eila', '에일라', '오늘 페른이 온다지. 리네아 짐에 여분 약초까지 꼼꼼히 챙겨 뒀단다.')];
     case 'teon':
-      return !nextDay ? undefined : [say('teon', '테온', done ? '페른 아저씨한테 수레 돌려줬어. 흠집 하나 없이 지켰다고 칭찬받았다니까.' : '북쪽 문은 오늘도 열어 뒀어. …안에 사람이 있었다며? 이제 빗장도 함부로 못 걸겠네.')];
+      if (!nextDay) return undefined;
+      return done
+        ? [say('teon', '테온', '페른 아저씨한테 수레 돌려줬어. 흠집 하나 없이 지켰다고 칭찬받았다니까.')]
+        : [say('teon', '테온', '북쪽 문은 오늘도 열어 뒀어. …안에 사람이 있었다며? 이제 빗장도 함부로 못 걸겠네.'), hero('응, 우리 마을을 지켜 주던 분이었어. 고마워, 테온.')];
     case 'rosetta':
-      return !nextDay ? undefined : [say('rosetta', '로제타', '베르넬이 어젯밤에 안 내려왔어. …설마 거기서 잔 거니? 빵이라도 좀 가져다줘.')];
+      return !nextDay ? undefined : [say('rosetta', '로제타', '베르넬이 어젯밤에 안 내려왔어. …설마 거기서 잔 거니? 빵이라도 좀 가져다줘.'), hero('하하, 올라가는 길에 꼭 챙겨다 줄게요, 아주머니.')];
     case 'fern':
       return done ? [say('fern', '페른', '어이, 시온! 이야기는 에일라 씨한테 들었어. 아가씨 태울 자리는 푹신하게 깔아 두지. 그 전에 필요한 거 있으면 골라 봐.')] : undefined;
     default:

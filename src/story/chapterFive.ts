@@ -429,10 +429,15 @@ export function chapterFiveDialogue(npc: NpcId, state: QuestState): DialogueLine
       return [abbess(done ? '미렐은 오늘도 아침을 걸렀답니다. 말을 걸 거면 이 빵이라도 좀 쥐여 주세요.' : '미렐에게 할 말이 있으면 짧게 해 주세요. 오늘은 이미 넘치게 썼답니다.')];
     case 'mirel':
       if (mirelTreating(state)) return [mirel('조금만 기다려 주세요. 이분 다음에 바로 볼게요.')];
-      return [mirel(done ? '리네아 씨 이야기, 더 들려주세요. 편지가 있다고 하셨죠?' : '저를 찾아오셨다고요? 앉으세요. 물 한 잔 드릴게요.')];
-    case 'hospice-patient-a': case 'hospice-patient-b': case 'hospice-patient-c':
-      // 「백합의 문」을 마치면 곧바로 「흐려진 샘」이 시작되어 그 뒤의 말은 cloudedSpringDialogue가 맡는다.
+      return done
+        ? [mirel('리네아 씨 이야기, 더 들려주세요. 편지가 있다고 하셨죠?'), { speaker: '시온', portrait: 'hero-neutral', text: '네, 품에 잘 챙겨 왔어요. 잠깐 시간 되실 때 보여 드릴게요.' }]
+        : [mirel('저를 찾아오셨다고요? 앉으세요. 물 한 잔 드릴게요.')];
+    case 'hospice-patient-a':
       return [patient(npc, '사흘을 걸어 왔어요. 미렐 님 손이 닿으면 다 낫는대요.')];
+    case 'hospice-patient-b':
+      return [patient(npc, '해 뜨기 전부터 줄을 섰어요. 다리는 뻐근하지만, 여기서 기다리는 것만으로 마음이 놓이네요.')];
+    case 'hospice-patient-c':
+      return [patient(npc, '물 한 모금 나눠 마시면서 기다리고 있어요. 안쪽 분들도 금방 나으실 거라고 하시더라고요.')];
     case 'hospice-patient-seated':
       return [patient(npc, '…따뜻해요. 손이 닿은 데부터.')];
     case 'hospice-examiner':
@@ -453,9 +458,12 @@ function cloudedSpringDialogue(npc: NpcId, step: number): DialogueLine[] | undef
     case 'lily-abbess':
       if (done) return [abbess('물이 맑아졌다지요. 고마워요. 미렐이 이번엔 제 발로 걸어 돌아왔네요.')];
       return undefined;
-    case 'hospice-patient-a': case 'hospice-patient-b': case 'hospice-patient-c':
-      if (done) return [patient(npc, '오늘 샘물은 맑대요. 미렐 님 손끝이 다시 환해졌어요.')];
-      return [patient(npc, '요즘 샘물이 뿌옇대요. 어제는 미렐 님이 쓰러지실 뻔했다던데… 그래도 오늘 또 나오시겠지요.')];
+    case 'hospice-patient-a':
+      return [patient(npc, done ? '오늘 샘물은 맑대요. 미렐 님 손끝이 다시 환해졌어요.' : '요즘 샘물이 뿌옇대요. 어제는 미렐 님이 쓰러지실 뻔했다던데… 그래도 오늘 또 나오시겠지요.')];
+    case 'hospice-patient-b':
+      return [patient(npc, done ? '물 냄새부터 달라졌어요. 누가 샘까지 다녀왔다던데, 정말 고마운 분이네요.' : '물을 떠다 마셨는데 어제랑 맛이 다르더라고요. 샘 쪽에 무슨 일이라도 생긴 걸까요?')];
+    case 'hospice-patient-c':
+      return [patient(npc, done ? '줄이 어제보다 훨씬 빨리 줄어요. 미렐 님 얼굴빛도 한결 나아 보이시네요.' : '원장님이 미렐 님 쉬셔야 한다고 말리시던데, 미렐 님은 끝까지 보겠다고 하시더라고요.')];
     default: return undefined;
   }
 }
@@ -469,9 +477,9 @@ function springPromiseDialogue(npc: NpcId, step: number): DialogueLine[] | undef
         ? '마음이 바뀌시면 언제든 말씀하십시오. 억지로 권하지는 않습니다.'
         : '아프신 분 곁에 계신 분들도 다들 받으십니다. 몸 안의 흐름을 보는 것뿐입니다.')];
     case 'mirel':
-      if (done) return [mirel('창가 자리에 새 이불을 깔아 뒀어요. 리네아 씨, 햇볕 좋아하세요?')];
+      if (done) return [mirel('창가 자리에 새 이불을 깔아 뒀어요. 리네아 씨, 햇볕 좋아하세요?'), { speaker: '시온', portrait: 'hero-neutral', text: '네, 창가에 앉아 있는 걸 참 좋아해요. 분명 기뻐할 거예요.' }];
       if (step === 6) return [mirel('원장님께 인사하고 오세요. 저는 서문에서 기다리고 있을게요.')];
-      if (step === 7) return [mirel('…해가 지네요. 로웬은 저쪽이죠?')];
+      if (step === 7) return [mirel('…해가 지네요. 로웬은 저쪽이죠?'), { speaker: '시온', portrait: 'hero-neutral', text: '네, 고개 너머 저쪽이에요. 곧 리네아 데리고 다시 올게요.' }];
       if (step === 2 || step === 5) return undefined;
       return [mirel('저는 오늘도 줄 끝까지 볼 거예요. 그래도 원장님 말씀대로 물은 꼬박꼬박 마실게요.')];
     case 'lily-abbess':
@@ -484,8 +492,12 @@ function springPromiseDialogue(npc: NpcId, step: number): DialogueLine[] | undef
     case 'hospice-gatekeeper':
       if (done) return [gatekeeper('증표를 가진 분과 그 일행은 줄을 서지 않고 들어오시면 됩니다.')];
       return undefined;
-    case 'hospice-patient-a': case 'hospice-patient-b': case 'hospice-patient-c':
-      return [patient(npc, done ? '먼 데서 아픈 아이를 데려온다지요? 미렐 님이 자리를 비워 두셨대요.' : '검사요? 저도 받으라던데… 몸 안의 흐름을 본다나요. 아프지는 않대요.')];
+    case 'hospice-patient-a':
+      return [patient(npc, done ? '먼 데서 아픈 아이를 데려온다지요? 미렐 님이 창가 자리를 비워 두셨대요.' : '검사요? 저도 받으라던데… 몸 안의 흐름을 본다나요. 아프지는 않대요.')];
+    case 'hospice-patient-b':
+      return [patient(npc, done ? '그 아이를 고개 너머에서 데려온다지요. 무사히 도착했으면 좋겠어요, 여기 볕이 참 따뜻하거든요.' : '저 수사님은 어제부터 마당을 도시는 것 같더라고요. 억지로 시키진 않으시던데요.')];
+    case 'hospice-patient-c':
+      return [patient(npc, done ? '아픈 친구를 여기로 데려온다지요? 미렐 님이 새 이불을 햇볕에 널어 두시던데요.' : '저는 그냥 미렐 님 차례만 기다릴래요. 복잡한 검사는 왠지 떨려서요.')];
     default: return undefined;
   }
 }
