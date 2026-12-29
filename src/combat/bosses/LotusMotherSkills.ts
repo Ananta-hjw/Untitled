@@ -79,7 +79,7 @@ export class LotusMotherSkills extends SkillCaster<LotusCast> {
     if (time >= this.readyAt && !this.bloomed && this.bloomArmed && this.body.phase === 2 && this.planted && hpRatio <= LOTUS.bloom.at) {
       this.bloomed = true;
       this.begin({ skill: 'bloom', step: 'cast', at: time, wave: 0 }, dx, dy);
-      this.playBloom('rebloom-open', c.x, c.y, time);
+      this.playBloom('rebloom-gather', c.x, c.y, time);
       return true;
     }
     const skill = nextLotusSkill({ now: time, readyAt: this.readyAt, distance: Math.hypot(dx, dy),
@@ -287,6 +287,8 @@ export class LotusMotherSkills extends SkillCaster<LotusCast> {
       }
       if (left > 0) return;
       this.next(cast, 'spread', time);
+      const { x, y } = c;
+      this.painter.whirl('spread', x, y, time);
       if (firesPollen) {
         turn.struck();
         hazards?.fire(c.x, c.y, this.fan);
@@ -321,6 +323,7 @@ export class LotusMotherSkills extends SkillCaster<LotusCast> {
       passed: false,
       ring: openRing(c, flatPolar(c, opponent.x, opponent.y).angle, 2, Math.random),
     });
+    this.painter.whirl('gather', c.x, c.y, time);
     if (wave === 0 || wave === 2) {
       this.trackAim(turn);
       this.fan = fanDirections(this.body.aim.x, this.body.aim.y, P.count, P.spreadDeg);

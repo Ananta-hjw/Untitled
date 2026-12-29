@@ -374,7 +374,7 @@ export class HeroParry {
   private reflect(enemy: Enemy, at: Spot, hit: EnemyHit, unbound: boolean): void {
     const { player, now } = this.host, back = enemy.shotParried(now);
     const dir = back ? reflectDirection(player.x - back.x, player.y - back.y) : reflectDirection(hit.dx, hit.dy);
-    this.host.absorb.reflect(enemy, at.x, at.y, dir.x, dir.y, unbound, hit.damageScale ?? 1, now);
+    this.host.absorb.reflect(enemy, at.x, at.y, dir.x, dir.y, unbound, hit.damageScale ?? 1, now, hit.projectileArt);
   }
 
   /** 차지 패링의 반사 충격: 적의 공격을 깨고 피해를 준다 (기절은 없다). 보스를 쓰러뜨렸으면 true */

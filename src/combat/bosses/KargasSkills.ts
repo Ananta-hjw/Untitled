@@ -758,7 +758,8 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       rock.x += rock.dx * step;
       rock.y += rock.dy * step;
       rock.gone += step;
-      const hit = turn.strike({ fromX: from.x, fromY: from.y, toX: rock.x, toY: rock.y, radiusX: spec.rx, radiusY: spec.ry, dx: rock.dx, dy: rock.dy, damageScale: spec.damageScale });
+      const hit = turn.strike({ fromX: from.x, fromY: from.y, toX: rock.x, toY: rock.y, radiusX: spec.rx, radiusY: spec.ry, dx: rock.dx, dy: rock.dy, damageScale: spec.damageScale,
+        projectileArt: rock.ember ? 'kargas-ember' : undefined });
       // 이 바위가 되돌아가는 중에 벽이 무너져 목록이 비었을 수 있다.
       if ((hit || rock.gone >= spec.range) && rocks[i] === rock) {
         if (!hit) this.painter.sparks(rock, turn.time);
@@ -873,7 +874,16 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     const early = now - cast.at < 220;
     switch (cast.skill) {
       case 'ring': return sprite.showPose('kargas-roar', cast.step === 'cast' ? 0 : cast.step === 'telegraph' ? 1 : cast.step === 'recover' ? 3 : 2);
-      case 'storm': return sprite.showPose('kargas-roar', cast.step === 'cast' ? 0 : cast.step === 'recover' ? 3 : 2);
+      case 'storm': {
+        const elapsed = now - cast.at;
+        if (cast.step === 'cast') return sprite.showPose('kargas-storm', elapsed < K.storm.leapMs * 0.26 ? 0 : 1);
+        if (cast.step === 'telegraph') {
+          const thrownFor = elapsed - K.storm.waveMs * 0.44;
+          if (cast.round === 0 && elapsed < 170) return sprite.showPose('kargas-storm', 2);
+          if (cast.rockThrown && thrownFor < 220) return sprite.showPose('kargas-storm', 3);
+        }
+        return sprite.showPose('kargas-roar', cast.step === 'recover' ? 3 : 2);
+      }
       case 'flurry': {
         const blows = K.flurry.blows[this.phaseIndex];
         const blow = blows[cast.round];

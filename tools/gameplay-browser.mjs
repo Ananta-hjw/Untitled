@@ -9790,10 +9790,25 @@ test('수련 어미는 봉오리를 모두 벨 때까지 칼을 막고, 다 베�
     const blocked = s.shellBlocked(mother, { x: hero.x, y: hero.y }, false, s.now);
     until(() => skills.casting?.skill === 'vine', 1600);
     const attack = skills.casting?.skill;
+    const painter = skills.painter, x = mother.character.x, y = mother.character.y, now = s.now;
+    painter.play('rebloom-gather', x, y, now);
+    painter.whirl('gather', x, y, now);
+    const gathering = ['rebloom-gather', 'whirl-gather'].every(name => s.children.getByName(name)?.visible);
+    painter.whirl('spread', x, y, now);
+    const whirl = s.children.getByName('whirl-burst');
+    const burst = whirl?.visible && whirl.frame.name === 'whirl-burst';
+    skills.draw(now + 230);
+    const fade = whirl?.visible && whirl.frame.name === 'whirl-fade';
+    s.absorbSystem.reflect(mother, x, y, 1, 0, false, 1, now);
+    const returned = s.children.getByName('lotus-pollen-return');
+    const pollen = returned?.visible && returned.frame.name === 'pollen-flight';
+    s.absorbSystem.shots.length = 0;
+    s.absorbSystem.updateShots(now, 0);
     for (const bud of buds()) bud.kill();
     const opened = until(() => skills.casting?.skill === 'open', 60);
-    return { planted, closedBefore: !!blocked, attack, opened, closed: skills.closed, moved: home !== [mother.character.x, mother.character.y].join() };
+    return { gathering, burst, fade, pollen, planted, closedBefore: !!blocked, attack, opened, closed: skills.closed, moved: home !== [mother.character.x, mother.character.y].join() };
   })()`));
+  assert.deepEqual([result.gathering, result.burst, result.fade, result.pollen], [true, true, true, true]);
   assert.ok(result.planted >= 2);
   assert.equal(result.attack, 'vine');
   assert.equal(result.opened, true);
@@ -11009,6 +11024,8 @@ test('6장 서브: 루안과 겨루면 정면의 평범한 칼은 흘려 내고,
     };
     const phase = [0, slow.windupMs * .75, slow.windupMs, slow.windupMs + slow.strikeMs];
     out.attackArt = phase.map(ms => pose(slow, ms));
+    const rush = RUAN_DUEL_MOVES.phaseTwoStrings.at(-1).at(-1);
+    out.drawArt = [rush.windupMs, rush.windupMs + rush.strikeMs].map(ms => pose(rush, ms));
     const sweep = RUAN_DUEL_MOVES.punish.strike;
     ruan.beginBossString(s.now, [sweep], 0, -1);
     out.sweepArt = pose(sweep, sweep.windupMs);
@@ -11039,7 +11056,7 @@ test('6장 서브: 루안과 겨루면 정면의 평범한 칼은 흘려 내고,
     front: true, pierce: false, behind: false, deflectArt: true, noPierceFx: true, noRearFx: true,
     clash: [true, 'blade-catch', true], clashFade: 'blade-sparks',
     attackArt: ['ruan-duel-up-0', 'ruan-duel-up-1', 'ruan-duel-up-2', 'ruan-duel-up-3'], sweepArt: 'ruan-duel-up-4',
-    sweepTelegraphOnly: true, sweepFrames: ['sweep-start', 'sweep-crest', 'sweep-release'], sweepCleared: true,
+    drawArt: ['ruan-draw-up-0', 'ruan-draw-up-1'], sweepTelegraphOnly: true, sweepFrames: ['sweep-start', 'sweep-crest', 'sweep-release'], sweepCleared: true,
     standing: true, won: [2, false, true], done: 'done', cord: true, icon: true,
   });
 });
@@ -11713,9 +11730,28 @@ test('카르가스 전용 화염 원화가 타격과 불씨 상태를 따라 표
     const pulling = !!fx('siphon-stream') && !!fx('fissure-cool') && !fx('ember-cut');
     skills.clear();
     const cleared = !s.children.list.some(o => o.name.startsWith('kargas-fx-') && o.visible);
-    return { start, preparing, located, pulling, cleared };
+    const storm = { skill: 'storm', step: 'cast', at: now, fury: false, round: 0, parries: 0 };
+    skills.begin(storm, 1, 0);
+    const sprite = s.boss.character.sprite;
+    const pose = time => { skills.draw(time); return sprite.image.frame.name.split('-').at(-1); };
+    const poses = [pose(now), pose(now + 220)];
+    Object.assign(skills.casting, { step: 'telegraph', at: now + 460 });
+    poses.push(pose(now + 480));
+    skills.casting.rockThrown = true;
+    poses.push(pose(now + 460 + KARGAS.storm.waveMs * .44 + 15));
+    const stormArt = sprite.image.texture.key === 'monster-kargas-storm' && !!sprite.hornMarks;
+    skills.rocks.push({ x: c.x + 45, y: c.y + 25, dx: 1, dy: 0, gone: 0, speed: 320, ember: true });
+    skills.draw(now + 1000);
+    const scattered = !!fx('ember');
+    const absorb = s.absorbSystem;
+    absorb.reflect(s.boss, c.x, c.y, 1, 0, false, 1, now, 'kargas-ember');
+    const emberReturn = s.children.getByName('kargas-ember-return');
+    const reflected = emberReturn?.visible && emberReturn.frame.name === 'ember';
+    absorb.shots.length = 0;
+    absorb.updateShots(now, 0);
+    return { start, preparing, located, pulling, cleared, poses, stormArt, scattered, reflected, returnCleared: !emberReturn?.visible };
   })()`, 95000);
-  assert.deepEqual(result, { start: true, preparing: true, located: true, pulling: true, cleared: true });
+  assert.deepEqual(result, { start: true, preparing: true, located: true, pulling: true, cleared: true, poses: ['0', '1', '2', '3'], stormArt: true, scattered: true, reflected: true, returnCleared: true });
 });
 
 test('카르가스 불벽과 불바위: 패링하면 반사 원화가 나오고 마지막 반사에 벽이 터진다', { timeout: 120000 }, async () => {

@@ -392,6 +392,11 @@ export class KargasPainter {
     if (rock.ember) {
       this.groundDirty = true;
       g.fillStyle(0x140c0a, 0.28).fillEllipse(rock.x, rock.y, 38, 16, 16);
+      if (this.art.ready) {
+        this.art.ember('ember', rock.x, rock.y - 44, 44, 48, 1, rock.y + 5,
+          Math.atan2(rock.dy, rock.dx) + Math.PI / 2);
+        return;
+      }
       this.airDirty = true;
       air.fillStyle(HOT, 0.72).fillCircle(rock.x, rock.y - 44, 15);
       air.fillStyle(SAFE, 0.95).fillCircle(rock.x, rock.y - 44, 7.5);

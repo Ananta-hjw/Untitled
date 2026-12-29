@@ -273,7 +273,9 @@ export interface EnemyHit { fromX: number; fromY: number; toX: number; toY: numb
   /** 진홍 안광 강공격: 일반 정밀 패링·막기로는 막지 못하고 차지 패링(또는 회피)으로만 파훼한다 */
   chargeOnly?: boolean;
   /** 멀리 떠 있는 소환물·불씨에 대한 근접 패링: 차지 패링 시 본체 원격 반격 피해 및 동일 적 연쇄 차단을 건너뛴다 */
-  remoteParry?: boolean }
+  remoteParry?: boolean;
+  /** 반사되어도 불바위와 구분해야 하는 산개 불똥 */
+  projectileArt?: 'kargas-ember' }
 /** 적 공격을 막았을 때의 성질: 근접 맞부딪침(경직·넉백), 부채꼴 가루(패링은 되지만 멀리 있는 적은 밀지 않음), 투사체(반사). */
 export type HitParryKind = 'melee' | 'cone' | 'projectile';
 export function hitParryKind(hit?: EnemyHit): HitParryKind {

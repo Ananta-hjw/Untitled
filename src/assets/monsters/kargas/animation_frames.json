@@ -15,7 +15,8 @@
     "walk_cardinal.png": {
       "width": 3600,
       "height": 3640
-    }
+    },
+    "storm.png": {"width":1576,"height":1044}
   },
   "frames": [
     {"name":"walk-down-0","animation":"walk","direction":"down","pose":0,"sheet":"walk_cardinal.png","x":8,"y":8,"w":315,"h":456,"originX":0.4889,"originY":0.9956,"scale":1,"horns":[[[0.2921,0.3092],[0.1333,0.2697],[0.1841,0.182],[0.2857,0.1908]],[[0.6984,0.3092],[0.8571,0.2697],[0.8063,0.182],[0.7048,0.1908]]],"flip":false},
@@ -249,6 +250,22 @@
     {"name":"roar-cast-up-left-0","animation":"roar-cast","direction":"up-left","pose":0,"sheet":"walk_cardinal.png","x":3008,"y":2088,"w":434,"h":472,"originX":0.5046,"originY":0.9958,"scale":1,"horns":[[[0.6567,0.3008],[0.5737,0.2373],[0.5922,0.1059],[0.7074,0.1314]]],"flip":true},
     {"name":"roar-recover-up-left-0","animation":"roar-recover","direction":"up-left","pose":0,"sheet":"walk_cardinal.png","x":2408,"y":8,"w":449,"h":477,"originX":0.4588,"originY":0.9958,"scale":1,"horns":[[[0.7394,0.1635],[0.7305,0.0755],[0.8285,0.0839],[0.8374,0.1845]]],"flip":true},
     {"name":"kargas-broken-up-left-0","animation":"kargas-broken","direction":"up-left","pose":0,"sheet":"walk_cardinal.png","x":2408,"y":2608,"w":458,"h":445,"originX":0.4389,"originY":0.9955,"scale":1,"horns":[],"flip":true},
-    {"name":"kargas-fallen-up-left-0","animation":"kargas-fallen","direction":"up-left","pose":0,"sheet":"walk_cardinal.png","x":2408,"y":2088,"w":490,"h":410,"originX":0.5122,"originY":0.9951,"scale":1,"horns":[[[0.6551,0.6366],[0.5898,0.5341],[0.6347,0.3878],[0.7327,0.422]]],"flip":true}
+    {"name":"kargas-fallen-up-left-0","animation":"kargas-fallen","direction":"up-left","pose":0,"sheet":"walk_cardinal.png","x":2408,"y":2088,"w":490,"h":410,"originX":0.5122,"originY":0.9951,"scale":1,"horns":[[[0.6551,0.6366],[0.5898,0.5341],[0.6347,0.3878],[0.7327,0.422]]],"flip":true},
+    {"name":"kargas-storm-down-0","animation":"kargas-storm","direction":"down","pose":0,"sheet":"storm.png","x":5,"y":5,"w":300,"h":274,"originX":0.5,"originY":0.9890510948905109,"scale":1.23,"horns":[[[0.6007,0.6363],[0.4592,0.6215],[0.4458,0.4666],[0.5738,0.3855]]]},
+    {"name":"kargas-storm-down-1","animation":"kargas-storm","direction":"down","pose":1,"sheet":"storm.png","x":399,"y":5,"w":345,"h":249,"originX":0.52,"originY":0.9879518072289156,"scale":1.23,"horns":[[[0.7295,0.5483],[0.6006,0.4914],[0.6065,0.321],[0.7061,0.2317]]]},
+    {"name":"kargas-storm-down-2","animation":"kargas-storm","direction":"down","pose":2,"sheet":"storm.png","x":793,"y":5,"w":355,"h":266,"originX":0.51,"originY":0.9887218045112782,"scale":1.23,"horns":[[[0.6578,0.7279],[0.5269,0.6899],[0.5269,0.5228],[0.6237,0.4316]]]},
+    {"name":"kargas-storm-down-3","animation":"kargas-storm","direction":"down","pose":3,"sheet":"storm.png","x":1187,"y":5,"w":324,"h":318,"originX":0.49,"originY":0.9905660377358491,"scale":1.23,"horns":[[[0.5686,0.3116],[0.4376,0.3243],[0.4188,0.2163],[0.5186,0.1527]]]},
+    {"name":"kargas-storm-right-0","animation":"kargas-storm","direction":"right","pose":0,"sheet":"storm.png","x":5,"y":353,"w":325,"h":221,"originX":0.52,"originY":0.9864253393665159,"scale":1.15,"horns":[[[0.7751,0.6416],[0.6258,0.5684],[0.601,0.3764],[0.7005,0.2941]]]},
+    {"name":"kargas-storm-left-0","animation":"kargas-storm","direction":"left","pose":0,"sheet":"storm.png","x":5,"y":353,"w":325,"h":221,"originX":0.52,"originY":0.9864253393665159,"scale":1.15,"horns":[[[0.7751,0.6416],[0.6258,0.5684],[0.601,0.3764],[0.7005,0.2941]]],"flip":true},
+    {"name":"kargas-storm-right-1","animation":"kargas-storm","direction":"right","pose":1,"sheet":"storm.png","x":399,"y":353,"w":359,"h":241,"originX":0.52,"originY":0.9875518672199171,"scale":1.15,"horns":[[[0.7828,0.4137],[0.6702,0.3969],[0.6646,0.2459],[0.7716,0.1789]]]},
+    {"name":"kargas-storm-left-1","animation":"kargas-storm","direction":"left","pose":1,"sheet":"storm.png","x":399,"y":353,"w":359,"h":241,"originX":0.52,"originY":0.9875518672199171,"scale":1.15,"horns":[[[0.7828,0.4137],[0.6702,0.3969],[0.6646,0.2459],[0.7716,0.1789]]],"flip":true},
+    {"name":"kargas-storm-right-2","animation":"kargas-storm","direction":"right","pose":2,"sheet":"storm.png","x":793,"y":353,"w":359,"h":217,"originX":0.5,"originY":0.9861751152073732,"scale":1.15,"horns":[[[0.6309,0.6676],[0.5464,0.5559],[0.5577,0.3975],[0.6478,0.3882]]]},
+    {"name":"kargas-storm-left-2","animation":"kargas-storm","direction":"left","pose":2,"sheet":"storm.png","x":793,"y":353,"w":359,"h":217,"originX":0.5,"originY":0.9861751152073732,"scale":1.15,"horns":[[[0.6309,0.6676],[0.5464,0.5559],[0.5577,0.3975],[0.6478,0.3882]]],"flip":true},
+    {"name":"kargas-storm-right-3","animation":"kargas-storm","direction":"right","pose":3,"sheet":"storm.png","x":1187,"y":353,"w":315,"h":294,"originX":0.49,"originY":0.9897959183673469,"scale":1.15,"horns":[[[0.665,0.3353],[0.5751,0.2735],[0.5687,0.1566],[0.6906,0.0947]]]},
+    {"name":"kargas-storm-left-3","animation":"kargas-storm","direction":"left","pose":3,"sheet":"storm.png","x":1187,"y":353,"w":315,"h":294,"originX":0.49,"originY":0.9897959183673469,"scale":1.15,"horns":[[[0.665,0.3353],[0.5751,0.2735],[0.5687,0.1566],[0.6906,0.0947]]],"flip":true},
+    {"name":"kargas-storm-up-0","animation":"kargas-storm","direction":"up","pose":0,"sheet":"storm.png","x":5,"y":701,"w":305,"h":267,"originX":0.5,"originY":0.9887640449438202,"scale":1.22,"horns":[[[0.8759,0.5703],[0.8097,0.5021],[0.8229,0.3735],[0.8958,0.3053]]]},
+    {"name":"kargas-storm-up-1","animation":"kargas-storm","direction":"up","pose":1,"sheet":"storm.png","x":399,"y":701,"w":326,"h":284,"originX":0.52,"originY":0.9894366197183099,"scale":1.22,"horns":[[[0.9213,0.4768],[0.8655,0.3771],[0.8531,0.2775],[0.8841,0.2206]]]},
+    {"name":"kargas-storm-up-2","animation":"kargas-storm","direction":"up","pose":2,"sheet":"storm.png","x":793,"y":701,"w":353,"h":256,"originX":0.51,"originY":0.98828125,"scale":1.22,"horns":[[[0.816,0.6229],[0.7645,0.5755],[0.7588,0.4571],[0.8046,0.4097]]]},
+    {"name":"kargas-storm-up-3","animation":"kargas-storm","direction":"up","pose":3,"sheet":"storm.png","x":1187,"y":701,"w":324,"h":342,"originX":0.49,"originY":0.9912280701754386,"scale":1.22,"horns":[[[0.8118,0.2686],[0.7556,0.2214],[0.7431,0.1327],[0.7868,0.1032]]]}
   ]
 }

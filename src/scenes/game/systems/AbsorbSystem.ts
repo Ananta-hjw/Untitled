@@ -6,6 +6,7 @@ import {
 import { enemyHitReaches, monsterDamageTaken, type EnemyHit, type MonsterKind } from '../../../combat/monsterTypes.ts';
 import { staggerDamageMultiplier } from '../../../combat/stagger.ts';
 import { BOSS, entersPhaseTwo } from '../../../combat/bossPattern.ts';
+import type { SmallReturnArt } from '../../../combat/BossPatternReturns.ts';
 import type { Enemy } from '../../../combat/Enemy.ts';
 import type { ImpactEffects } from '../../../combat/ImpactEffects.ts';
 import type { HudAbsorbInfo } from '../../../ui/Hud.ts';
@@ -26,7 +27,7 @@ export interface AbsorbPainter {
 }
 
 /** 패링으로 되돌려 보낸 원거리 공격 */
-export interface ReflectedShot { x: number; y: number; dx: number; dy: number; travelled: number; damage: number; unbound: boolean; source: Enemy }
+export interface ReflectedShot { x: number; y: number; dx: number; dy: number; travelled: number; damage: number; unbound: boolean; source: Enemy; projectileArt?: SmallReturnArt }
 /** 부식을 실은 일격이 남긴 시온 편 웅덩이 */
 export interface AllyPool { x: number; y: number; until: number; nextTick: number; tier: number }
 
@@ -47,7 +48,7 @@ export interface AbsorbHost {
   heroDamageMax(): number;
   resonanceDamage(): number;
   readonly impacts: Pick<ImpactEffects, 'dust' | 'thrustCone' | 'impact' | 'slashCut' | 'screenFlash' | 'parryBurst'>
-    & Partial<Pick<ImpactEffects, 'elementBurst' | 'syncElementGrounds' | 'syncKargasReturns' | 'syncCladReturns' | 'kargasDeflect'>>;
+    & Partial<Pick<ImpactEffects, 'elementBurst' | 'syncElementGrounds' | 'syncKargasReturns' | 'syncCladReturns' | 'syncSmallReturns' | 'kargasDeflect'>>;
   hud(info: HudAbsorbInfo | undefined): void;
   callout(text: string, style: { color: string; stroke: string; scale: number }): void;
   popup(x: number, y: number, text: string, color: string): void;
@@ -195,17 +196,19 @@ export class AbsorbSystem {
   }
 
   /** 패링·차지 패링으로 받아친 원거리 공격을 원래 온 방향(dx, dy)으로 그대로 되돌려 보낸다. */
-  reflect(source: Enemy, x: number, y: number, dx: number, dy: number, unbound: boolean, damageScale: number, now: number): void {
+  reflect(source: Enemy, x: number, y: number, dx: number, dy: number, unbound: boolean, damageScale: number, now: number, art?: EnemyHit['projectileArt']): void {
     const host = this.host;
     const base = Math.max(host.heroDamageMax(), source.stats.damage * damageScale);
     const mult = unbound ? BOSS.unboundCounterScale : 3.2;
     const damage = Math.max(1, Math.round(base * mult * host.resonanceDamage()));
-    this.shots.push({ x: host.hero.x + dx * 24, y: host.hero.y + dy * 24, dx, dy, travelled: 0, damage, unbound, source });
-    if (source.kind === 'kargas' && host.impacts.kargasDeflect?.(x, y, dx, dy, now)) {
+    const projectileArt = art ?? (source.kind === 'lotus-mother' ? 'lotus-pollen' : undefined);
+    this.shots.push({ x: host.hero.x + dx * 24, y: host.hero.y + dy * 24, dx, dy, travelled: 0, damage, unbound, source, projectileArt });
+    if (source.kind === 'kargas' && !projectileArt && host.impacts.kargasDeflect?.(x, y, dx, dy, now)) {
       host.impacts.syncKargasReturns?.(this.shots);
     } else {
       host.impacts.thrustCone(x, y, dx, dy * VERTICAL_SPEED_RATIO, unbound ? 0xffe478 : 0xbfe9ff, now);
       if (source.kind === 'stone-clad') host.impacts.syncCladReturns?.(this.shots);
+      if (projectileArt) host.impacts.syncSmallReturns?.(this.shots);
     }
   }
 
@@ -226,6 +229,7 @@ export class AbsorbSystem {
     if (this.shotsDirty) { g?.clear(); this.shotsDirty = false; }
     if (!this.shots.length) {
       host.impacts.syncCladReturns?.(this.shots);
+      host.impacts.syncSmallReturns?.(this.shots);
       return;
     }
     const hitBox = this.shotHitBuf;
@@ -281,10 +285,13 @@ export class AbsorbSystem {
     this.shots.length = keep;
     const kargasArt = host.impacts.syncKargasReturns?.(this.shots);
     const cladArt = host.impacts.syncCladReturns?.(this.shots);
+    const smallArt = host.impacts.syncSmallReturns?.(this.shots);
     if (!g) return;
     for (let i = 0; i < this.shots.length; i++) {
       const shot = this.shots[i]!;
-      if ((kargasArt && shot.source.kind === 'kargas') || (cladArt && shot.source.kind === 'stone-clad')) continue;
+      if (shot.projectileArt && smallArt?.[shot.projectileArt]) continue;
+      if ((kargasArt && shot.source.kind === 'kargas' && !shot.projectileArt)
+        || (cladArt && shot.source.kind === 'stone-clad')) continue;
       this.shotsDirty = true;
       const vy = shot.y - 54;
       const tailX = shot.x - shot.dx * 46;

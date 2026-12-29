@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH_UI, STYLE_COMBAT, VERTICAL_SPEED_RATIO, VIEW_HEIGHT } from '../config';
 import { KARGAS_FIRE_ART } from './bossEffectArt';
+import { BossPatternReturns } from './BossPatternReturns';
 import { StoneCladReturns } from './stoneCladArt';
 import { KargasRockImages, type RockFlight } from './KargasFireArt';
 import { parryImpactShadeAlpha } from './parry';
@@ -170,12 +171,14 @@ export class ImpactEffects {
   private readonly scene: Phaser.Scene;
   private readonly returnedRocks: KargasRockImages;
   private readonly returnedClad: StoneCladReturns;
+  private readonly returnedSmall: BossPatternReturns;
   /** 정화 결계진(부식 웅덩이) · 서리 빙결 고리 재사용 풀 (원근 납작 컨테이너 안에서 회전해 바닥 평면 유지) */
   private readonly poolSprites: Array<{ wrap: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image }> = [];
   private readonly frostRings: Array<{ wrap: Phaser.GameObjects.Container; img: Phaser.GameObjects.Image }> = [];
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
+    this.returnedSmall = new BossPatternReturns(scene);
     this.returnedClad = new StoneCladReturns(scene);
     this.returnedRocks = new KargasRockImages(scene, true);
     makeTextures(scene);
@@ -1609,10 +1612,14 @@ export class ImpactEffects {
     return this.returnedClad.sync(shots);
   }
 
-  syncKargasReturns(shots: readonly (RockFlight & { source: { kind?: string } })[]): boolean {
+  syncSmallReturns(shots: Parameters<BossPatternReturns['sync']>[0]): ReturnType<BossPatternReturns['sync']> {
+    return this.returnedSmall.sync(shots);
+  }
+
+  syncKargasReturns(shots: readonly (RockFlight & { source: { kind?: string }; projectileArt?: string })[]): boolean {
     if (!this.returnedRocks.ready) return false;
     for (const shot of shots) {
-      if (shot.source.kind === 'kargas') this.returnedRocks.put(shot);
+      if (shot.source.kind === 'kargas' && !shot.projectileArt) this.returnedRocks.put(shot);
     }
     this.returnedRocks.finish();
     return true;

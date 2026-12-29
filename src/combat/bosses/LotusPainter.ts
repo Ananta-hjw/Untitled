@@ -5,7 +5,7 @@ import { LOTUS, angleBetween, ringAt, type PetalRing } from '../lotusMother';
 import type { Vec } from './BossSkills';
 import type { LotusCast } from './LotusMotherSkills';
 
-export type LotusBloom = 'bud-absorb' | 'rebloom-open';
+export type LotusBloom = 'bud-absorb' | 'rebloom-open' | 'rebloom-gather';
 
 /** 그림이 보는 수련 어미의 지금 */
 export interface LotusView {
@@ -30,6 +30,7 @@ export class LotusPainter {
   private readonly ground: Phaser.GameObjects.Graphics;
   private readonly bud?: Phaser.GameObjects.Image;
   private readonly blooms?: BossEffectBursts;
+  private readonly whirls?: BossEffectBursts;
   private readonly petals: Phaser.GameObjects.Image[] = [];
   private readonly vines: Phaser.GameObjects.Image[] = [];
   /** 꽃잎이 벌어진 정도 (0 오므림 ~ 1 벌어짐) */
@@ -48,6 +49,7 @@ export class LotusPainter {
       this.blooms = new BossEffectBursts(scene, LOTUS_REBLOOM_ART);
     }
     if (registerBossEffect(scene, LOTUS_ATTACK_ART)) {
+      this.whirls = new BossEffectBursts(scene, LOTUS_ATTACK_ART);
       for (let i = 0; i < RING_PETALS; i++) {
         this.petals.push(scene.add.image(0, 0, LOTUS_ATTACK_ART, 'petal').setVisible(false).setName('lotus-ring-petal'));
       }
@@ -60,6 +62,7 @@ export class LotusPainter {
   draw(view: LotusView, now: number): void {
     const { body, cast, buds, ripeness } = view;
     this.blooms?.update(now);
+    this.whirls?.update(now);
     if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
     this.pool(body, now);
     if (ripeness > 0.35 && buds.length > 0) {
@@ -88,13 +91,23 @@ export class LotusPainter {
   /** 그림이 없으면 false (부른 쪽이 먼지로 대신한다) */
   play(bloom: LotusBloom, x: number, y: number, now: number): boolean {
     if (!this.blooms) return false;
-    const open = bloom === 'rebloom-open';
-    this.blooms.play([bloom], x, y, y + 3, now, open ? 700 : 450, open ? this.height * 1.13 : 126, 0.5, 0.88);
+    if (bloom === 'rebloom-open') this.whirls?.clear();
+    const absorb = bloom === 'bud-absorb';
+    const duration = bloom === 'rebloom-gather' ? LOTUS.bloom.castMs : absorb ? 450 : 700;
+    this.blooms.play([bloom], x, y, y + 3, now, duration, absorb ? 126 : this.height * 1.13, 0.5, 0.88);
     return true;
+  }
+
+  /** 꽃 가까이에서 파동이 생기는 순간만 보여 준다. 바깥 고리는 실제 안전 틈대로 그린다. */
+  whirl(phase: 'gather' | 'spread', x: number, y: number, now: number): void {
+    const charging = phase === 'gather';
+    this.whirls?.play(charging ? ['whirl-gather'] : ['whirl-burst', 'whirl-fade'],
+      x, y, y - 1, now, charging ? LOTUS.bloom.telegraphMs : 380, this.height * (charging ? 0.98 : 1.3));
   }
 
   clear(): void {
     this.blooms?.clear();
+    this.whirls?.clear();
     this.poolG.clear();
     this.poolPosKey = '';
     if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
