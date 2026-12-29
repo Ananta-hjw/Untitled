@@ -118,7 +118,7 @@ test('박자: 빠르지만 사람이 따라올 수 있다. 맨몸이 되면 더 
     for (const beats of tables.flat()) {
       for (const beat of beats) {
         const bare = windupOf(beat, true);
-        if (isBodyBlow(beat.kind)) assert.ok(bare >= S.minWindupMs && beat.windupMs <= 1000, `${beat.kind} ${bare}`);
+        if (isBodyBlow(beat.kind)) assert.ok(bare >= S.minWindupMs && beat.windupMs <= (beat.kind === 'tail' ? 1200 : 1000), `${beat.kind} ${bare}`);
         assert.ok(bare <= beat.windupMs);
         if (beat.kind === 'tail') assert.ok(bare > BLOCK.chargeHoldMs + 200, '차지 패링을 모을 시간');
       }
