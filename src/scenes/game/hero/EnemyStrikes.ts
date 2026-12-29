@@ -125,7 +125,7 @@ export class EnemyStrikes {
     feedback.audio.playParry('perfect', 1);
     feedback.popup(guardian.x, guardian.y - 200, '막아서기!', '#ffd9a0');
     if (hitParryKind(hit) === 'melee') enemy.interrupt(now, NPC_COMBAT.blockStunMs);
-    feedback.shake(120, 0.004);
+    feedback.shake(150, 0.004, { x: guardian.x - source.x, y: guardian.y - source.y });
     return true;
   }
 

@@ -247,45 +247,43 @@ export const JUST_DODGE = {
  *  - squashMs / squash: 맞은 적이 납작해졌다가 출렁이며 돌아오는 시간과 정도
  */
 export const HIT_FEEL = {
-  // 연타 중에 툭툭 끊겨 보이지 않도록 짧고 날카롭게 멈춘다.
-  hitStopMs: 32,
-  /** 치명타: 일반 타격보다 길고 마무리 일격보다 짧게 멈춘다 */
-  critHitStopMs: 48,
-  finisherHitStopMs: 62,
-  counterHitStopMs: 80,
-  /** 정밀 패링(1·2회): 경쾌하게 '탁-탁!' 튕겨내는 짧은 정지 */
-  parryHitStopMs: 44,
-  /** 3연속 정밀 패링: 클라이맥스를 각인시키는 묵직한 정지 */
-  parryHeavyHitStopMs: 88,
-  /** 보스 연속 패링 파훼: 마지막 타를 받아냈을 때의 묵직한 정지 */
-  chainBreakHitStopMs: 115,
-  /** 차지 패링: 붉은 강공격·장막을 파훼하는 최고 등급 정지 */
-  unboundHitStopMs: 135,
-  /** 불완전 막기: 정밀 패링보다 짧고 둔탁한 정지 */
-  imperfectGuardHitStopMs: 30,
-  /** 적을 쓰러뜨린 막타의 시원한 짧은 정지 */
-  killHitStopMs: 55,
-  hurtHitStopMs: 60,
-  /** 보스 강타·큰 피해(최대 체력 15% 이상) 피격 시 더 묵직한 정지 */
-  hurtHeavyHitStopMs: 92,
+  // 자주 나오는 타격은 한두 프레임(60fps에서 한 프레임이 약 17ms)만 멈춘다. 더 길면 화면이 끊겨 보인다.
+  // 길게 멈추는 것은 드물고 큰 순간(연타 파훼, 차지 패링, 보스 처치)뿐이다.
+  /** 평타와 치명타는 멈추지 않는다: 적의 섬광과 찌그러짐, 반동으로만 느끼게 한다 */
+  hitStopMs: 0,
+  critHitStopMs: 0,
+  finisherHitStopMs: 32,
+  counterHitStopMs: 48,
+  parryHitStopMs: 24,
+  /** 3연속 정밀 패링 */
+  parryHeavyHitStopMs: 32,
+  /** 보스 연타를 끝까지 받아 냈을 때 */
+  chainBreakHitStopMs: 100,
+  /** 차지 패링 */
+  unboundHitStopMs: 120,
+  imperfectGuardHitStopMs: 16,
+  /** 적을 쓰러뜨린 막타 */
+  killHitStopMs: 30,
+  hurtHitStopMs: 32,
+  /** 보스 강타·큰 피해(최대 체력 15% 이상) */
+  hurtHeavyHitStopMs: 48,
   /** 치명타 확률(기본 10%)과 기본 치명타 피해 배율(120%, 반격에는 치명타가 붙지 않는다) */
   critChance: 0.1,
   critDamage: 1.2,
-  /** 화면 흔들림: [길이(ms), 세기]. 묵직하게, 하지만 화면이 어지럽지 않게 짧게 */
+  /** 화면이 맞은 쪽으로 밀렸다 돌아오는 [길이(ms), 세기] (core/cameraKick.ts). 평타는 계속 이어지므로 밀지 않는다 */
   shake: {
-    normal: [55, 0.0042],
-    crit: [85, 0.008],
-    finisher: [115, 0.011],
-    counter: [135, 0.012],
-    parry: [85, 0.0075],
-    parryHeavy: [115, 0.01],
-    chainBreak: [130, 0.011],
-    unbound: [155, 0.0135],
-    imperfectGuard: [65, 0.0045],
-    hurt: [125, 0.0105],
-    hurtHeavy: [185, 0.0138],
-    kill: [90, 0.006],
-  } as Record<'normal' | 'crit' | 'finisher' | 'counter' | 'parry' | 'parryHeavy' | 'chainBreak' | 'unbound' | 'imperfectGuard' | 'hurt' | 'hurtHeavy' | 'kill', readonly [number, number]>,
+    normal: [0, 0],
+    crit: [150, 0.005],
+    finisher: [180, 0.009],
+    counter: [200, 0.01],
+    parry: [160, 0.006],
+    parryHeavy: [180, 0.0075],
+    chainBreak: [220, 0.01],
+    unbound: [240, 0.0125],
+    imperfectGuard: [150, 0.0045],
+    hurt: [190, 0.0095],
+    hurtHeavy: [240, 0.0135],
+  } as Record<'normal' | 'crit' | 'finisher' | 'counter' | 'parry' | 'parryHeavy' | 'chainBreak' | 'unbound' | 'imperfectGuard' | 'hurt' | 'hurtHeavy', readonly [number, number]>,
   /** 마무리 일격·치명타의 넉백 배율 */
   heavyKnockback: 1.35,
   squashMs: 280,
@@ -294,7 +292,7 @@ export const HIT_FEEL = {
 
 /**
  * 시온이 막지 못하고 정통으로 맞았을 때의 피격 손맛 설정.
- * 반동·경직·무적 깜박임·가장자리 붉은 비네트·카메라 역줌 펀치를 한곳에서 조율한다.
+ * 반동·경직·무적 깜박임·가장자리 붉은 비네트를 한곳에서 조율한다.
  */
 export const HERO_HURT_FEEL = {
   /** 최대 체력 대비 이 비율 이상 한 번에 잃으면 강피격(묵직한 연출·사운드·진동)으로 처리한다 */
@@ -308,11 +306,6 @@ export const HERO_HURT_FEEL = {
   /** 피격 후 무적 시간 동안 깜박이는 주기(ms)와 최소 투명도 */
   blinkPeriodMs: 75,
   blinkMinAlpha: 0.38,
-  /** 피격 역줌 펀치(화면이 살짝 뒤로 밀렸다가 복구) */
-  zoomOutPeak: 0.976,
-  heavyZoomOutPeak: 0.958,
-  zoomInMs: 28,
-  zoomOutMs: 185,
   /** 화면 가장자리 붉은 비네트 세기와 지속 시간(ms) */
   vignetteAlpha: 0.46,
   heavyVignetteAlpha: 0.68,
@@ -322,7 +315,7 @@ export const HERO_HURT_FEEL = {
 
 /**
  * 공격 손맛·반격 돌진 일섬·처치 피니시·히트 카운터 설정.
- * 패링(1.075~1.12)보다 미세하게 낮은 줌 위계를 써서 전투 전체의 완급을 살린다.
+ * 화면 확대는 쓰지 않는다: 자주 나오는 공격마다 화면이 커졌다 작아지면 끊겨 보인다.
  */
 export const ATTACK_FEEL = {
   comboTimeoutMs: 3600,
@@ -331,13 +324,6 @@ export const ATTACK_FEEL = {
   counterRushMinLunge: 64,
   counterRushDefaultLunge: 92,
   counterRushMaxLunge: 155,
-  critZoomPeak: 1.032,
-  finisherZoomPeak: 1.04,
-  killZoomPeak: 1.045,
-  counterZoomPeak: 1.058,
-  lastKillZoomPeak: 1.085,
-  zoomInMs: 28,
-  zoomOutMs: 160,
   lastKillSlowMs: 185,
   lastKillSlowScale: 0.35,
 };
@@ -362,14 +348,14 @@ export const STYLE_COMBAT = {
   /** 브레이크 일섬 기본(0단) 즉시 피해 배율 (단수별 계산은 combat/absorb.ts breakFinisherDamageScale = 단수 × 6배) */
   breakFinisherDamageScale: 3.0,
   breakFinisherResonanceParts: 1,
-  breakFinisherZoomPeak: 1.095,
+  breakFinisherZoomPeak: 1.05,
   breakFinisherSlowMs: 165,
   breakFinisherSlowScale: 0.42,
   /** 공명 각성 시 주변 비보스 적을 밀쳐 내며 경직시키는 반경(px)과 경직 시간(ms) */
   resonanceBurstRadius: 210,
   resonanceBurstPush: 320,
   resonanceBurstStunMs: 420,
-  resonanceBurstZoomPeak: 1.075,
+  resonanceBurstZoomPeak: 1.045,
   resonanceBurstSlowMs: 170,
   resonanceBurstSlowScale: 0.48,
   /** 동적 전투 카메라: 공격 방향 선행 오프셋과 보스전 2인 대치 프레이밍 상한(px) */
@@ -508,18 +494,16 @@ export const BLOCK = {
   riposteLungeBonus: 26,
   riposteDamageScale: 1.32,
   chainWindowMs: 1800,
-  slowOutMs: 115,
-  /** 3연속 정밀 패링에 거는 짧은 여운 슬로우아웃(1·2회는 슬로우 없이 경쾌하게 연결). */
-  chainSlowOutMs: 45,
+  /** 보스 연타를 끝까지 받아 낸 뒤의 느린 여운. 보통 패링에는 걸지 않는다 */
+  slowOutMs: 135,
   slowOutScale: 0.5,
   unboundSlowOutMs: 175,
   unboundSlowOutScale: 0.38,
-  zoomPeak: 1.06,
-  zoomChainPeak: 1.095,
-  zoomChainBreakPeak: 1.105,
-  zoomUnboundPeak: 1.12,
-  zoomInMs: 26,
-  zoomOutMs: 175,
+  /** 화면 확대는 연타 파훼와 차지 패링에만. 천천히 들어가야 화면 가장자리가 튀지 않는다 */
+  zoomChainBreakPeak: 1.05,
+  zoomUnboundPeak: 1.06,
+  zoomInMs: 130,
+  zoomOutMs: 360,
   chargeHoldMs: 310,
   unboundWindowMs: 240,
   chargeMoveScale: 0.2,

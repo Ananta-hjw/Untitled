@@ -107,6 +107,8 @@ import { DamageNumbers } from '../ui/DamageNumbers';
 import { DialogueBox, preloadDialogue } from '../ui/DialogueBox';
 import type { PauseMenu } from '../ui/PauseMenu';
 import { TITLE_FADE_MS } from './TitleScene';
+import { softenShake } from '../core/SoftCameraShake';
+import { sceneTurns } from '../ui/sceneTurns';
 import { IDLE_FPS, PLAY_FPS, frameRate } from '../core/frameRate';
 import { resonanceSpeed, orbFill, grownResonance, resonanceGrowthRows, type ResonancePower } from '../combat/resonance';
 import { SKILL_SLOT_COUNT } from '../ui/buttonLayout';
@@ -737,7 +739,8 @@ export class GameScene extends Phaser.Scene {
       get popups() { return scene.progressEffects; },
       get numbers() { return scene.damageNumbers; },
       get feel() { return scene.timeFeel; },
-      get camera() { return scene.cameras.main; },
+      // softenShake로 바꾼 카메라는 방향({ x, y })만 있어도 된다.
+      get camera() { return scene.cameras.main as unknown as FeedbackParts['camera']; },
     };
   }
 
@@ -954,13 +957,17 @@ export class GameScene extends Phaser.Scene {
     this.refreshInventory();
     this.refreshQuests();
     this.layout();
+    // 맵에 들어온 첫 화면부터 체력과 골드가 적혀 있게 한다. 나눠 그리는 것은 싸우는 동안의 일이다.
+    sceneTurns(this).flush();
     if (this.stressCount > 0) this.perf = new PerfOverlay(this, () => this.npcs.length);
 
     // 태세 붕괴(기절) 적 위에 표시하는 브레이크 일섬 조준 표식
     this.breakReticle = new BreakReticle(this);
 
     this.setCameraBounds();
-    // roundPixels=false: 카메라 줌 펀치(1.0↔1.032) 때 픽셀 스냅이 켜졌다 꺼지며 화면 전체가 1px 튀는 현상과
+    // 흔들림은 프레임마다 튀지 않고 이어지는 움직임으로 (core/cameraKick.ts)
+    softenShake(this.cameras.main);
+    // roundPixels=false: 화면 확대 때 픽셀 스냅이 켜졌다 꺼지며 화면 전체가 1px 튀는 현상과
     // 느린 추적 시 1px 계단 끊김을 없앤다.
     this.cameras.main.startFollow(this.player, false, 0.12, 0.12, 0, CAMERA_FOLLOW_OFFSET_Y);
     // 전투 시작 첫 프레임에 7,700셀 NavGrid를 동기 생성하며 툭 멈추지 않게 맵 로드 시 미리 구축한다.
@@ -3335,7 +3342,7 @@ export class GameScene extends Phaser.Scene {
     player.flash(theme.glow);
     this.progressEffects.gearTransformBurst(player.x, player.y, visual, bladeMid);
     this.impacts.screenFlash(theme.primary, visual.stage >= 5 ? 0.16 : 0.1, 220);
-    this.feedback.zoom(theme.zoomPeak, 40, 260);
+    this.feedback.zoom(theme.zoomPeak, 160, 420);
     this.combatAudio.unlock();
     this.combatAudio.playForgeUpgrade(true, visual.stage);
   }
@@ -4447,7 +4454,7 @@ export class GameScene extends Phaser.Scene {
     const c = enemy.character;
     this.combatAudio.playRoar();
     this.impacts.impactFrame(0xc864ff, 74);
-    this.feedback.zoom(1.13, 90, 580);
+    this.feedback.zoom(1.07, 200, 640);
     this.cameras.main.shake(BOSS.roarMs * 0.85, 0.011);
     this.impacts.screenFlash(0x8c1010, 0.22, 420);
     this.impacts.impact(c.x, c.y - 90, 0, -1, 'finisher', now, c.y);
@@ -4471,7 +4478,7 @@ export class GameScene extends Phaser.Scene {
       0xffe896, this.now, { lengthScale: 4.1, thickScale: 1.25, holdMs: 165, fadeMs: 115 },
     );
     this.cameras.main.shake(460, 0.011);
-    this.feedback.zoom(1.18, 60, 580);
+    this.feedback.zoom(1.1, 160, 640);
     this.timeFeel.hitStop(110);
     // 칭호가 있는 보스는 느린 화면과 위아래 띠 속에 「격파」와 이름, 칭호를 띄운다 (combat/bossTitles.ts).
     const title = bossTitle(enemy.kind, enemy.midBoss);

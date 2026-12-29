@@ -1,6 +1,6 @@
 import { swingCueAt } from '../../../audio/swingCue.ts';
 import { ABSORB, ABSORB_LOOK, absorbDamageScale, absorbReach, counterDamageScale, elementReady } from '../../../combat/absorb.ts';
-import { attackZoomPeak, hitRecoilOffset, isDashStrikeWindow, resonanceSlashPalette, weaponSlashPalette } from '../../../combat/attackFeel.ts';
+import { hitRecoilOffset, isDashStrikeWindow, resonanceSlashPalette, weaponSlashPalette } from '../../../combat/attackFeel.ts';
 import { attackBladeSweep, type Blade, type BladeSweep } from '../../../combat/blade.ts';
 import type { Enemy } from '../../../combat/Enemy';
 import { critMultiplier, heavierKind, strikeKind, type StrikeHitKind } from '../../../combat/hitFeel.ts';
@@ -382,7 +382,7 @@ export class HeroBlade {
     if (style.bonusResonanceParts > 0) gains.resonance(tally.lastKill, style.bonusResonanceParts);
   }
 
-  /** 가장 센 명중에 맞춘 흔들림·타격 정지·소리·확대. 마지막 적을 쓰러뜨리면 느린 화면이 따른다. */
+  /** 가장 센 명중에 맞춘 흔들림·타격 정지·소리. 마지막 적을 쓰러뜨리면 느린 화면이 따른다. */
   private feelHit(trace: SwingTrace, tally: SwingTally, cutAngle: number, time: number): void {
     const { heaviest } = tally;
     if (!heaviest) return;
@@ -390,11 +390,10 @@ export class HeroBlade {
     const killed = tally.kills > 0;
     const lastKill = killed && (tally.bossKilled || enemies.every(e => !e.character.alive || e.kind === 'mist-weaver'));
     const finale = tally.bossKilled && finaleShowing;
-    if (!finale) feedback.shakeFor(heaviest);
+    if (!finale) feedback.shakeFor(heaviest, trace.direction);
     feedback.hitStop(killed ? heavierKind(heaviest, 'kill') : heaviest);
     feedback.audio.playHit(heaviest, killed, lastKill, trace.stage, style.pitch(trace.stage));
-    const zoom = Math.max(attackZoomPeak(heaviest, killed, lastKill), tally.staggerBroke ? 1.065 : 1);
-    if (zoom > 1) feedback.zoom(zoom, ATTACK_FEEL.zoomInMs, lastKill ? 240 : ATTACK_FEEL.zoomOutMs);
+    if (tally.staggerBroke) feedback.zoom(BLOCK.zoomChainBreakPeak);
     if (lastKill && tally.lastKill) feedback.impacts.finishCut(tally.lastKill.x, tally.lastKill.y, cutAngle, time);
     if (finale) return;
     if (lastKill) feedback.feel.slowOut(ATTACK_FEEL.lastKillSlowScale, ATTACK_FEEL.lastKillSlowMs);

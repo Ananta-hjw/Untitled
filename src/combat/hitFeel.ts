@@ -115,17 +115,3 @@ export function heroHurtRecoil(
   };
 }
 
-/**
- * 시온 피격 시 카메라 역줌 펀치(peak < 1): 순간적으로 화면이 살짝 뒤로 밀렸다가(peak) 부드럽게 1로 돌아온다.
- */
-export function hurtZoom(elapsedMs: number, peak: number, inMs: number, outMs: number): number {
-  if (elapsedMs < 0 || elapsedMs >= inMs + outMs || peak >= 1 || peak <= 0) return 1;
-  if (elapsedMs < inMs) {
-    const t = elapsedMs / inMs;
-    const ease = 1 - (1 - t) * (1 - t);
-    return 1 + (peak - 1) * ease;
-  }
-  const t = (elapsedMs - inMs) / outMs;
-  const ease = (1 - t) * (1 - t);
-  return 1 + (peak - 1) * ease;
-}

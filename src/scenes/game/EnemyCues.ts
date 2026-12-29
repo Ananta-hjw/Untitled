@@ -37,7 +37,8 @@ const POSE_CUES: Partial<Record<StrikePose, PoseCue>> = {
   rush: (enemy, now, feedback) => {
     const c = enemy.character, aim = enemy.aimVector, theme = enemy.strikeTheme;
     feedback.impacts.thrustCone(c.x + aim.x * 90, chest(enemy, 0.4), aim.x, aim.y * VERTICAL_SPEED_RATIO, (theme && THEME_COLORS[theme]) ?? DEFAULT_THEME_COLOR, now);
-    dustCue(8, 110, true, [90, 0.0035])(enemy, now, feedback);
+    dustCue(8, 110, true)(enemy, now, feedback);
+    feedback.shake(160, 0.004, aim);
   },
 };
 
@@ -54,11 +55,11 @@ const plainSwing: PoseCue = (enemy, now, feedback) => {
   const x = c.x + aim.x * lead, y = chest(enemy, 0.45) + aim.y * lead * 0.4;
   const dirY = aim.y * VERTICAL_SPEED_RATIO;
   if (enemy.boss) {
-    // 보스 돌진: 보랏빛 충격파와 섬광, 발밑 흙먼지, 묵직한 화면 떨림
+    // 보스 돌진: 보랏빛 충격파와 섬광, 발밑 흙먼지, 돌진하는 쪽으로 밀리는 화면
     impacts.thrustCone(x, y, aim.x, dirY, 0xc77dff, now);
     impacts.thrustCone(c.x + aim.x * 70, y, aim.x, dirY, 0xffd2a6, now);
     impacts.dust(c.x, c.y, 10, now, 95);
-    feedback.shake(120, 0.0055);
+    feedback.shake(170, 0.0045, aim);
   } else {
     impacts.thrustCone(x, y, aim.x, dirY, enemy.elite ? 0xffb6a0 : 0xfff2ea, now);
   }
@@ -100,7 +101,7 @@ export class EnemyCues {
       return;
     }
     feedback.impacts.dust(c.x + aim.x * 45, c.y + aim.y * 22, 14, now, 155);
-    feedback.shake(135, 0.0055);
+    feedback.shake(180, 0.006, { x: 0, y: 1 });
     if (enemy.strikeTheme === 'frost') feedback.audio.playFrostCrack();
     else feedback.audio.playEnemySwing(true);
   }
@@ -111,7 +112,7 @@ export class EnemyCues {
     const c = enemy.character;
     feedback.audio.playRoar();
     feedback.impacts.impactFrame(0xffd27a, 66);
-    feedback.zoom(1.12, 85, 560);
+    feedback.zoom(1.07, 200, 640);
     feedback.shake(240, 0.0075);
     feedback.impacts.dust(c.x, c.y, 14, now, 130);
     feedback.impacts.impact(c.x, c.y - enemy.stats.height * 0.45, 0, -1, 'finisher', now, c.y);

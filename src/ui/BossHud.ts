@@ -4,7 +4,9 @@ import { BOSS, type BossPhase } from '../combat/bossPattern';
 import {
   BOSS_CARD, BOSS_FINALE, DEFAULT_BOSS_EPITHET, bossRankLabel, cardAlpha, letterboxAmount, type BossRank, type BossTitle,
 } from '../combat/bossTitles';
+import type { PaintTurns } from '../core/paintTurns';
 import { restyle } from './restyle';
+import { sceneTurns } from './sceneTurns';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 /** 화면 위쪽, 왼쪽 HUD(체력·구슬)와 오른쪽 미니맵 사이의 빈 띠에 막대를 둔다 */
@@ -38,6 +40,7 @@ const cardTheme = (title?: BossTitle): BossCardTheme => THEMES[title?.rank ?? 'n
  */
 export class BossHud {
   private readonly scene: Phaser.Scene;
+  private readonly turns: PaintTurns;
   private readonly warnBands: Phaser.GameObjects.Graphics;
   private readonly warnTitle: Phaser.GameObjects.Text;
   private readonly warnName: Phaser.GameObjects.Text;
@@ -73,6 +76,7 @@ export class BossHud {
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
+    this.turns = sceneTurns(scene);
     this.warnBands = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 40);
     this.warnTitle = scene.add.text(0, VIEW_HEIGHT / 2 - 34, '보스 등장', {
       fontFamily: FONT, fontSize: '31px', fontStyle: 'bold', color: '#ffe6cf',
@@ -286,6 +290,7 @@ export class BossHud {
     this.damageFadeTimer?.remove();
     this.hpGhostRatio = Phaser.Math.Clamp(hp / Math.max(1, maxHp), 0, 1);
     this.recentDamage = 0;
+    this.turns.drop('boss-damage');
     this.damageLabel.setVisible(false).setText('');
     this.shown = {
       name: `${name}  Lv. ${level}`, hp, maxHp, phase: 1,
@@ -310,10 +315,12 @@ export class BossHud {
       const lost = Math.round(prevHp - hp);
       this.hpGhostRatio = Math.max(this.hpGhostRatio, prevRatio);
       this.recentDamage += lost;
-      this.damageLabel.setText(`-${this.recentDamage}`).setAlpha(1).setVisible(true);
-      this.scene.tweens.killTweensOf(this.damageLabel);
-      this.damageLabel.setScale(1.22);
-      this.scene.tweens.add({ targets: this.damageLabel, scale: 1, duration: 150, ease: 'Back.easeOut' });
+      const total = `-${this.recentDamage}`;
+      this.turns.put('boss-damage', () => restyle(this.damageLabel, total), () => {
+        this.scene.tweens.killTweensOf(this.damageLabel);
+        this.damageLabel.setAlpha(1).setVisible(true).setScale(1.22);
+        this.scene.tweens.add({ targets: this.damageLabel, scale: 1, duration: 150, ease: 'Back.easeOut' });
+      });
       this.hpGhostTween?.stop();
       const proxy = { ghost: this.hpGhostRatio };
       let lastDrawnGhost = this.hpGhostRatio;
@@ -395,6 +402,7 @@ export class BossHud {
     const y = BAR_Y;
     if (this.barName.text !== label) this.barName.setText(label);
     this.barName.setVisible(true).setPosition(left + w / 2, y - 6);
+    this.turns.drop('boss-stagger');
     if (this.staggerLabel.style.color !== '#e8dcff') this.staggerLabel.setColor('#e8dcff');
     if (this.staggerLabel.text !== detail) this.staggerLabel.setText(detail);
     this.staggerLabel.setVisible(true).setOrigin(0.5, 0).setPosition(left + w / 2, y + BAR_HEIGHT + 6);
@@ -422,6 +430,8 @@ export class BossHud {
     this.shown = undefined;
     this.bar.clear().setVisible(false);
     this.barName.setVisible(false);
+    this.turns.drop('boss-damage');
+    this.turns.drop('boss-stagger');
     this.damageLabel.setVisible(false);
     this.staggerLabel.setVisible(false);
   }
@@ -476,6 +486,6 @@ export class BossHud {
     this.staggerLabel.setX(left + w);
     const nextStaggerText = s.stunned ? '기절!' : `${s.stagger} / ${s.maxStagger}`;
     const nextStaggerColor = s.stunned ? '#fff099' : s.regenerating ? '#ffe899' : '#f5d87a';
-    restyle(this.staggerLabel, nextStaggerText, { color: nextStaggerColor });
+    this.turns.put('boss-stagger', () => restyle(this.staggerLabel, nextStaggerText, { color: nextStaggerColor }));
   }
 }

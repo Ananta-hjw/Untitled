@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { HERO_HURT_FEEL, HIT_FEEL, JUST_DODGE } from '../src/config.ts';
-import { gameTimeScale, hitJolt, hitSquash, hitStopMs, heroHurtRecoil, hurtZoom } from '../src/combat/hitFeel.ts';
+import { gameTimeScale, hitJolt, hitSquash, hitStopMs, heroHurtRecoil } from '../src/combat/hitFeel.ts';
 
 test('히트스톱 중에는 게임 시간이 멈추고, 끝나면 느린 화면 또는 원래 속도로 흐른다', () => {
   assert.equal(gameTimeScale(10, 0), 0);
@@ -10,12 +10,18 @@ test('히트스톱 중에는 게임 시간이 멈추고, 끝나면 느린 화면
   assert.equal(gameTimeScale(0, JUST_DODGE.slowMs), JUST_DODGE.slowScale);
 });
 
-test('강한 타격일수록 오래 멈춘다', () => {
-  assert.ok(hitStopMs('normal') < hitStopMs('finisher'));
-  assert.ok(hitStopMs('finisher') < hitStopMs('counter'));
-  assert.ok(hitStopMs('hurt') > 0);
-  // 한 번에 0.15초를 넘게 멈추면 조작이 끊긴 느낌이 든다.
-  for (const kind of ['normal', 'finisher', 'counter', 'hurt']) assert.ok(hitStopMs(kind) <= 150, kind);
+/** 60fps에서 화면이 멈춰 있는 프레임 수 */
+const frozenFrames = ms => Math.ceil(ms / (1000 / 60));
+
+test('자주 나오는 타격은 한두 프레임만 멈추고, 크고 드문 순간만 길게 멈춘다', () => {
+  // 평타와 치명타는 이어지는 연격이라 멈추지 않는다.
+  for (const kind of ['normal', 'crit']) assert.equal(hitStopMs(kind), 0, kind);
+  for (const kind of ['parry', 'parryHeavy', 'imperfectGuard', 'finisher', 'kill', 'hurt']) {
+    assert.ok(hitStopMs(kind) > 0 && frozenFrames(hitStopMs(kind)) <= 2, `${kind}: ${frozenFrames(hitStopMs(kind))}프레임`);
+  }
+  for (const kind of ['counter', 'hurtHeavy']) assert.ok(frozenFrames(hitStopMs(kind)) <= 3, kind);
+  for (const kind of ['chainBreak', 'unbound']) assert.ok(hitStopMs(kind) >= 100 && hitStopMs(kind) <= 150, kind);
+  assert.ok(hitStopMs('finisher') < hitStopMs('counter') && hitStopMs('hurt') < hitStopMs('hurtHeavy'));
 });
 
 test('맞는 순간 납작해졌다가 출렁이며 원래 모양으로 돌아온다', () => {
@@ -33,7 +39,6 @@ test('맞는 순간 납작해졌다가 출렁이며 원래 모양으로 돌아�
 
 test('치명타는 일반과 마무리 일격 사이의 무게이고, 반격에는 붙지 않는다', async () => {
   const { strikeKind, critMultiplier, heavierKind } = await import('../src/combat/hitFeel.ts');
-  assert.ok(hitStopMs('normal') < hitStopMs('crit') && hitStopMs('crit') < hitStopMs('finisher'));
   assert.deepEqual(strikeKind(false, false, 0), { kind: 'crit', crit: true });
   assert.deepEqual(strikeKind(false, false, 0.99), { kind: 'normal', crit: false });
   assert.deepEqual(strikeKind(false, true, 0), { kind: 'finisher', crit: true });
@@ -48,11 +53,11 @@ test('치명타는 일반과 마무리 일격 사이의 무게이고, 반격에�
   assert.equal(heavierKind('crit', 'normal'), 'crit');
   assert.equal(heavierKind('normal', 'finisher'), 'finisher');
   assert.equal(heavierKind('counter', 'finisher'), 'counter');
-  for (const [ms, intensity] of Object.values(HIT_FEEL.shake)) assert.ok(ms <= 200 && intensity <= 0.015);
+  assert.equal(HIT_FEEL.shake.normal[1], 0, '평타마다 화면을 밀지 않는다');
+  for (const [ms, intensity] of Object.values(HIT_FEEL.shake)) assert.ok(ms <= 250 && intensity <= 0.015);
 });
 
-test('시온 피격 반동·강피격 히트스톱·역줌 펀치는 방향과 강도를 반영하고 끝나면 원위치로 돌아온다', () => {
-  assert.ok(hitStopMs('hurtHeavy') > hitStopMs('hurt') && hitStopMs('hurtHeavy') <= 150);
+test('시온 피격 반동은 방향과 강도를 반영하고 끝나면 원위치로 돌아온다', () => {
   const light = heroHurtRecoil(0, HERO_HURT_FEEL.recoilMs, 1, false);
   const heavy = heroHurtRecoil(0, HERO_HURT_FEEL.heavyRecoilMs, -1, true);
   assert.ok(light.bodyAngle > 0 && light.scaleX > 1 && light.scaleY < 1);
@@ -60,9 +65,6 @@ test('시온 피격 반동·강피격 히트스톱·역줌 펀치는 방향과 �
   assert.deepEqual(heroHurtRecoil(HERO_HURT_FEEL.recoilMs, HERO_HURT_FEEL.recoilMs, 1, false), {
     bodyAngle: 0, scaleX: 1, scaleY: 1, offsetX: 0, offsetY: 0,
   });
-  assert.equal(hurtZoom(0, HERO_HURT_FEEL.zoomOutPeak, HERO_HURT_FEEL.zoomInMs, HERO_HURT_FEEL.zoomOutMs), 1);
-  assert.ok(Math.abs(hurtZoom(HERO_HURT_FEEL.zoomInMs, HERO_HURT_FEEL.zoomOutPeak, HERO_HURT_FEEL.zoomInMs, HERO_HURT_FEEL.zoomOutMs) - HERO_HURT_FEEL.zoomOutPeak) < 1e-6);
-  assert.equal(hurtZoom(HERO_HURT_FEEL.zoomInMs + HERO_HURT_FEEL.zoomOutMs, HERO_HURT_FEEL.zoomOutPeak, HERO_HURT_FEEL.zoomInMs, HERO_HURT_FEEL.zoomOutMs), 1);
 });
 
 test('슬라임 외 적의 피격 진동(hitJolt)은 타격 즉시 최대폭으로 흔들리고 감쇠해 0으로 돌아온다', () => {

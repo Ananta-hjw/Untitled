@@ -18,7 +18,6 @@ import {
   nextParryChain,
   parryImpactShadeAlpha,
   parryPitchRatio,
-  parrySlowOutFor,
   parrySlowOutScale,
   parryZoom,
   recordParryWhiff,
@@ -88,16 +87,22 @@ test('불완전 막기 내상은 치명적이지 않고(최소 HP 1 유지), 타
   assert.equal(done.carry, 0);
 });
 
-test('패링 줌 펀치·임팩트 프레임·히트스톱·슬로우아웃은 정밀 패링이 불완전 막기보다 강하고 깔끔하게 원복된다', () => {
+test('화면 확대·임팩트 프레임·히트스톱·슬로우아웃은 정밀 패링이 불완전 막기보다 강하고 깔끔하게 원복된다', () => {
   assert.ok(hitStopMs('parry') > hitStopMs('imperfectGuard'));
-  assert.ok(hitStopMs('parry') <= 150);
   assert.ok(HIT_FEEL.shake.parry[1] > HIT_FEEL.shake.imperfectGuard[1]);
 
-  // 줌 펀치: 순간 확대 후 정확히 1로 복귀
-  assert.equal(parryZoom(0), 1);
-  assert.ok(Math.abs(parryZoom(BLOCK.zoomInMs) - BLOCK.zoomPeak) < 1e-6);
-  assert.ok(parryZoom(BLOCK.zoomInMs + BLOCK.zoomOutMs * 0.5) > 1);
-  assert.equal(parryZoom(BLOCK.zoomInMs + BLOCK.zoomOutMs), 1);
+  // 화면 확대: 1에서 천천히 당겼다가 정확히 1로 돌아온다. 화면 폭 1480px에서 가장자리가 한 프레임에 10px 넘게 튀지 않는다.
+  for (const peak of [BLOCK.zoomChainBreakPeak, BLOCK.zoomUnboundPeak]) {
+    assert.equal(parryZoom(0, peak), 1);
+    assert.ok(Math.abs(parryZoom(BLOCK.zoomInMs, peak) - peak) < 1e-6);
+    assert.equal(parryZoom(BLOCK.zoomInMs + BLOCK.zoomOutMs, peak), 1);
+    let last = 1;
+    for (let t = 0; t < BLOCK.zoomInMs + BLOCK.zoomOutMs + 17; t += 1000 / 60) {
+      const zoom = parryZoom(t, peak);
+      assert.ok(Math.abs(zoom - last) * 740 <= 10, `${peak} ${t}ms`);
+      last = zoom;
+    }
+  }
 
   // 임팩트 프레임 어두운 오버레이: 짧게 진했다가 0으로 사라짐
   assert.ok(parryImpactShadeAlpha(10) > 0.4);
@@ -154,7 +159,7 @@ test('차지 패링: 길게 눌러 충전하고 떼는 창에서 최고 등급 �
   assert.equal(isUnboundActive(1000, 1000 + BLOCK.unboundWindowMs), true);
   assert.equal(isUnboundActive(1000 + BLOCK.unboundWindowMs, 1000 + BLOCK.unboundWindowMs), false);
 
-  // 히트스톱·흔들림·줌·경직 위계: 불완전 막기 < 정밀 패링(1·2회) < 3연속 패링 < 연속 파훼 < 차지 패링
+  // 히트스톱·흔들림·확대 위계: 불완전 막기 < 정밀 패링(1·2회) < 3연속 패링 < 연속 파훼 < 차지 패링
   assert.ok(hitStopMs('imperfectGuard') < hitStopMs('parry'));
   assert.ok(hitStopMs('parry') < hitStopMs('parryHeavy'));
   assert.ok(hitStopMs('parryHeavy') < hitStopMs('chainBreak'));
@@ -162,14 +167,9 @@ test('차지 패링: 길게 눌러 충전하고 떼는 창에서 최고 등급 �
   assert.ok(hitStopMs('unbound') <= 150);
   assert.ok(HIT_FEEL.shake.parry[1] < HIT_FEEL.shake.chainBreak[1]);
   assert.ok(HIT_FEEL.shake.chainBreak[1] < HIT_FEEL.shake.unbound[1]);
-  assert.ok(BLOCK.zoomPeak < BLOCK.zoomChainBreakPeak && BLOCK.zoomChainBreakPeak < BLOCK.zoomUnboundPeak);
+  assert.ok(BLOCK.zoomChainBreakPeak < BLOCK.zoomUnboundPeak);
   assert.equal(BOSS.unboundStunMs, 0, '차지 패링은 대경직·기절을 주지 않는다');
 
-  // 1·2회 정밀 패링은 슬로우아웃 없이 경쾌하게, 3연속·파훼에서만 슬로우아웃 발동
-  assert.equal(parrySlowOutFor(1, false).durationMs, 0);
-  assert.equal(parrySlowOutFor(2, false).durationMs, 0);
-  assert.equal(parrySlowOutFor(3, false).durationMs, BLOCK.chainSlowOutMs);
-  assert.ok(parrySlowOutFor(2, true).durationMs > BLOCK.chainSlowOutMs);
   assert.equal(isParryRiposteActive(1000, 1000 + BLOCK.riposteWindowMs), true);
   assert.equal(isParryRiposteActive(1000 + BLOCK.riposteWindowMs, 1000 + BLOCK.riposteWindowMs), false);
 
@@ -189,7 +189,6 @@ test('헛막기 쿨타임(450ms)과 정밀 패링 회피 쿨 감소(1초), 연�
   assert.ok(BLOCK.imperfectCooldownMs < BLOCK.cooldownMs, '불완전 막기 쿨은 헛막기보다 짧아 빠른 후속타를 정밀 패링으로 복구할 수 있다');
   assert.ok(BLOCK.multiParryGraceMs >= BLOCK.parryGraceMs, '동시 다중 타격은 무음 유예로 빠지지 않고 연쇄 정밀 패링으로 받아친다');
   assert.ok(BLOCK.parryBufferMs > 0 && BLOCK.multiParryGraceMs > 0 && BLOCK.parryGraceMs > 0, '다수전 연속 패링 버퍼·유예 존재');
-  assert.ok(BLOCK.chainSlowOutMs < BLOCK.slowOutMs, '연속 패링 슬로우아웃은 더 짧고 경쾌하다');
   assert.ok(BLOCK.cooldownMs > BLOCK.windowMs, '막기 창 뒤에 빈틈이 남아 단순 연타는 위험하다');
   assert.equal(BLOCK.whiffPerfectWindowsMs[0], 170, '예비 동작이 짧아진 만큼 정밀 창은 넉넉하다');
   assert.equal(BLOCK.windowMs, 300);

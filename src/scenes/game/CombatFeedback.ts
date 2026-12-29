@@ -1,4 +1,4 @@
-import { BLOCK, HIT_FEEL } from '../../config.ts';
+import { HIT_FEEL } from '../../config.ts';
 import { hitStopMs, type HitKind } from '../../combat/hitFeel.ts';
 import type { CombatAudio } from '../../audio/combatAudio';
 import type { CombatEffects } from '../../combat/CombatEffects';
@@ -9,6 +9,8 @@ import type { Hud } from '../../ui/Hud';
 import type { ProgressEffects } from '../../ui/ProgressEffects';
 import type { TimeFeel } from './hero/TimeFeel';
 
+interface Dir { readonly x: number; readonly y: number }
+
 /** 손맛을 이루는 부품들. 장면이 다시 시작될 때마다 새로 만들어지므로 늘 지금 것을 꺼내 준다. */
 export interface FeedbackParts {
   readonly impacts: ImpactEffects;
@@ -18,7 +20,8 @@ export interface FeedbackParts {
   readonly popups: ProgressEffects;
   readonly numbers: DamageNumbers;
   readonly feel: TimeFeel;
-  readonly camera: { shake(ms: number, intensity: number): unknown };
+  /** 세기를 { x, y }로 주면 그 방향으로 한 번 밀렸다가 돌아온다 (core/SoftCameraShake.ts) */
+  readonly camera: { shake(ms: number, intensity: number | Dir): unknown };
 }
 
 /** 막기에서 나온 타격 정지는 새로 막기를 누르면 바로 풀린다 (hero/TimeFeel.ts) */
@@ -42,28 +45,30 @@ export class CombatFeedback {
   get popups(): ProgressEffects { return this.parts.popups; }
   get feel(): TimeFeel { return this.parts.feel; }
 
-  shake(ms: number, intensity: number): void {
-    this.parts.camera.shake(ms, intensity);
+  /** 화면을 흔든다. toward(힘이 향한 쪽)를 주면 그쪽으로 한 번 밀렸다가 돌아오고, 없으면 낮게 울린다. */
+  shake(ms: number, intensity: number, toward?: Dir): void {
+    const length = toward ? Math.hypot(toward.x, toward.y) : 0;
+    this.parts.camera.shake(ms, toward && length > 0
+      ? { x: toward.x / length * intensity, y: toward.y / length * intensity }
+      : intensity);
   }
 
-  /** 타격 종류에 정해 둔 만큼 화면을 흔든다 */
-  shakeFor(kind: keyof typeof HIT_FEEL.shake): void {
+  /** 타격 종류에 정해 둔 만큼, 타격이 향한 쪽으로 화면을 민다 */
+  shakeFor(kind: keyof typeof HIT_FEEL.shake, toward: Dir): void {
     const [ms, intensity] = HIT_FEEL.shake[kind];
-    this.shake(ms, intensity);
+    if (intensity > 0) this.shake(ms, intensity, toward);
   }
 
   /**
    * 게임 시간을 잠깐 멈춘다. 겹치면 더 긴 쪽을 따른다.
-   * 평타·일반 치명타(normal/crit)는 화면 전체(날아오는 투사체·적)를 얼리면 끊김처럼 느껴지므로
-   * 적 플래시·찌그러짐·반동·흔들림으로만 손맛을 주고, 3타 마무리·처치·패링·피격 등 큰 순간에만 전체 정지를 건다.
+   * 화면 전체(날아오는 투사체·적)를 얼리는 일이라 길면 끊겨 보인다. 길이는 config.ts의 HIT_FEEL이 정한다.
    */
   hitStop(kind: HitKind): void {
-    if (kind === 'normal' || kind === 'crit') return;
     this.feel.hitStop(hitStopMs(kind), GUARD_KINDS.has(kind));
   }
 
-  /** 카메라 줌 펀치(실제 시간 기준). 더 강한 줌이 진행 중이면 약한 줌으로 덮어쓰지 않는다. */
-  zoom(peak: number, inMs: number = BLOCK.zoomInMs, outMs: number = BLOCK.zoomOutMs): void {
+  /** 큰 순간의 화면 확대(실제 시간 기준). 보통 패링과 공격에는 쓰지 않는다. */
+  zoom(peak: number, inMs?: number, outMs?: number): void {
     this.feel.zoom(peak, inMs, outMs);
   }
 

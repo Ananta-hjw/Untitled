@@ -187,7 +187,8 @@ export class KargasSkills extends SkillCaster<KargasCast> {
       // 일반 정밀 패링으로 돌진을 막으면 곧장 기절하지 않고 그 자리에서 패링 가능한 후속 반격 1타를 이어 간다.
       this.painter.sparks(this.headAt(), time);
       this.fire.douse();
-      this.next(cast, 'followup-windup', time, { landed: false, done: 0 });
+      // 돌진이 안광을 이미 썼으니 again으로 다시 열어 후속타의 안광도 띄운다.
+      this.again(cast, 'followup-windup', time, cast.round);
       return false;
     }
     if (cast.skill === 'charge' && cast.step === 'followup-strike') {

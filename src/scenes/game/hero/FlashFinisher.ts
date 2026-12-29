@@ -162,7 +162,7 @@ export class FlashFinisher {
     player.placeAt(path.to.x, path.to.y);
     feedback.audio.playSwing(2, true, host.resonating, host.style.pitch(2));
     feedback.impacts.flashPierceLine(path.from.x, path.from.y, path.to.x, path.to.y, time, !!target);
-    feedback.zoom(STYLE_COMBAT.breakFinisherZoomPeak, 34, 240);
+    feedback.zoom(STYLE_COMBAT.breakFinisherZoomPeak);
     feedback.hitStop('counter');
     feedback.feel.slowOut(STYLE_COMBAT.breakFinisherSlowScale, STYLE_COMBAT.breakFinisherSlowMs);
 
@@ -208,7 +208,7 @@ export class FlashFinisher {
     const y = c.alive ? c.y - sever.enemy.stats.height * 0.48 : sever.y;
     feedback.impacts.delayedSeverBurst(x, y, sever.angle, time, c.alive ? c.y : sever.y + 60);
     feedback.audio.playFlashSever?.();
-    feedback.shake(155, 0.0065);
+    feedback.shake(180, 0.0065, { x: sever.dirX, y: sever.dirY });
     if (sever.damage <= 0 || !c.alive || sever.enemy.untouchable) return;
     const died = c.hurt(sever.damage, 0xc8f0ff);
     feedback.damage(c.x, c.y - 135, sever.damage, '#e4f8ff', 52);
@@ -239,7 +239,7 @@ export class FlashFinisher {
     host.camera.lead(aim.direction, time);
     feedback.audio.playIaidoCharge();
     feedback.impacts.thunderIaidoCharge(player.x, player.y, time);
-    feedback.zoom(1.06, 110, 260);
+    feedback.zoom(1.03, 160, 300);
     this.run = { phase: 'charge', startedAt: time, facing: aim.facing, direction: aim.direction, absorbed, target, targetDist: aim.targetDist, cuts: [] };
   }
 
@@ -254,8 +254,8 @@ export class FlashFinisher {
     rig.setIaidoStance('follow', run.facing);
     feedback.impacts.thunderIaidoFlash(path.from.x, path.from.y, path.to.x, path.to.y, time);
     feedback.audio.playIaidoThunder();
-    feedback.shake(135, 0.005);
-    feedback.zoom(1.09, 28, 280);
+    feedback.shake(180, 0.006, run.direction);
+    feedback.zoom(1.05, 140, 320);
     feedback.feel.slowOut(0.64, 170);
 
     const angle = this.cutAngle(run);
@@ -279,7 +279,7 @@ export class FlashFinisher {
     feedback.audio.playIaidoSheath(cuts.length > 0);
     if (!cuts.length) return;
     feedback.shake(290, 0.011);
-    feedback.zoom(1.15, 30, 320);
+    feedback.zoom(1.08, 140, 420);
     feedback.hitStop('counter');
     feedback.feel.slowOut(0.34, 210);
 

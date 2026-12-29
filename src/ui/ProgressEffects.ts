@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { DEPTH_LIGHTING } from '../config';
+import type { PaintTurns } from '../core/paintTurns';
 import { restyle } from './restyle';
+import { sceneTurns } from './sceneTurns';
 import { upgradeStageTheme, type UpgradeVisual } from './upgradeTheme';
 
 /**
@@ -20,9 +22,11 @@ export class ProgressEffects {
   private readonly bladeStar: Phaser.GameObjects.Graphics;
   private readonly burstSparks: Phaser.GameObjects.Graphics[] = [];
   private nextPopup = 0;
+  private readonly turns: PaintTurns;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
+    this.turns = sceneTurns(scene);
     for (let i = 0; i < POPUP_COUNT; i++) {
       this.popups.push(
         scene.add
@@ -63,10 +67,14 @@ export class ProgressEffects {
 
   /** 떠올랐다 사라지는 짧은 글 (경험치, 골드, 주운 아이템, 태세 감소·기절) */
   showPopup(x: number, y: number, label: string, color = '#ffd76a'): void {
-    const text = this.popups[this.nextPopup];
+    const text = this.popups[this.nextPopup], key = `popup-${this.nextPopup}`;
     this.nextPopup = (this.nextPopup + 1) % POPUP_COUNT;
     this.scene.tweens.killTweensOf(text);
-    restyle(text, label, { color });
+    text.setVisible(false);
+    this.turns.put(key, () => restyle(text, label, { color }), () => this.floatUp(text, x, y));
+  }
+
+  private floatUp(text: Phaser.GameObjects.Text, x: number, y: number): void {
     text.setPosition(x, y).setAlpha(1).setScale(1.18).setVisible(true);
     this.scene.tweens.chain({
       targets: text,

@@ -28,7 +28,7 @@ export class ResonanceBurst {
     const palette = resonanceSlashPalette(weaponRank);
     flashScreen(180, (palette.spark >> 16) & 0xff, (palette.spark >> 8) & 0xff, palette.spark & 0xff);
     feedback.shake(125, 0.0085);
-    feedback.zoom(STYLE_COMBAT.resonanceBurstZoomPeak, 32, 260);
+    feedback.zoom(STYLE_COMBAT.resonanceBurstZoomPeak);
     feedback.feel.slowOut(STYLE_COMBAT.resonanceBurstSlowScale, STYLE_COMBAT.resonanceBurstSlowMs);
     feedback.audio.playResonanceActivate();
     feedback.impacts.resonanceBurst(player.x, player.y, time, {

@@ -4,7 +4,7 @@ import { BOSS, entersPhaseTwo } from '../../../combat/bossPattern.ts';
 import type { Enemy } from '../../../combat/Enemy';
 import type { HitKind } from '../../../combat/hitFeel';
 import { monsterDamageTaken, type EnemyHit, type MonsterKind } from '../../../combat/monsterTypes.ts';
-import { isAttackInGuardDirection, isUnboundActive, parrySlowOutFor, reflectDirection } from '../../../combat/parry.ts';
+import { isAttackInGuardDirection, isUnboundActive, reflectDirection } from '../../../combat/parry.ts';
 import { STAGGER, staggerDamageMultiplier } from '../../../combat/stagger.ts';
 import type { StrikeGuard } from '../../../combat/strikeOutcome';
 import { slipBear } from './bearSlip.ts';
@@ -141,12 +141,11 @@ export class HeroParry {
     host.style.record(now, chainBreak ? 'chainBreak' : 'parry');
     this.openNextMove();
     const kind: HitKind = chainBreak ? 'chainBreak' : chain >= 3 ? 'parryHeavy' : 'parry';
-    feedback.shakeFor(kind);
-    feedback.zoom(chainBreak ? BLOCK.zoomChainBreakPeak : chain >= 2 ? BLOCK.zoomChainPeak : BLOCK.zoomPeak);
+    feedback.shakeFor(kind, { x: guard.awayX, y: guard.awayY });
     feedback.hitStop(kind);
-    // 1·2회는 슬로우아웃 없이 경쾌하게, 3연속·파훼에서만 여운을 건다.
-    const slowOut = parrySlowOutFor(chain, chainBreak);
-    if (slowOut.durationMs > 0) feedback.feel.slowOut(slowOut.scale, slowOut.durationMs);
+    if (!chainBreak) return;
+    feedback.zoom(BLOCK.zoomChainBreakPeak);
+    feedback.feel.slowOut(BLOCK.slowOutScale, BLOCK.slowOutMs);
   }
 
   /** 불완전 막기: 담아 둔 기운이 깨지고, 되찾을 수 있는 내상만 입으며 밀려난다. */
@@ -233,8 +232,7 @@ export class HeroParry {
     host.style.record(now, 'parry');
     this.openNextMove();
     const kind: HitKind = chain >= 3 ? 'parryHeavy' : 'parry';
-    feedback.shakeFor(kind);
-    feedback.zoom(chain >= 2 ? BLOCK.zoomChainPeak : BLOCK.zoomPeak);
+    feedback.shakeFor(kind, away);
     feedback.hitStop(kind);
   }
 
@@ -278,8 +276,8 @@ export class HeroParry {
     });
     // 이름 있는 보스를 이 충격으로 쓰러뜨렸으면 마무리 연출의 흔들림과 느린 화면을 덮지 않는다.
     const finale = killedBoss && host.finaleShowing;
-    if (!finale) feedback.shakeFor('unbound');
-    feedback.zoom(BLOCK.zoomUnboundPeak, BLOCK.zoomInMs, 240);
+    if (!finale) feedback.shakeFor('unbound', move.away);
+    feedback.zoom(BLOCK.zoomUnboundPeak);
     feedback.hitStop('unbound');
     if (!finale) feedback.feel.slowOut(BLOCK.unboundSlowOutScale, BLOCK.unboundSlowOutMs);
     host.refreshHud();
@@ -309,7 +307,7 @@ export class HeroParry {
     if (applied > 0) chips.push({ label: `내상 ${applied}`, color: '#f2a4e4' });
     if (lostPower) chips.push({ label: '기운 흩어짐', color: '#b4becd' });
     feedback.hud.showParryFeedback({ title, accent: 0xe89348, titleColor: '#ffd4a3', chips });
-    feedback.shakeFor('imperfectGuard');
+    feedback.shakeFor('imperfectGuard', block.away);
     feedback.hitStop('imperfectGuard');
     host.refreshHud();
   }
