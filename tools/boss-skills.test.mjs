@@ -775,3 +775,68 @@ test('카르가스: 엇박 난무는 최대 발동 거리(240px)에서도 사거
   }
   assert.equal(bouncedTowardHero, true, '벽 반사 뒤 시온 쪽으로 방향을 잡는다');
 });
+
+test('수련 어미: 2페이즈 꽃가루는 2연발 뒤 회전 고리로 이어지고, 체력 50% 개화 폭풍은 화살 반사로 끊고 꽃을 연다', () => {
+  const body = fakeBody('lotus-mother'), skills = lotus(body), events = [];
+  let fired = 0;
+  body.hazards = { showAim() {}, clearAim() {}, fire() { fired++; } };
+  skills.start(0);
+  // 1) 봉오리 맺기 → 2페이즈 전환 → 꽃가루 2연발 + 회전 고리 연계 확인
+  let time = LOTUS.firstSkillMs + 1;
+  assert.ok(skills.choose(turnAt(time, 360, 0)));
+  time = play(skills, body, time, 360, 0, events) + LOTUS.restMs[0] + 1;
+  body.phase = 2;
+  // vine → ring → pollen 차례로 진행
+  for (let i = 0; i < 3; i++) {
+    assert.ok(skills.choose(turnAt(time, 360, 0)));
+    const firstSkill = skills.casting.skill;
+    time = play(skills, body, time, 360, 0, events) + LOTUS.restMs[1] + 1;
+    if (firstSkill === 'pollen') break;
+  }
+  assert.equal(fired, 2, '2페이즈 꽃가루는 2연발로 쏜다');
+  assert.ok(events.filter(([k]) => k === 'petals').length >= 2, '꽃가루 2연발 직후 회전 꽃잎 고리가 이어진다');
+
+  // 2) 체력이 50% 아래로 내려가면 개화 폭풍이 발동하고, 반사된 화살에 맞으면 즉시 꽃이 열린다
+  body.character.hp = 480;
+  assert.ok(skills.choose(turnAt(time, 360, 0)));
+  assert.equal(skills.casting.skill, 'bloom');
+  assert.equal(skills.reflected(time + 500), true, '개화 폭풍 중 화살을 반사해 맞히면 폭풍이 끊긴다');
+  assert.equal(skills.casting.skill, 'open');
+  assert.equal(skills.closed, false);
+});
+
+test('카르가스: 돌진 후속타를 회피하면 3갈래 불똥이 흩어지고, 체력 60% 잿불 폭풍은 바위 2발 반사로 깨뜨린다', () => {
+  // 1) 돌진 정밀 패링 뒤 후속타를 패링하지 않고 회피하면 산개 불똥 3발이 솟는다
+  const dodge = kargas();
+  assert.ok(dodge.skills.choose(turnAt(1000, 420, 0)));
+  let t = playTo(dodge.skills, dodge.body, 1000, 420, 0, 'run');
+  assert.equal(dodge.skills.parried(t, true), false);
+  assert.equal(dodge.skills.casting.step, 'followup-windup');
+  while (dodge.skills.casting?.step !== 'recover' && t < 8000) {
+    dodge.skills.update(turnAt(t += 16, dodge.body.character.x + 300, dodge.body.character.y));
+  }
+  assert.equal(dodge.skills.rocks.filter(r => r.ember).length, 3, '후속타를 회피하면 3갈래 불똥이 흩어진다');
+
+  // 2) 체력이 60% 문턱을 넘으면 결계 중앙 도약 잿불 폭풍이 발동하고, 3파를 버티거나 바위 2발 반사로 깨뜨릴 수 있다
+  const survive = kargas({ phase: 2 }), events = [];
+  survive.skills.start(0);
+  survive.body.character.hp = 580;
+  let sTime = KARGAS.firstSkillMs + 1;
+  assert.ok(survive.skills.choose(turnAt(sTime, 300, 0)));
+  assert.equal(survive.skills.casting.skill, 'storm');
+  sTime = play(survive.skills, survive.body, sTime, 120, 0, events);
+  assert.deepEqual(events.filter(([k]) => k === 'fire-ring' || k === 'fire-echo').map(([k]) => k), ['fire-ring', 'fire-echo', 'fire-ring']);
+  assert.ok(Math.hypot(survive.body.character.x, survive.body.character.y) < 10, '결계 한가운데에서 전개한다');
+
+  const broken = kargas({ phase: 2 });
+  broken.skills.start(0);
+  broken.body.character.hp = 580;
+  const bTime = KARGAS.firstSkillMs + 1;
+  assert.ok(broken.skills.choose(turnAt(bTime, 300, 0)));
+  assert.equal(broken.skills.casting.skill, 'storm');
+  assert.equal(broken.skills.reflected(bTime + 600), true);
+  assert.equal(broken.skills.opened, false, '1발 반사로는 폭풍이 이어진다');
+  assert.equal(broken.skills.reflected(bTime + 1200), true);
+  assert.equal(broken.skills.opened, true, '2발 반사하면 폭풍이 깨지며 쓰러진다');
+  assert.equal(broken.skills.casting.why, 'rock');
+});

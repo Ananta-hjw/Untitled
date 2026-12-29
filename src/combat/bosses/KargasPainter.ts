@@ -234,6 +234,28 @@ export class KargasPainter {
         g.lineStyle(5, SAFE, 0.65 + 0.3 * Math.sin(now / 90)).strokeEllipse(body.x, body.y, rx * 2, ry * 2, 24);
       }
     }
+    if (cast.skill === 'storm' && cast.step !== 'recover') {
+      if (cast.step === 'cast' && arena) {
+        const t = Math.min(1, elapsed / K.storm.leapMs);
+        this.groundDirty = true;
+        g.fillStyle(HOT, 0.14 + 0.2 * t).fillEllipse(arena.x, arena.y, 260 * t, 156 * t, 24);
+        g.lineStyle(5, GLOW, 0.75).strokeEllipse(arena.x, arena.y, 260, 156, 24);
+      } else if (cast.step === 'telegraph') {
+        const t = Math.min(1, elapsed / K.storm.waveMs), inner = cast.round % 2 === 1;
+        this.groundDirty = true;
+        if (inner) {
+          const { rx, ry } = K.ring.echo;
+          g.fillStyle(WARN, 0.14 + 0.24 * t).fillEllipse(body.x, body.y, rx * 2 * t, ry * 2 * t, 24);
+          g.lineStyle(4, WARN, 0.9).strokeEllipse(body.x, body.y, rx * 2, ry * 2, 24);
+        } else {
+          const { rx, ry } = K.ring.inner, reach = arena ? arena.rx * 1.05 : 700, sweep = rx + (reach - rx) * t;
+          g.lineStyle(16, HOT, 0.16 + 0.2 * t).strokeEllipse(body.x, body.y, reach * 2, reach * 2 * SQUASH, 28);
+          g.lineStyle(22, HOT, 0.22 + 0.24 * t).strokeEllipse(body.x, body.y, sweep * 2, sweep * 2 * SQUASH, 28);
+          g.fillStyle(SAFE, 0.16).fillEllipse(body.x, body.y, rx * 2, ry * 2, 24);
+          g.lineStyle(5, SAFE, 0.65 + 0.3 * Math.sin(now / 90)).strokeEllipse(body.x, body.y, rx * 2, ry * 2, 24);
+        }
+      }
+    }
     if (cast.cleaves && cast.step === 'windup' && arena) {
       const blows = K.flurry.blows[side]!, t = Math.min(1, elapsed / blows[blows.length - 1]!.windupMs);
       this.fissure(g, body, aim, arena, t, now);
@@ -367,6 +389,14 @@ export class KargasPainter {
   }
 
   private rock(g: Phaser.GameObjects.Graphics, air: Phaser.GameObjects.Graphics, rock: FireRock): void {
+    if (rock.ember) {
+      this.groundDirty = true;
+      g.fillStyle(0x140c0a, 0.28).fillEllipse(rock.x, rock.y, 38, 16, 16);
+      this.airDirty = true;
+      air.fillStyle(HOT, 0.72).fillCircle(rock.x, rock.y - 44, 15);
+      air.fillStyle(SAFE, 0.95).fillCircle(rock.x, rock.y - 44, 7.5);
+      return;
+    }
     if (this.rockImages.ready) {
       this.rockImages.put(rock);
       return;

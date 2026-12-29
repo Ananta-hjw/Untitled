@@ -22,16 +22,16 @@ export const BRAM_DUEL = {
   /** 2페이즈의 박자 배율 */
   phaseTwoTempo: 0.86,
   /** 나타나서 첫 자세까지, 자세와 자세 사이의 틈 */
-  firstSkillMs: 1700,
-  restMs: [760, 620] as const,
-  /** 자세를 풀고 있는 동안: 시온 둘레를 이 거리에서 천천히 돈다. 멀면 곧장 걸어온다 */
+  firstSkillMs: 1350,
+  restMs: [520, 400] as const,
+  /** 자세를 풀고 있는 동안: 시온 둘레를 이 거리에서 경쾌하게 돈다. 멀면 곧장 걸어온다 */
   footwork: {
     standOff: 175,
     /** 한 번에 옆으로 도는 각(라디안) */
     stepAngle: 0.5,
     /** 이 시간이 지나면 도는 방향을 바꾼다 */
-    switchMs: 1900,
-    speedScale: [0.75, 0.95] as const,
+    switchMs: 1650,
+    speedScale: [0.95, 1.15] as const,
     /** 이보다 멀면 돌지 않고 다가온다 */
     closeIn: 280,
     closeInScale: 1.35,

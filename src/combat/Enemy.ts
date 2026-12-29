@@ -2789,6 +2789,8 @@ export class Enemy {
     const step = footworkSpeed(fw) * this.speedScale(time) * dt;
     const move = footworkStep(fw, c, opponent, step);
     const blocked = step > 0 && !this.slideMove(move.x, move.y, step, area);
+    // 루안·집행자가 날렵하게 뒤로 빠질 때 잔상을 남겨 칼싸움 리듬감을 살린다.
+    if (fw.move === 'back' && step > 0 && !blocked) this.spawnGhost(time);
     const dx = opponent.x - c.x, dy = opponent.y - c.y;
     // 몸은 늘 주인공을 본다.
     c.setMotion(step > 0 && !blocked, dx);

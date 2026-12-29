@@ -400,3 +400,19 @@ test('싸움: 돌기둥을 살펴본 뒤 다가서면 깨어나고, 마지막 �
   assert.deepEqual(log, ['clear', 'vanish', 'endBoss', ['retires', 1500], ['record', 'pillar-warden']]);
   assert.equal(quest.steps[1].encounter, 'pillar-warden');
 });
+
+test('기술 객체: 2페이즈 기둥 세우기는 연쇄 추적 기둥 뒤 여유 기둥이 있으면 파편 후려치기로 연계한다', () => {
+  const made = fakeWarden({ phase: 2 }), events = [];
+  let ghosts = 0;
+  made.body.ghost = () => { ghosts++; };
+  // 멀리 떨어진 상태에서는 잔상을 남기며 빠르게 접근한다
+  made.skills.approach(turn(100, 500, 0, events));
+  assert.ok(ghosts > 0, '원거리 접근 시 돌보폭 잔상이 남는다');
+
+  // 기둥 1개가 이미 서 있는 상태에서 2페이즈 raise를 쓰면 연쇄 2기둥 솟구침 뒤 자동으로 shatter(3파편)로 연계한다
+  made.skills.pillars.push(pillar(-220, 0));
+  const res = cast(made, 'raise', t => (t < 1500 ? [180, 0] : [360, 40]));
+  assert.equal(res.events.filter(([k]) => k === 'raise').length, 2, '2페이즈 기둥은 2연타로 시온 발밑을 쫓아 솟는다');
+  assert.equal(made.skills.shards.length, 3, '여유 기둥이 있으면 곧장 돌파편 3발로 연계한다');
+  assert.equal(made.skills.shards.filter(s => s.core).length, 1, '가운데 1발은 반사 가능한 핵심 파편이다');
+});

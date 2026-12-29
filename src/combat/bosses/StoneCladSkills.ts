@@ -182,6 +182,8 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
   /** 되돌아온 돌조각에 맞았다: 돌이 갈라지고, 잇달아 맞으면 휘청인다 */
   reflected(time: number): boolean {
     if (this.opened) return false;
+    this.painter.burst('impact', this.body.character, time);
+    this.body.character.flash(0xffeaa8);
     this.chip(time, this.armor.mantled ? S.mantle.reflect : S.plate.parry);
     if (this.opened) return true;
     if (this.armor.mantled || ++this.returned < S.shard.returns) return false;

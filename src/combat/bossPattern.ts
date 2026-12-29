@@ -29,7 +29,7 @@ export const BOSS = {
    * 벽·건물·보스전 결계에 닿으면 그 자리에서 멈춘다(WalkArea.move).
    */
   chargeOvershoot: 165,
-  chainGapMs: 360,
+  chainGapMs: 260,
   /** 보스 연타 중 앞 타를 패링했을 때 다음 타가 이어지는 리듬 간격(ms) */
   parryChainGapMs: 240,
   /** 보스 연타 파훼는 별도 대경직 없이 노란색 게이지 추가 감소(STAGGER.chainBreakDamage = 2)로 일원화한다. */
@@ -40,7 +40,7 @@ export const BOSS = {
   phaseTwoAt: 0.5,
   roarMs: 1300,
   retreatDistance: 320,
-  retreatSpeed: 580,
+  retreatSpeed: 680,
   retreatMaxMs: 700,
   warningMs: 2800,
   /** 보통 공격에 밀려나는 정도 (보통 몬스터 대비) */

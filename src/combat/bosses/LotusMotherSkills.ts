@@ -17,6 +17,10 @@ export interface LotusCast {
   ring?: PetalRing;
   /** 고리가 상대를 지나갔는지 (한 번만 본다) */
   passed?: boolean;
+  /** 2페이즈 꽃가루 2연발 중 몇 번째 발사인지 (0부터) */
+  shot?: number;
+  /** 개화 폭풍 파동 번호 (0부터) */
+  wave?: number;
 }
 
 /** 거듭 피어나는 수련 어미 (5장, 규칙은 lotusMother.ts): 뿌리내린 채 봉오리를 맺고, 봉오리를 다 잃으면 꽃이 열린다 */
@@ -30,6 +34,9 @@ export class LotusMotherSkills extends SkillCaster<LotusCast> {
   /** 봉오리를 맺은 때. 다 베이거나 거두면 undefined */
   private plantedAt?: number;
   private harvests = 0;
+  /** 체력 50% 개화 폭풍을 준비했는지 / 이미 썼는지 */
+  private bloomArmed = false;
+  private bloomed = false;
   /** 꽃가루 화살이 날아갈 방향들 */
   private fan: Vec[] = [];
 
@@ -54,6 +61,8 @@ export class LotusMotherSkills extends SkillCaster<LotusCast> {
 
   start(time: number): void {
     this.readyAt = time + LOTUS.firstSkillMs;
+    const { hp, maxHp } = this.body.character;
+    if (maxHp > 0 && hp / maxHp > LOTUS.bloom.at) this.bloomArmed = true;
   }
 
   /** 봉오리가 여문 정도 (0~1, 거둘 수 있을 때만 자란다) */
@@ -63,14 +72,23 @@ export class LotusMotherSkills extends SkillCaster<LotusCast> {
   }
 
   choose({ time, opponent }: SkillTurn): boolean {
+    const { character: c, hazards } = this.body;
+    const hpRatio = c.maxHp > 0 ? c.hp / c.maxHp : 1;
+    if (hpRatio > LOTUS.bloom.at) this.bloomArmed = true;
     const { dx, dy } = this.toward(opponent);
+    if (time >= this.readyAt && !this.bloomed && this.bloomArmed && this.body.phase === 2 && this.planted && hpRatio <= LOTUS.bloom.at) {
+      this.bloomed = true;
+      this.begin({ skill: 'bloom', step: 'cast', at: time, wave: 0 }, dx, dy);
+      this.playBloom('rebloom-open', c.x, c.y, time);
+      return true;
+    }
     const skill = nextLotusSkill({ now: time, readyAt: this.readyAt, distance: Math.hypot(dx, dy),
       planted: this.planted, ripe: this.ripeness(time) >= 1, last: this.last });
     if (!skill) return false;
     this.last = skill;
-    this.begin({ skill, step: 'cast', at: time, strike: 0 }, dx, dy);
+    this.begin({ skill, step: 'cast', at: time, strike: 0, shot: 0 }, dx, dy);
     if (skill === 'pollen') {
-      const { character: c, aim, hazards } = this.body;
+      const { aim } = this.body;
       this.fan = fanDirections(aim.x, aim.y, LOTUS.pollen.count, LOTUS.pollen.spreadDeg);
       hazards?.showAim(c.x, c.y, this.fan, time, time + LOTUS.pollen.windupMs);
     }
@@ -89,6 +107,17 @@ export class LotusMotherSkills extends SkillCaster<LotusCast> {
     this.body.dropAttack();
     this.body.hazards?.clearAim();
     this.open({ skill: 'open', step: 'cast', at: time });
+  }
+
+  /** 개화 폭풍 중 반사된 꽃가루 화살이 어미에게 적중하면 폭풍이 끊기고 꽃이 활짝 열린다 */
+  reflected(time: number): boolean {
+    if (this.cast?.skill !== 'bloom') return false;
+    const { character: c } = this.body;
+    this.body.dropAttack();
+    this.body.hazards?.clearAim();
+    this.playBloom('rebloom-open', c.x, c.y, time);
+    this.open({ skill: 'open', step: 'cast', at: time });
+    return true;
   }
 
   /** 거둔 봉오리로 체력을 되찾는다 (싸움이 부른다) */
@@ -125,6 +154,7 @@ export class LotusMotherSkills extends SkillCaster<LotusCast> {
       case 'ring': return this.spreadRing(cast, turn);
       case 'pollen': return this.shootPollen(cast, turn);
       case 'harvest': return this.harvest(cast, turn);
+      case 'bloom': return this.bloomStorm(cast, turn);
     }
   }
 
@@ -194,24 +224,110 @@ export class LotusMotherSkills extends SkillCaster<LotusCast> {
     }
   }
 
-  /** 꽃가루 화살: 막을 수 있는 원거리 공격이라 금빛 안광으로 패링을 알린다 */
+  /** 꽃가루 화살: 막을 수 있는 원거리 공격이라 금빛 안광으로 패링을 알린다. 2페이즈에는 2연발 뒤 회전 꽃잎 고리로 연계한다 */
   private shootPollen(cast: LotusCast, turn: SkillTurn): void {
-    const { time } = turn;
+    const { time, opponent } = turn;
     const { character: c, hazards } = this.body;
     const P = LOTUS.pollen;
     const elapsed = time - cast.at;
+    const shot = cast.shot ?? 0;
+    const windupMs = shot === 0 ? P.windupMs : P.secondWindupMs;
     if (cast.step === 'cast') {
-      const left = P.windupMs - elapsed;
+      const left = windupMs - elapsed;
       if (left <= BLOCK.bossGlintLeadMs) {
-        const dist = Math.hypot(turn.opponent.x - c.x, turn.opponent.y - c.y);
+        const dist = Math.hypot(opponent.x - c.x, opponent.y - c.y);
         const flightMs = Math.max(0, dist - 36) / P.speed * 1000;
         this.glintOnce(turn, c.x, this.headY, 'parry', Math.max(0, left) + flightMs);
       }
       if (left > 0) return;
-      this.next(cast, 'recover', time);
       turn.struck();
       hazards?.fire(c.x, c.y, this.fan);
+      if (this.body.phase === 2 && shot === 0 && opponent.alive) {
+        this.trackAim(turn);
+        this.fan = fanDirections(this.body.aim.x, this.body.aim.y, P.count, P.spreadDeg);
+        hazards?.showAim(c.x, c.y, this.fan, time, time + P.secondWindupMs);
+        this.open(cast);
+        this.next(cast, 'cast', time, { shot: 1 });
+        return;
+      }
+      if (this.body.phase === 2 && shot === 1 && opponent.alive) {
+        // 2페이즈 2연발 직후 회전 꽃잎 고리로 매끄럽게 이어져 패링→이동 리듬을 만든다.
+        cast.skill = 'ring';
+        this.open(cast);
+        this.next(cast, 'telegraph', time, {
+          passed: false,
+          ring: openRing(c, flatPolar(c, opponent.x, opponent.y).angle, 2, Math.random),
+        });
+        this.warn(turn, LOTUS.ring.telegraphMs);
+        return;
+      }
+      this.next(cast, 'recover', time);
     } else if (elapsed >= P.recoverMs) this.finish(time, 100);
+  }
+
+  /** 2페이즈 체력 50% 개화 폭풍: 3파 회전 꽃잎 고리 + 1·3파 반사 가능 꽃가루 화살. 화살을 반사해 맞히면 폭풍이 끊기고 꽃이 열린다 */
+  private bloomStorm(cast: LotusCast, turn: SkillTurn): void {
+    const { time, opponent } = turn;
+    const { character: c, hazards } = this.body;
+    const B = LOTUS.bloom, R = LOTUS.ring, P = LOTUS.pollen;
+    const elapsed = time - cast.at;
+    const wave = cast.wave ?? 0;
+    const firesPollen = wave === 0 || wave === 2;
+    if (cast.step === 'cast') {
+      if (elapsed < B.castMs) return;
+      this.startBloomWave(cast, turn, 0);
+      return;
+    }
+    if (cast.step === 'telegraph') {
+      const left = B.telegraphMs - elapsed;
+      if (firesPollen && left <= BLOCK.bossGlintLeadMs) {
+        const dist = Math.hypot(opponent.x - c.x, opponent.y - c.y);
+        const flightMs = Math.max(0, dist - 36) / P.speed * 1000;
+        this.glintOnce(turn, c.x, this.headY, 'parry', Math.max(0, left) + flightMs);
+      }
+      if (left > 0) return;
+      this.next(cast, 'spread', time);
+      if (firesPollen) {
+        turn.struck();
+        hazards?.fire(c.x, c.y, this.fan);
+      }
+      return;
+    }
+    if (cast.step === 'spread') {
+      const pass = cast.passed ? undefined : ringPasses(cast.ring!, elapsed, opponent.x, opponent.y);
+      if (pass) {
+        cast.passed = true;
+        const { dirX, dirY } = this.toward(opponent);
+        turn.blow('petals', opponent.alive && pass === 'hit', dirX, dirY);
+      }
+      const dist = elapsed / 1000 * R.speed;
+      const limit = wave + 1 < B.waves ? B.waveAdvanceDist : R.reach;
+      if (dist >= limit) {
+        if (wave + 1 < B.waves) this.startBloomWave(cast, turn, wave + 1);
+        else this.next(cast, 'recover', time, { ring: undefined });
+      }
+      return;
+    }
+    if (elapsed >= B.recoverMs) this.finish(time, 100);
+  }
+
+  private startBloomWave(cast: LotusCast, turn: SkillTurn, wave: number): void {
+    const { time, opponent } = turn;
+    const { character: c, hazards } = this.body;
+    const B = LOTUS.bloom, P = LOTUS.pollen;
+    this.open(cast);
+    this.next(cast, 'telegraph', time, {
+      wave,
+      passed: false,
+      ring: openRing(c, flatPolar(c, opponent.x, opponent.y).angle, 2, Math.random),
+    });
+    if (wave === 0 || wave === 2) {
+      this.trackAim(turn);
+      this.fan = fanDirections(this.body.aim.x, this.body.aim.y, P.count, P.spreadDeg);
+      hazards?.showAim(c.x, c.y, this.fan, time, time + B.telegraphMs);
+    } else {
+      this.warn(turn, B.telegraphMs);
+    }
   }
 
   /** 거두기: 끝까지 남은 봉오리를 거둬 되찾는다 (거두고 되찾는 것은 싸움이 한다). 다 베이면 blossom이 끊는다 */

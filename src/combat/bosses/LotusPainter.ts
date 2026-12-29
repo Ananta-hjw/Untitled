@@ -77,7 +77,8 @@ export class LotusPainter {
     else for (const vine of this.vines) if (vine.visible) vine.setVisible(false);
     if (cast?.ring && cast.step === 'telegraph') {
       this.groundDirty = true;
-      this.gapLane(cast.ring, (now - cast.at) / LOTUS.ring.telegraphMs, now);
+      const telegraphMs = cast.skill === 'bloom' ? LOTUS.bloom.telegraphMs : LOTUS.ring.telegraphMs;
+      this.gapLane(cast.ring, (now - cast.at) / telegraphMs, now);
     }
     const spread = cast?.ring && cast.step === 'spread' ? now - cast.at : undefined;
     this.ring(cast?.ring, spread, now);

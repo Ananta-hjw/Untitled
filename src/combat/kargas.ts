@@ -23,8 +23,8 @@ export const SQUASH = 0.6;
 export const KARGAS = {
   name: '잿불 뿔짐승 카르가스',
   level: 28,
-  firstSkillMs: 1200,
-  restMs: [800, 560],
+  firstSkillMs: 900,
+  restMs: [480, 340],
   /** 쓰러져 있는 동안 받는 피해 */
   openDamageTaken: 1.25,
   horn: {
@@ -58,10 +58,14 @@ export const KARGAS = {
     homeDeg: 145, edge: 0.9,
     /** 정밀 패링에 돌진이 막혔을 때 바로 기절하지 않고 그 자리에서 날리는 패링 가능 후속 반격 1타 */
     followup: { windupMs: 650, strikeMs: 140, lunge: 85, reach: 155, rx: 100, ry: 68, scale: 1.35 },
+    /** 후속 반격을 패링하지 않고 회피했을 때 3갈래로 흩뿌려지는 불똥 */
+    followupEmbers: { count: 3, spreadDeg: 36, speed: 340, range: 520, rx: 30, ry: 22, damageScale: 0.65 },
     /** 차지 패링 또는 후속타 정밀 패링에 막히면 꺼지는 칸과 휘청이는 시간 */
     douse: 2, stoppedMs: 1700,
     /** 2페이즈 마지막 반사 급제동 페인트 돌진 */
     feintMs: 630, feintLockMs: 170, feintSpeedMult: 1.24, feintDouse: 3, feintStoppedMs: 2300 },
+  /** 체력 60%·30% '잿불 폭풍': 중앙 도약 뒤 교대 화염 고리 + 반사 가능 불바위 3파 (2발 반사 적중 시 폭풍 붕괴) */
+  storm: { at: [0.6, 0.3], leapMs: 460, waves: 3, waveMs: 1120, rockSpeed: 520, needReflects: 2, openMs: 3600, recoverMs: 1200 },
   /** 2페이즈 잿불 흡수: 불씨 3개를 흩뿌려 빨아들인다. 2개 이상 베거나 패링해 쳐내면 흡수가 역류한다 */
   siphon: { castMs: 560, waitMs: 650, holdMs: 3600, recoverMs: 650, count: 3, radius: 400, speed: 175, bodyHit: 72, cutRadius: 135,
     rx: 46, ry: 34, damageScale: 0.75, needCuts: 2, backfireMs: 3000 },
@@ -84,7 +88,7 @@ export const KARGAS = {
 } as const;
 const K = KARGAS;
 
-export type KargasSkill = 'ring' | 'flurry' | 'charge' | 'wall' | 'clash' | 'siphon';
+export type KargasSkill = 'ring' | 'flurry' | 'charge' | 'wall' | 'clash' | 'siphon' | 'storm';
 export type FlurryEnd = 'normal' | 'cleave' | 'gore' | 'leap';
 
 /** 바닥에 편 거리 */

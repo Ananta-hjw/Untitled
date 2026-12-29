@@ -26,12 +26,12 @@ const SQUASH = 0.6;
 export const PILLAR_WARDEN = {
   name: '잠든 성역의 석주 파수꾼',
   level: 26,
-  firstSkillMs: 1300,
-  restMs: [900, 650],
+  firstSkillMs: 980,
+  restMs: [580, 420],
   /** 받는 피해 배율: 돌 몸이 닫혀 있을 때와 가슴이 열렸을 때 */
   damageTaken: { closed: 0.65, open: 1.3 },
   walkStop: 150,
-  raise: { castMs: 550, telegraphMs: 850, recoverMs: 450, rx: 92, ry: 54, damageScale: 1.1, push: 1.3, max: 4, count: [1, 2], spread: 230 },
+  raise: { castMs: 550, telegraphMs: 850, chaseTelegraphMs: 740, chaseGapMs: 180, recoverMs: 420, rx: 92, ry: 54, damageScale: 1.1, push: 1.3, max: 4, count: [1, 2], spread: 230 },
   quake: { castMs: 350, telegraphMs: 1500, secondMs: 1000, recoverMs: 900, damageScale: 1.7, push: 1.4 },
   ram: { windupMs: 1350, lockMs: 440, speed: 900, distance: 920, reach: 60, rx: 92, ry: 58, damageScale: 1.7, recoverMs: 850,
     /** 이만큼은 달려와야 들이받은 힘으로 가슴이 열린다 */

@@ -29,7 +29,7 @@ export const STONE_CLAD = {
   level: 31,
   firstSkillMs: 900,
   /** 악절이 끝난 뒤 숨을 고르는 틈(반격할 때)과, 그 뒤 다음 악절까지 */
-  recoverMs: [780, 640],
+  recoverMs: [860, 720],
   restMs: [340, 260],
   walkStop: 190,
   /** 맨몸이 되면 겨누는 시간이 이만큼으로 줄되 minWindupMs보다 짧아지지는 않는다 */

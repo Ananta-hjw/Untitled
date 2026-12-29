@@ -37,6 +37,9 @@ export interface WardenCast {
   /** 기둥 공명선 현재 선분들과 계산 시점 기둥 수 */
   tethers?: readonly TetherLine[];
   tetherCount?: number;
+  /** 2페이즈 연쇄 추적 기둥 진행 여부와 남은 솟구침 수 */
+  chase?: boolean;
+  chaseLeft?: number;
 }
 
 /** 부서진 기둥에서 날아가는 돌파편 */
@@ -121,18 +124,22 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     return true;
   }
 
-  /** 기술 사이: 기둥을 돌아 천천히 다가온다. 보통 공격은 하지 않는다 */
+  /** 기술 사이: 멀리 떨어져 있으면 잔상을 남기며 보폭을 넓혀 빠르게 거리를 좁힌다 */
   approach({ time, dt, opponent, area }: SkillTurn): boolean {
     const { body } = this;
     const { character: c, stats, sprite } = body;
     const { dx, dy } = this.toward(opponent);
-    if (!opponent.alive || Math.hypot(dx, dy) <= W.walkStop) {
+    const dist = Math.hypot(dx, dy);
+    if (!opponent.alive || dist <= W.walkStop) {
       c.setMotion(false, dx);
       sprite?.setMovement(dx, dy);
       return true;
     }
+    const stride = dist > 280 ? 1.55 : 1.15;
     const goal = aroundPillars(c, opponent, this.pillars);
-    body.stepToward(goal.x, goal.y, stats.speed * body.speedScale(time) * dt, area, opponent);
+    if (body.stepToward(goal.x, goal.y, stats.speed * stride * body.speedScale(time) * dt, area, opponent) && dist > 280) {
+      body.ghost(time);
+    }
     return true;
   }
 
@@ -261,22 +268,50 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     }
   }
 
-  /** 기둥 세우기: 팔을 드는 동안 시온을 따라가다가, 예고가 뜨면 자리가 굳는다 */
+  /** 기둥 세우기: 1페이즈는 단발, 2페이즈는 시온 발밑을 연달아 쫓아 솟구치며 여유 기둥이 있으면 즉시 파편 후려치기로 연계한다 */
   private raise(cast: WardenCast, turn: SkillTurn, elapsed: number): void {
     const { time, opponent } = turn, { character: c, phase } = this.body, R = W.raise;
     if (cast.step === 'cast') {
       this.trackAim(turn);
-      if (elapsed < R.castMs) return;
-      const spots = this.arena ? pillarSpots(opponent, c, this.pillars, phase, this.arena) : [];
+      const waitMs = cast.chase ? R.chaseGapMs : R.castMs;
+      if (elapsed < waitMs) return;
+      if (!this.arena) { this.finish(time, R.recoverMs); return; }
+      if (phase === 2 && !this.lastStand) {
+        const room = W.raise.max - this.pillars.length;
+        const left = cast.chase ? (cast.chaseLeft ?? 0) : Math.min(R.count[1], room);
+        const spots = left > 0 ? pillarSpots(opponent, c, this.pillars, 1, this.arena) : [];
+        if (spots.length === 0) { this.finish(time, R.recoverMs); return; }
+        this.open(cast);
+        this.next(cast, 'telegraph', time, { spots, chase: true, chaseLeft: left - 1 });
+        return;
+      }
+      const spots = pillarSpots(opponent, c, this.pillars, phase, this.arena);
       if (spots.length === 0) this.finish(time, R.recoverMs);
       else this.next(cast, 'telegraph', time, { spots });
       return;
     }
     if (cast.step === 'telegraph') {
-      this.dodgeGlint(turn, R.telegraphMs - elapsed);
-      if (elapsed < R.telegraphMs) return;
+      const teleMs = cast.chase ? R.chaseTelegraphMs : R.telegraphMs;
+      this.dodgeGlint(turn, teleMs - elapsed);
+      if (elapsed < teleMs) return;
       this.erupt(cast, turn);
       return;
+    }
+    if (cast.chase && (cast.chaseLeft ?? 0) > 0 && this.pillars.length < W.raise.max && elapsed >= R.chaseGapMs) {
+      this.next(cast, 'cast', time);
+      return;
+    }
+    if (cast.chase && elapsed >= R.chaseGapMs + 80) {
+      // 기둥이 충분히 서 있거나 금 간 기둥이 있으면 곧장 파편 후려치기(3발 부채꼴, 핵심 파편 반사 가능)로 매끄럽게 연계한다.
+      const target = crackedPillarNear(c, this.pillars) ?? (this.pillars.length >= 3 ? this.pillars[this.pillars.length - 1] : undefined);
+      if (target && opponent.alive) {
+        this.aimAt(opponent.x - target.x, opponent.y - target.y);
+        cast.skill = 'shatter';
+        cast.chase = false;
+        this.open(cast);
+        this.next(cast, 'windup', time, { targetPillar: target, spots: undefined });
+        return;
+      }
     }
     if (elapsed >= R.recoverMs) this.finish(time, 80);
   }
@@ -534,7 +569,7 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
       const others: Pillar[] = [];
       for (const p of this.pillars) if (p !== target) others.push(p);
       const goal = aroundPillars(c, target, others);
-      body.stepToward(goal.x, goal.y, stats.speed * 1.65 * body.speedScale(time) * dt, area);
+      if (body.stepToward(goal.x, goal.y, stats.speed * 1.65 * body.speedScale(time) * dt, area)) body.ghost(time);
       return;
     }
     if (cast.step === 'windup') {
