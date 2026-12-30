@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { PILLAR_WARDEN_ART, registerBossEffect } from '../bossEffectArt';
 import type { Arena } from '../bossArena';
 import { PILLAR_WARDEN, beamAt, type Pillar, type TetherLine } from '../pillarWarden';
+import { RingArt } from '../RingArt';
 import { bakeTexture } from '../../world/bakedTexture';
 import type { Vec } from './BossSkills';
 import type { WardenCast, WardenShard } from './PillarWardenSkills';
@@ -33,6 +34,10 @@ const RING_MS = 520;
 const TETHER_BURST_MS = 380;
 const BURST_LIMIT = 8;
 const RING_TEX = 'warden-ring-sprite';
+/** 구운 고리 그림에서 선이 있는 자리 */
+const RING_LINE = { __BASE: { inner: 0.87, outer: 0.98 } };
+/** 울림이 퍼지는 고리 원화의 빈 안쪽 */
+const SHOCK_FRAMES = { 'ring-start': { inner: 0.24, outer: 1.12 }, 'ring-wave': { inner: 0.36, outer: 1.12 }, 'ring-fade': { inner: 0.55, outer: 1.12 } };
 const DISC_TEX = 'warden-disc-sprite';
 const SHARD_CORE_TEX = 'warden-shard-core';
 const SHARD_ROCK_TEX = 'warden-shard-rock';
@@ -102,7 +107,10 @@ export class PillarWardenPainter {
   private readonly artReady: boolean;
   private readonly effects: readonly Phaser.GameObjects.Image[];
   private readonly eruptions: readonly Phaser.GameObjects.Image[];
-  private readonly shockwave: Phaser.GameObjects.Image;
+  private readonly shockwave?: RingArt<keyof typeof SHOCK_FRAMES>;
+  /** 울림의 예고: 결계만 한 고리와 그 안으로 조여 드는 고리 */
+  private readonly quakeEdge: RingArt;
+  private readonly quakeWave: RingArt;
   private readonly chest: Phaser.GameObjects.Image;
   private readonly wake: Phaser.GameObjects.Image;
   private readonly stones: readonly Phaser.GameObjects.Image[];
@@ -138,7 +146,17 @@ export class PillarWardenPainter {
     this.stones = Array.from({ length: Math.max(PILLAR_WARDEN.raise.max, PILLAR_WARDEN.stand.count) }, () => piece('pillar', 'pillar').setOrigin(0.5, 1));
     this.eruptions = this.stones.map(() => piece('eruption', 'eruption').setDepth(GROUND + 1).setOrigin(0.5, 0.76));
     this.effects = Array.from({ length: BURST_LIMIT }, () => piece('impact', 'collision'));
-    this.shockwave = piece('shockwave', 'ring-start').setDepth(GROUND + 1);
+    if (ready) {
+      this.shockwave = new RingArt(scene, PILLAR_WARDEN_ART, SHOCK_FRAMES);
+      this.shockwave.rope.setName('warden-shockwave').setDepth(GROUND + 1);
+    }
+    const quakeRing = (): RingArt => {
+      const ring = new RingArt(scene, RING_TEX, RING_LINE);
+      ring.rope.setName('warden-quake-ring').setDepth(GROUND + 0.3).setColors(WARN);
+      return ring;
+    };
+    this.quakeEdge = quakeRing();
+    this.quakeWave = quakeRing();
     this.chest = piece('chest-light', 'chest');
     this.wake = piece('ram-wake', 'wake').setDepth(GROUND + 1);
   }
@@ -189,8 +207,14 @@ export class PillarWardenPainter {
     if (this.airDirty) { this.air.clear(); this.airDirty = false; }
     if (this.shadeG.visible) this.shadeG.setVisible(false);
     this.hidePooledCues();
+    this.hideQuakeRings();
     if (this.wake.visible) this.wake.setVisible(false);
     if (this.chest.visible) this.chest.setVisible(false);
+  }
+
+  private hideQuakeRings(): void {
+    this.quakeEdge.hide();
+    this.quakeWave.hide();
   }
 
   clear(): void {
@@ -202,7 +226,7 @@ export class PillarWardenPainter {
     this.impacts.length = 0;
     this.ringAt = undefined;
     this.tetherFlash = undefined;
-    this.shockwave.setVisible(false);
+    this.shockwave?.hide();
     for (const art of [...this.stones, ...this.eruptions, ...this.effects, ...this.shardBodies, ...this.shardShadows]) {
       if (art.visible) art.setVisible(false);
     }
@@ -224,7 +248,7 @@ export class PillarWardenPainter {
     if (cast?.skill === 'quake' && cast.step === 'telegraph') {
       showShade = true;
       this.quakeWarning(body, pillars, arena, Math.min(1, elapsed / quakeMs), blink);
-    }
+    } else this.hideQuakeRings();
     if (!showShade && this.shadeG.visible) this.shadeG.setVisible(false);
     if (cast?.skill === 'tether' && cast.step === 'telegraph' && cast.tethers?.length) {
       this.groundDirty = true;
@@ -291,18 +315,17 @@ export class PillarWardenPainter {
   private drawRing(now: number): void {
     const ring = this.ringAt;
     if (!ring) {
-      if (this.shockwave.visible) this.shockwave.setVisible(false);
+      this.shockwave?.hide();
       return;
     }
     const t = (now - ring.at) / RING_MS;
     if (t >= 1) {
       this.ringAt = undefined;
-      if (this.shockwave.visible) this.shockwave.setVisible(false);
+      this.shockwave?.hide();
       return;
     }
     const size = 160 + 1340 * t;
-    this.shockwave.setFrame(t < 0.23 ? 'ring-start' : t < 0.67 ? 'ring-wave' : 'ring-fade')
-      .setPosition(ring.x, ring.y).setDisplaySize(size, size * SQUASH).setAlpha(1 - t * 0.92).setVisible(true);
+    this.shockwave?.show(t < 0.23 ? 'ring-start' : t < 0.67 ? 'ring-wave' : 'ring-fade', ring.x, ring.y, size, size * SQUASH, 1 - t * 0.92);
   }
 
   private drawPillars(pillars: readonly Pillar[], now: number, phase: 1 | 2): void {
@@ -348,12 +371,12 @@ export class PillarWardenPainter {
     this.putRing(x, y, rx * 2, ry * 2, WARN, 0.5 + 0.5 * blink);
   }
 
-  /** 울림: 풀링 고리 스프라이트와 정적 그늘(DrawTape 캐시)을 써서 매 프레임 테셀레이션을 없앤다 */
+  /** 울림: 결계만 한 고리는 색이 있는 띠만 그리고(RingArt), 그늘은 정적 Graphics(DrawTape 캐시)로 둔다 */
   private quakeWarning(body: Vec, pillars: readonly Pillar[], arena: Arena | undefined, t: number, blink: number): void {
     if (arena) {
-      this.putRing(arena.x, arena.y, arena.rx * 1.94, arena.ry * 1.94, WARN, 0.22 + 0.28 * t);
+      this.quakeEdge.show('__BASE', arena.x, arena.y, arena.rx * 1.94, arena.ry * 1.94, 0.22 + 0.28 * t);
       const wave = 1 - t * 0.72;
-      this.putRing(arena.x, arena.y, arena.rx * 2 * wave, arena.ry * 2 * wave, WARN, 0.3 + 0.4 * blink);
+      this.quakeWave.show('__BASE', arena.x, arena.y, arena.rx * 2 * wave, arena.ry * 2 * wave, 0.3 + 0.4 * blink);
     }
     const r = 320 * (1 - t) + 90;
     this.putRing(body.x, body.y, r, r * SQUASH, WARN, 0.4 + 0.5 * blink);
@@ -530,7 +553,9 @@ export class PillarWardenPainter {
     this.ground.destroy();
     this.shadeG.destroy();
     this.air.destroy();
-    this.shockwave.destroy();
+    this.shockwave?.destroy();
+    this.quakeEdge.destroy();
+    this.quakeWave.destroy();
     this.chest.destroy();
     this.wake.destroy();
     for (const o of [...this.stones, ...this.eruptions, ...this.effects, ...this.rings, ...this.discs, ...this.shardBodies, ...this.shardShadows]) {

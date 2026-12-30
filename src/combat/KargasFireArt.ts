@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { RingArt } from './RingArt';
 import { KARGAS_EMBER_ART, KARGAS_FIRE_ART, KARGAS_GROUND_ART, registerBossEffect } from './bossEffectArt';
 import type { Arena } from './bossArena';
 import { wallEnds, type FireWall } from './kargas';
@@ -179,14 +180,20 @@ export class KargasWallImages {
   }
 }
 
-type GroundFrame = 'ring-0' | 'ring-1' | 'ring-2' | 'echo-0' | 'echo-1' | 'leap' | 'fissure-hot' | 'fissure-cool';
+const GROUND_DEPTH = -46;
+/** 불고리가 퍼지는 원화 셋의 빈 안쪽 */
+const BLAST_RINGS = { 'ring-0': { inner: 0.6, outer: 1.08 }, 'ring-1': { inner: 0.48, outer: 1.2 }, 'ring-2': { inner: 0.55, outer: 1.08 } };
+type BlastFrame = keyof typeof BLAST_RINGS;
+type GroundFrame = 'echo-0' | 'echo-1' | 'leap' | 'fissure-hot' | 'fissure-cool';
 type EmberFrame = 'ember' | 'siphon-stream' | 'ember-cut' | 'siphon-backfire';
 
 /** 판정 위치에 붙는 원화를 재사용한다. 남은 슬롯은 프레임 끝이나 전투 종료 때 모두 숨긴다. */
 export class KargasSkillImages {
   readonly ready: boolean;
   private readonly images: Phaser.GameObjects.Image[] = [];
+  private readonly blasts: RingArt<BlastFrame>[] = [];
   private used = 0;
+  private blastsUsed = 0;
 
   constructor(private readonly scene: Phaser.Scene) {
     const ground = registerBossEffect(scene, KARGAS_GROUND_ART);
@@ -195,7 +202,20 @@ export class KargasSkillImages {
   }
 
   ground(frame: GroundFrame, x: number, y: number, width: number, height: number, alpha: number, rotation = 0): void {
-    this.put(KARGAS_GROUND_ART, frame, x, y, width, height, alpha, -46, rotation);
+    this.put(KARGAS_GROUND_ART, frame, x, y, width, height, alpha, GROUND_DEPTH, rotation);
+  }
+
+  /** 결계만큼 퍼지는 불고리. 화면보다 커지므로 빈 가운데는 그리지 않는다. */
+  blast(frame: BlastFrame, x: number, y: number, width: number, height: number, alpha: number): void {
+    if (!this.ready) return;
+    const index = this.blastsUsed++;
+    let ring = this.blasts[index];
+    if (!ring) {
+      ring = this.blasts[index] = new RingArt(this.scene, KARGAS_GROUND_ART, BLAST_RINGS);
+      ring.rope.setDepth(GROUND_DEPTH);
+    }
+    ring.show(frame, x, y, width, height, alpha);
+    ring.rope.setName(`kargas-fx-${frame}`);
   }
 
   ember(frame: EmberFrame, x: number, y: number, width: number, height: number, alpha: number, depth: number, rotation = 0): void {
@@ -206,13 +226,15 @@ export class KargasSkillImages {
     for (let i = this.used; i < this.images.length; i++) {
       if (this.images[i]!.visible) this.images[i]!.setVisible(false);
     }
-    this.used = 0;
+    for (let i = this.blastsUsed; i < this.blasts.length; i++) this.blasts[i]!.hide();
+    this.used = this.blastsUsed = 0;
   }
 
   destroy(): void {
     for (const image of this.images) image.destroy();
-    this.images.length = 0;
-    this.used = 0;
+    for (const ring of this.blasts) ring.destroy();
+    this.images.length = this.blasts.length = 0;
+    this.used = this.blastsUsed = 0;
   }
 
   private put(key: string, frame: string, x: number, y: number, width: number, height: number, alpha: number, depth: number, rotation: number): void {

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { HERO_HURT_FEEL } from '../config';
+import { levelBadge } from '../ui/levelBadge';
 import { sceneTurns } from '../ui/sceneTurns';
 import { HeroSprite } from './HeroSprite';
 import { FADE_FRAME_MS, MonsterSprite } from '../combat/MonsterSprite';
@@ -63,12 +64,14 @@ export class Character extends Phaser.GameObjects.Container {
   private recentDamage = 0;
   private damageFadeTimer?: Phaser.Time.TimerEvent;
   private readonly hpBar?: Phaser.GameObjects.Graphics;
-  private readonly hpDamageText?: Phaser.GameObjects.Text;
+  /** 체력 막대 옆의 '-N'. 처음 맞았을 때 만든다 */
+  private hpDamageText?: Phaser.GameObjects.Text;
+  private damageShown = false;
   private readonly alwaysShowHpBar: boolean;
   private staggerBar?: { current: number; max: number; stunned: boolean; stunRatio: number };
   private concealed = false;
   /** 몬스터 머리 위 'Lv. N'. 죽으면 몸과 함께 사라진다. */
-  private readonly levelTagText?: Phaser.GameObjects.Text;
+  private readonly levelTagText?: Phaser.GameObjects.Image;
   private readonly hpBarY: number;
   private readonly nameText?: Phaser.GameObjects.Text;
   private levelText?: Phaser.GameObjects.Text;
@@ -142,9 +145,7 @@ export class Character extends Phaser.GameObjects.Container {
     }
 
     if (options.levelTag !== undefined && !options.name) {
-      this.levelTagText = scene.add.text(0, top - 8, typeof options.levelTag === 'string' ? options.levelTag : `Lv. ${options.levelTag}`, {
-        fontFamily: 'system-ui, sans-serif', fontSize: '16px', fontStyle: 'bold', color: '#f0d27a', stroke: '#1a1008', strokeThickness: 4, resolution: 2,
-      }).setOrigin(0.5, 1);
+      this.levelTagText = levelBadge(scene, 0, top - 8, typeof options.levelTag === 'string' ? options.levelTag : `Lv. ${options.levelTag}`);
       this.add(this.levelTagText);
     }
 
@@ -152,10 +153,6 @@ export class Character extends Phaser.GameObjects.Container {
     if (options.showHpBar) {
       this.hpBar = scene.add.graphics().setVisible(false);
       this.add(this.hpBar);
-      this.hpDamageText = scene.add.text(HP_BAR_WIDTH / 2 + 6, this.hpBarY - 6, '', {
-        fontFamily: FONT, fontSize: '13px', fontStyle: 'bold', color: '#ffeaa6', stroke: '#1a0a04', strokeThickness: 3, resolution: 2,
-      }).setOrigin(0, 0.5).setVisible(false);
-      this.add(this.hpDamageText);
       if (this.alwaysShowHpBar) this.drawHpBar();
     }
 
@@ -257,20 +254,7 @@ export class Character extends Phaser.GameObjects.Container {
       const lost = Math.max(1, Math.round(amount));
       this.hpGhostRatio = Math.max(this.hpGhostRatio, prevRatio);
       this.recentDamage += lost;
-      if (this.hpDamageText && this.hp > 0) {
-        const dmgLabel = this.hpDamageText;
-        const dmgValue = `-${this.recentDamage}`;
-        dmgLabel.setAlpha(1).setVisible(true);
-        // 다수 적 동시 타격 시 한 프레임에 resolution:2 텍스트 캔버스를 여러 장 동기 재그리기하지 않도록 PaintTurns로 넘긴다.
-        sceneTurns(this.scene).put(this.damageTurnKey, () => {
-          if (dmgLabel.active && dmgLabel.visible && dmgLabel.text !== dmgValue) dmgLabel.setText(dmgValue);
-        });
-        this.damageFadeTimer?.remove();
-        this.damageFadeTimer = this.scene.time.delayedCall(950, () => {
-          this.recentDamage = 0;
-          this.hpDamageText?.setVisible(false);
-        });
-      }
+      if (this.hp > 0) this.showRecentDamage();
       this.hpGhostTween?.stop();
       const proxy = { ghost: this.hpGhostRatio };
       let lastGhostDraw = this.hpGhostRatio;
@@ -300,12 +284,41 @@ export class Character extends Phaser.GameObjects.Container {
     return true;
   }
 
+  /** 체력 막대 옆에 최근에 받은 피해를 잠깐 보여 준다. 여럿이 한꺼번에 맞아도 글자는 한 프레임에 하나씩 그린다. */
+  private showRecentDamage(): void {
+    this.damageShown = true;
+    this.hpDamageText?.setAlpha(1).setVisible(true);
+    sceneTurns(this.scene).put(this.damageTurnKey, () => this.writeRecentDamage(`-${this.recentDamage}`));
+    this.damageFadeTimer?.remove();
+    this.damageFadeTimer = this.scene.time.delayedCall(950, () => {
+      this.recentDamage = 0;
+      this.hideRecentDamage();
+    });
+  }
+
+  private writeRecentDamage(text: string): boolean {
+    if (!this.damageShown || this.hpDamageText?.text === text) return false;
+    if (this.hpDamageText) this.hpDamageText.setText(text);
+    else {
+      this.hpDamageText = this.scene.add.text(HP_BAR_WIDTH / 2 + 6, this.hpBarY - 6, text, {
+        fontFamily: FONT, fontSize: '13px', fontStyle: 'bold', color: '#ffeaa6', stroke: '#1a0a04', strokeThickness: 3, resolution: 2,
+      }).setOrigin(0, 0.5);
+      this.add(this.hpDamageText);
+    }
+    return true;
+  }
+
+  private hideRecentDamage(): void {
+    this.damageShown = false;
+    this.hpDamageText?.setVisible(false);
+  }
+
   /** 쓰러지는 연출 */
   playDeath(): void {
     this.attacking = false;
     this.knockback.set(0, 0);
     this.hpBar?.setVisible(false);
-    this.hpDamageText?.setVisible(false);
+    this.hideRecentDamage();
     this.hpGhostTween?.stop();
     this.damageFadeTimer?.remove();
     this.recentDamage = 0;
@@ -366,7 +379,7 @@ export class Character extends Phaser.GameObjects.Container {
     this.hpGhostTween?.stop();
     this.damageFadeTimer?.remove();
     this.recentDamage = 0;
-    this.hpDamageText?.setVisible(false);
+    this.hideRecentDamage();
     this.hpGhostRatio = 1;
     this.attacking = false;
     this.dodging = false;
@@ -414,7 +427,7 @@ export class Character extends Phaser.GameObjects.Container {
     this.nameText?.setVisible(!concealed);
     if (concealed) {
       this.hpBar?.setVisible(false);
-      this.hpDamageText?.setVisible(false);
+      this.hideRecentDamage();
     }
     else if (this.alwaysShowHpBar || this.hp < this.maxHp || (this.staggerBar && (this.staggerBar.current < this.staggerBar.max || this.staggerBar.stunned))) {
       this.drawHpBar();
@@ -466,7 +479,7 @@ export class Character extends Phaser.GameObjects.Container {
     this.damageFadeTimer = undefined;
     this.hpGhostTween?.stop();
     this.hpGhostTween = undefined;
-    if (this.hpDamageText && this.scene) sceneTurns(this.scene).drop(this.damageTurnKey);
+    if (this.scene) sceneTurns(this.scene).drop(this.damageTurnKey);
     super.preDestroy();
   }
 }

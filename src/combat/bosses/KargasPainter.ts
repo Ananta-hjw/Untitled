@@ -512,7 +512,7 @@ export class KargasPainter {
           const frame = t < 0.26 ? 'ring-0' : t < 0.7 ? 'ring-1' : 'ring-2';
           // 결계 밖까지 과도하게 커지는 반투명 오버드로우(최대 2960x1776)를 결계 크기에 맞춰 제한한다.
           const width = Math.min(r * 3.0, reach * 2.15);
-          this.art.ground(frame, x, y, width, width * SQUASH, 1 - t * t);
+          this.art.blast(frame, x, y, width, width * SQUASH, 1 - t * t);
           continue;
         }
         this.groundDirty = true;

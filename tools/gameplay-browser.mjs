@@ -773,7 +773,7 @@ test('몬스터가 쓰러지면 머리 위 레벨 글씨도 몸과 함께 사라
   await until(() => evaluate(`(() => { const g = window.__game, s = g.scene.getScene('game'); g.step(performance.now(), 16); return s.enemies.length > 0; })()`));
   const result = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game'), e = s.enemies[0], c = e.character;
-    const tag = c.list.find(o => typeof o.text === 'string' && o.text.startsWith('Lv. '));
+    const tag = c.list.find(o => o.texture?.key.startsWith('level-badge-Lv. '));
     const shown = tag.alpha;
     c.hurt(c.hp); e.kill();
     // 쓰러지는 연출은 실제 시간으로 흐르므로, 레벨 글씨가 몸과 같은 '사라지기' 연출에 들어 있는지 본다.
@@ -5210,7 +5210,8 @@ test('검 막기 자세는 여섯 방향에서 장착 검을 양손으로 들어
     assert.equal(run.texture, 'hero-academy-guard-baked');
     assert.equal(run.name, 'guard-baked-side');
     assert.equal(run.mirror, run.facing.includes('left'));
-    for (const key of ['raised','slanted','held','wood','aligned','restored','protected','shadeVisible']) assert.equal(run[key],true,JSON.stringify({key,...run}));
+    for (const key of ['raised','slanted','held','wood','aligned','restored','protected']) assert.equal(run[key],true,JSON.stringify({key,...run}));
+    assert.equal(run.shadeVisible,false,'정밀 패링은 화면을 어둡게 하지 않는다');
     assert.deepEqual(run.shapes,requiredShapes);
     assert.ok(run.inwardCount>=5, '역류 흡수선이 검날로 수렴한다: ' + JSON.stringify(run));
     assert.ok(run.error<.001,JSON.stringify(run));
