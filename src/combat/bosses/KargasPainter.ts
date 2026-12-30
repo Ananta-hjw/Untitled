@@ -1,10 +1,10 @@
 import type Phaser from 'phaser';
 import type { Arena } from '../bossArena';
+import { bandRope } from '../bandRope';
 import { KargasRockImages, KargasSkillImages, KargasWallImages, KARGAS_ROCK_HEIGHT, bakeKargasRockShadow } from '../KargasFireArt';
 import { FlamePool } from '../flameArt';
 import { KARGAS, fissureLine, ringOrder, wallEnds, type FireTrail, type FireWall, type HornFire } from '../kargas';
 import type { MonsterSprite } from '../MonsterSprite';
-import { ringStrips } from '../ringStrips';
 import { bakeTexture } from '../../world/bakedTexture';
 import type { Vec } from './BossSkills';
 import type { FireRock, KargasCast, SiphonEmber } from './KargasSkills';
@@ -39,13 +39,14 @@ const SPARK_MS = 340;
 const SPARK_DOTS = 7;
 const EDGE_FLAMES = 16;
 const EDGE_BAKE = 0.5;
-const EDGE_ROW = 56;
 const HORN_DOT_KEY = 'kargas-horn-dot';
 const HORN_STUB_KEY = 'kargas-horn-stub';
 const SPARK_DOT_KEY = 'kargas-spark-dot';
-const RING_TEX_KEY = 'kargas-ring-tex';
 const DISC_TEX_KEY = 'kargas-disc-tex';
-const RING_TEX_SIZE = 256;
+const DISC_TEX_SIZE = 256;
+/** 예고 고리의 굵기(고리 너비의 몇 배)와 나누는 마디 수 */
+const RING_LINE = 0.026;
+const RING_SEGMENTS = 40;
 
 const edgeKey = ({ rx, ry }: Arena): string => `kargas-edge-ring-${Math.round(rx)}x${Math.round(ry)}`;
 const EDGE_PAD = 28;
@@ -66,7 +67,7 @@ function bakeEdgeRing(textures: Phaser.Textures.TextureManager, arena: Arena): P
   });
 }
 
-/** 뿔 불씨, 불똥, 예고 고리, 결계 가장자리의 불 그림. 경고가 떠 있는 동안 미리 나눠 굽는다(registry.ts). */
+/** 뿔 불씨, 불똥, 예고 원, 결계 가장자리의 불 그림. 경고가 떠 있는 동안 미리 나눠 굽는다(registry.ts). */
 export const kargasArt = (textures: Phaser.Textures.TextureManager, arena?: Arena): Array<() => void> => [
   ...(arena ? [() => { bakeEdgeRing(textures, arena); }] : []),
   () => bakeTexture(textures, HORN_DOT_KEY, 24, 24, pen => {
@@ -97,17 +98,10 @@ export const kargasArt = (textures: Phaser.Textures.TextureManager, arena?: Aren
     pen.arc(8, 8, 7, 0, Math.PI * 2);
     pen.fill();
   }),
-  () => bakeTexture(textures, RING_TEX_KEY, RING_TEX_SIZE, RING_TEX_SIZE, pen => {
-    pen.strokeStyle = '#ffffff';
-    pen.lineWidth = 8;
-    pen.beginPath();
-    pen.arc(RING_TEX_SIZE / 2, RING_TEX_SIZE / 2, RING_TEX_SIZE / 2 - 6, 0, Math.PI * 2);
-    pen.stroke();
-  }),
-  () => bakeTexture(textures, DISC_TEX_KEY, RING_TEX_SIZE, RING_TEX_SIZE, pen => {
+  () => bakeTexture(textures, DISC_TEX_KEY, DISC_TEX_SIZE, DISC_TEX_SIZE, pen => {
     pen.fillStyle = '#ffffff';
     pen.beginPath();
-    pen.arc(RING_TEX_SIZE / 2, RING_TEX_SIZE / 2, RING_TEX_SIZE / 2 - 2, 0, Math.PI * 2);
+    pen.arc(DISC_TEX_SIZE / 2, DISC_TEX_SIZE / 2, DISC_TEX_SIZE / 2 - 2, 0, Math.PI * 2);
     pen.fill();
   }),
   () => bakeKargasRockShadow(textures),
@@ -121,9 +115,7 @@ export class KargasPainter {
   private readonly hornDots: Phaser.GameObjects.Image[] = [];
   private readonly hornStubs: Phaser.GameObjects.Image[] = [];
   private readonly sparkDots: Phaser.GameObjects.Image[] = [];
-  private readonly rings: Phaser.GameObjects.Image[] = [];
   private readonly discs: Phaser.GameObjects.Image[] = [];
-  private ringUsed = 0;
   private discUsed = 0;
   private readonly air: Phaser.GameObjects.Graphics;
   private readonly flames: FlamePool;
@@ -133,7 +125,7 @@ export class KargasPainter {
   private readonly bursts: Array<Vec & { kind: Burst; at: number }> = [];
   private readonly sparkles: Array<Vec & { at: number }> = [];
   private readonly quadPts: Vec[] = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
-  private edgeRing?: Phaser.GameObjects.Container;
+  private edgeRing?: Phaser.GameObjects.Rope;
   private edgeRingKey = '';
   private cachedWall?: { wall: FireWall; arena: Arena; ends: [Vec, Vec] };
   private groundDirty = false;
@@ -172,9 +164,7 @@ export class KargasPainter {
     for (const dot of this.hornDots) if (dot.visible) dot.setVisible(false);
     for (const stub of this.hornStubs) if (stub.visible) stub.setVisible(false);
     for (const dot of this.sparkDots) if (dot.visible) dot.setVisible(false);
-    for (const r of this.rings) if (r.visible) r.setVisible(false);
     for (const d of this.discs) if (d.visible) d.setVisible(false);
-    this.ringUsed = 0;
     this.discUsed = 0;
     this.edgeRing?.setVisible(false);
     this.cachedWall = undefined;
@@ -189,7 +179,6 @@ export class KargasPainter {
   draw(view: KargasView, now: number): void {
     if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
     if (this.airDirty) { this.air.clear(); this.airDirty = false; }
-    this.ringUsed = 0;
     this.discUsed = 0;
     const g = this.ground;
     const air = this.air;
@@ -209,17 +198,18 @@ export class KargasPainter {
     this.drawBursts(g, view, now);
     this.drawSparks(view.body.y + 6, now);
     if (this.airDirty && air.depth !== view.body.y + 6) air.setDepth(view.body.y + 6);
-    for (let i = this.ringUsed; i < this.rings.length; i++) if (this.rings[i]!.visible) this.rings[i]!.setVisible(false);
     for (let i = this.discUsed; i < this.discs.length; i++) if (this.discs[i]!.visible) this.discs[i]!.setVisible(false);
     this.art.finish();
     this.flames.end();
   }
 
+  /**
+   * 예고 고리. 선은 삼각형 몇 십 개뿐이라 가볍다. 고리 그림을 늘여 쓰면 빈 가운데까지 화면을 통째로 덧칠한다
+   * (불고리의 바깥 고리는 화면보다 크다).
+   */
   private putRing(x: number, y: number, w: number, h: number, tint: number, alpha: number): void {
-    const idx = this.ringUsed++;
-    const img = this.rings[idx] ?? (this.rings[idx] = this.scene.add.image(0, 0, RING_TEX_KEY).setDepth(GROUND).setName('kargas-ring'));
-    img.setPosition(x, y).setDisplaySize(w, h).setTint(tint).setAlpha(alpha);
-    if (!img.visible) img.setVisible(true);
+    this.groundDirty = true;
+    this.ground.lineStyle(w * RING_LINE, tint, alpha).strokeEllipse(x, y, w, h, RING_SEGMENTS);
   }
 
   private putDisc(x: number, y: number, w: number, h: number, tint: number, alpha: number): void {
@@ -247,18 +237,14 @@ export class KargasPainter {
     this.edgeRing?.destroy();
     this.edgeRingKey = key;
     const { scene } = this, from = K.edge.from;
-    const texture = bakeEdgeRing(scene.textures, arena), { width: w, height: h } = texture.source[0]!;
+    bakeEdgeRing(scene.textures, arena);
     const band = {
       inRx: Math.max(0, arena.rx * from - 10) * EDGE_BAKE,
       inRy: Math.max(0, arena.ry * from - 10) * EDGE_BAKE,
       outRx: (arena.rx + 16) * EDGE_BAKE,
       outRy: (arena.ry + 16) * EDGE_BAKE,
     };
-    this.edgeRing = scene.add.container(0, 0, ringStrips(w, h, band, EDGE_ROW).map(({ x, y, width, height }, i) => {
-      const frame = `strip-${i}`;
-      if (!texture.has(frame)) texture.add(frame, 0, x, y, width, height);
-      return scene.add.image((x - w / 2) / EDGE_BAKE, (y - h / 2) / EDGE_BAKE, key, frame).setOrigin(0).setScale(1 / EDGE_BAKE);
-    })).setDepth(GROUND).setName('kargas-edge-ring');
+    this.edgeRing = bandRope(scene, key, band, 1 / EDGE_BAKE).setDepth(GROUND).setName('kargas-edge-ring');
   }
 
   private telegraph(g: Phaser.GameObjects.Graphics, { body, aim, phase, arena }: KargasView, cast: Readonly<KargasCast>, now: number): void {
@@ -272,7 +258,7 @@ export class KargasPainter {
         this.putRing(body.x, body.y, rx * 2, ry * 2, WARN, 0.9);
       } else {
         const t = cast.step === 'cast' ? 0 : Math.min(1, elapsed / whole), { rx, ry } = K.ring.inner;
-        // 터질 바깥 영역: 풀링 스프라이트 링 두 겹으로 매 프레임 테셀레이션을 없앤다.
+        // 터질 바깥 영역: 바깥 경계 고리와 번져 나가는 파동 고리 두 겹으로 보인다.
         const reach = arena ? arena.rx * 1.05 : 700;
         if (cast.step !== 'cast') {
           const sweep = rx + (reach - rx) * t;
@@ -598,12 +584,10 @@ export class KargasPainter {
     for (const dot of this.hornDots) dot.destroy();
     for (const stub of this.hornStubs) stub.destroy();
     for (const dot of this.sparkDots) dot.destroy();
-    for (const r of this.rings) r.destroy();
     for (const d of this.discs) d.destroy();
     this.hornDots.length = 0;
     this.hornStubs.length = 0;
     this.sparkDots.length = 0;
-    this.rings.length = 0;
     this.discs.length = 0;
   }
 }

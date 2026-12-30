@@ -51,14 +51,14 @@ test('저스트 회피 슬로모션은 hitFeel의 배율을 따르고 실제 시
 test('여운 슬로우아웃은 히트스톱이 풀린 다음 프레임부터 준다', () => {
   const t = new TimeFeel();
   t.hitStop(20, true);
-  t.slowOut(BLOCK.unboundSlowOutScale, BLOCK.unboundSlowOutMs);
+  t.slowOut(BLOCK.slowOutScale, BLOCK.slowOutMs);
   assert.equal(t.advance(16), 0);
-  assert.equal(t.slowOutLeft, BLOCK.unboundSlowOutMs, '히트스톱 동안에는 줄지 않는다');
+  assert.equal(t.slowOutLeft, BLOCK.slowOutMs, '히트스톱 동안에는 줄지 않는다');
   t.advance(16);
-  assert.equal(t.slowOutLeft, BLOCK.unboundSlowOutMs, '히트스톱이 막 풀린 프레임도 줄지 않는다');
+  assert.equal(t.slowOutLeft, BLOCK.slowOutMs, '히트스톱이 막 풀린 프레임도 줄지 않는다');
   const scale = t.advance(16);
-  assert.equal(scale, gameTimeScale(0, 0, BLOCK.unboundSlowOutMs, BLOCK.unboundSlowOutScale, BLOCK.unboundSlowOutMs));
-  assert.equal(t.slowOutLeft, BLOCK.unboundSlowOutMs - 16);
+  assert.equal(scale, gameTimeScale(0, 0, BLOCK.slowOutMs, BLOCK.slowOutScale, BLOCK.slowOutMs));
+  assert.equal(t.slowOutLeft, BLOCK.slowOutMs - 16);
 });
 
 test('화면 확대: 약한 것은 강한 것을 덮지 않고, 이어 당겨도 튀지 않으며, 끝나면 1을 한 번 돌려준다', () => {

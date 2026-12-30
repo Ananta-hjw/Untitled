@@ -43,7 +43,7 @@ export class ShatterBlow {
       impacts.finishCut(c.x, chestY, Math.atan2(dirY * VERTICAL_SPEED_RATIO, dirX), now);
       if (!(isBoss(enemy) && hasFinale(enemy))) feedback.feel.slowOut(ATTACK_FEEL.lastKillSlowScale, ATTACK_FEEL.lastKillSlowMs);
     }
-    feedback.hitStop('finisher');
+    feedback.hitStop('shatter');
     style.hit(now, 1, 'counter');
     style.record(now, 'shatter');
     if (died) style.record(now, 'kill');

@@ -247,21 +247,23 @@ export const JUST_DODGE = {
  *  - squashMs / squash: 맞은 적이 납작해졌다가 출렁이며 돌아오는 시간과 정도
  */
 export const HIT_FEEL = {
-  // 자주 나오는 타격은 한두 프레임(60fps에서 한 프레임이 약 17ms)만 멈춘다. 더 길면 화면이 끊겨 보인다.
-  // 길게 멈추는 것은 드물고 큰 순간(연타 파훼, 차지 패링, 보스 처치)뿐이다.
-  /** 평타와 치명타는 멈추지 않는다: 적의 섬광과 찌그러짐, 반동으로만 느끼게 한다 */
+  // 싸우는 내내 이어지는 공격과 막기(평타, 치명타, 3타 마무리, 정밀 패링, 막기, 차지 패링)는 멈추지 않는다.
+  // 잠깐이라도 자꾸 멈추면 화면이 끊겨 보인다. 섬광과 불꽃, 소리, 반동, 화면 밀림으로만 느끼게 한다.
+  // 나머지는 한두 프레임(60fps에서 한 프레임이 약 17ms)만 멈추고, 길게 멈추는 것은 연타 파훼와 보스 처치뿐이다.
   hitStopMs: 0,
   critHitStopMs: 0,
-  finisherHitStopMs: 32,
-  counterHitStopMs: 48,
-  parryHitStopMs: 24,
+  finisherHitStopMs: 0,
+  parryHitStopMs: 0,
   /** 3연속 정밀 패링 */
-  parryHeavyHitStopMs: 32,
+  parryHeavyHitStopMs: 0,
+  /** 차지 패링 */
+  unboundHitStopMs: 0,
+  imperfectGuardHitStopMs: 0,
+  counterHitStopMs: 48,
+  /** 파쇄 일격 */
+  shatterHitStopMs: 32,
   /** 보스 연타를 끝까지 받아 냈을 때 */
   chainBreakHitStopMs: 100,
-  /** 차지 패링 */
-  unboundHitStopMs: 120,
-  imperfectGuardHitStopMs: 16,
   /** 적을 쓰러뜨린 막타 */
   killHitStopMs: 30,
   hurtHitStopMs: 32,
@@ -494,14 +496,11 @@ export const BLOCK = {
   riposteLungeBonus: 26,
   riposteDamageScale: 1.32,
   chainWindowMs: 1800,
-  /** 보스 연타를 끝까지 받아 낸 뒤의 느린 여운. 보통 패링에는 걸지 않는다 */
+  /** 보스 연타를 끝까지 받아 낸 뒤의 느린 여운. 보통 패링과 차지 패링에는 걸지 않는다 */
   slowOutMs: 135,
   slowOutScale: 0.5,
-  unboundSlowOutMs: 175,
-  unboundSlowOutScale: 0.38,
-  /** 화면 확대는 연타 파훼와 차지 패링에만. 천천히 들어가야 화면 가장자리가 튀지 않는다 */
+  /** 연타 파훼의 화면 확대. 보통 패링과 차지 패링은 확대하지 않는다. 천천히 들어가야 화면 가장자리가 튀지 않는다 */
   zoomChainBreakPeak: 1.05,
-  zoomUnboundPeak: 1.06,
   zoomInMs: 130,
   zoomOutMs: 360,
   chargeHoldMs: 310,

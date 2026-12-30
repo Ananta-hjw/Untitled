@@ -2,12 +2,12 @@ import type Phaser from 'phaser';
 import { sceneTurns } from '../ui/sceneTurns';
 import { bakeTexture } from '../world/bakedTexture';
 import type { Arena } from './bossArena';
-import { ringStrips, type RingBand } from './ringStrips';
+import { bandRope } from './bandRope';
+import type { RingBand } from './ringRibbon';
 
 /** 부드러운 안개는 절반 해상도로 굽고 두 배로 늘려 그린다 */
 const BAKE = 0.5;
 const PAD = 240;
-const ROW = 56;
 const DEPTH = -40;
 /** 획의 가장자리가 옅게 번지는 몫 */
 const FEATHER = 8;
@@ -22,14 +22,14 @@ const band = (rx: number, ry: number, inX: number, inY: number, outX: number, ou
 /**
  * 보스전 결계의 바닥 고리: 겹겹이 두른 안개 띠, 천천히 도는 안개 구슬, 깜박이는 안쪽 선.
  * 그림은 한 번만, 한 프레임에 한 겹씩 굽고 매 프레임에는 크기·회전·투명도만 바꾼다. 세 겹 모두 화면보다 크고 가운데가 비어 있어서
- * 색이 있는 띠만 잘라 그린다(ringStrips.ts). 통째로 그리면 투명한 가운데까지 화면을 세 번 더 칠해 휴대폰이 버벅였다.
+ * 색이 있는 띠만 고리 모양대로 잘라 그린다(ringRibbon.ts). 통째로 그리면 투명한 가운데까지 화면을 세 번 더 칠해 휴대폰이 버벅였다.
  */
 export class ArenaRing {
   private readonly scene: Phaser.Scene;
   private size = '';
   private group?: Phaser.GameObjects.Container;
-  private wisps?: Phaser.GameObjects.Container;
-  private inner?: Phaser.GameObjects.Container;
+  private wisps?: Phaser.GameObjects.Rope;
+  private inner?: Phaser.GameObjects.Rope;
 
   constructor(scene: Phaser.Scene) { this.scene = scene; }
 
@@ -84,15 +84,10 @@ export class ArenaRing {
     });
   }
 
-  /** 한 겹을 구워 색이 있는 띠들로 놓는다 */
-  private layer(key: string, w: number, h: number, colored: RingBand, paint: (pen: Pen) => void): Phaser.GameObjects.Container {
-    const { scene } = this, { textures } = scene;
-    const texture = bakeTexture(textures, key, w, h, paint);
-    return scene.add.container(0, 0, ringStrips(w, h, colored, ROW).map(({ x, y, width, height }, i) => {
-      const frame = `strip-${i}`;
-      if (!texture.has(frame)) texture.add(frame, 0, x, y, width, height);
-      return scene.add.image((x - w / 2) / BAKE, (y - h / 2) / BAKE, key, frame).setOrigin(0).setScale(1 / BAKE);
-    }));
+  /** 한 겹을 구워 색이 있는 띠만 놓는다 */
+  private layer(key: string, w: number, h: number, colored: RingBand, paint: (pen: Pen) => void): Phaser.GameObjects.Rope {
+    bakeTexture(this.scene.textures, key, w, h, paint);
+    return bandRope(this.scene, key, colored, 1 / BAKE);
   }
 }
 

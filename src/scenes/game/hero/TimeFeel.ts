@@ -13,7 +13,7 @@ export class TimeFeel {
   hitStopIsParry = false;
   /** 남은 저스트 회피 슬로모션(ms) */
   slowMotionLeft = 0;
-  /** 정밀 패링·차지 패링·마지막 처치 뒤 짧은 여운 슬로우아웃(ms) */
+  /** 연타 파훼·마지막 처치 뒤 짧은 여운 슬로우아웃(ms) */
   slowOutLeft = 0;
   private slowOutScale = BLOCK.slowOutScale;
   private slowOutMs = BLOCK.slowOutMs;
