@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH_UI } from '../config';
-import { restyle } from '../ui/restyle';
+import { TurnLabel } from '../ui/turnLabel';
 import type { Point } from './blade';
 import { guardArrowPlacement, type GuardMark, type GuardTarget, type HoldoutDirective } from './holdout';
 
@@ -62,44 +62,43 @@ export interface BossCastHint {
  */
 export class HoldoutGuide {
   private readonly panel: Phaser.GameObjects.Graphics;
-  private readonly title: Phaser.GameObjects.Text;
-  private readonly detail: Phaser.GameObjects.Text;
+  private readonly title: TurnLabel;
+  private readonly detail: TurnLabel;
   private readonly arrows: Phaser.GameObjects.Graphics;
-  private readonly labels: Phaser.GameObjects.Text[] = [];
+  private readonly labels: TurnLabel[] = [];
   private readonly band: Phaser.GameObjects.Graphics;
-  private readonly bandLabel: Phaser.GameObjects.Text;
   private readonly castBox: Phaser.GameObjects.Graphics;
-  private readonly castLabel: Phaser.GameObjects.Text;
+  private readonly castLabel: TurnLabel;
   private directiveAt?: number;
+  private announced?: HoldoutDirective;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.panel = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 14).setName('holdout-directive-panel');
-    this.title = scene.add.text(0, 0, '', {
-      fontFamily: FONT, fontSize: '34px', fontStyle: 'bold', color: '#fff1c8', stroke: '#140d22', strokeThickness: 8,
-    }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 15).setResolution(2).setName('holdout-directive-title');
-    this.detail = scene.add.text(0, 0, '', {
-      fontFamily: FONT, fontSize: '21px', fontStyle: 'bold', color: '#e8dcff', stroke: '#140d22', strokeThickness: 6, align: 'center',
-    }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH_UI + 15).setResolution(2).setName('holdout-directive-detail');
+    this.title = new TurnLabel(scene, () => scene.add.text(0, 0, '', {
+      fontFamily: FONT, fontSize: '34px', fontStyle: 'bold', color: '#fff1c8', stroke: '#140d22', strokeThickness: 8, resolution: 2,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(DEPTH_UI + 15).setName('holdout-directive-title'));
+    this.detail = new TurnLabel(scene, () => scene.add.text(0, 0, '', {
+      fontFamily: FONT, fontSize: '21px', fontStyle: 'bold', color: '#e8dcff', stroke: '#140d22', strokeThickness: 6, align: 'center', resolution: 2,
+      wordWrap: { width: this.wrapWidth },
+    }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH_UI + 15).setName('holdout-directive-detail'));
     this.arrows = scene.add.graphics().setDepth(5020).setName('holdout-guard-arrows');
     this.band = scene.add.graphics().setDepth(-38).setName('holdout-gust-band');
-    this.bandLabel = this.worldLabel('#fff1b0').setName('holdout-gust-label');
     this.castBox = scene.add.graphics().setDepth(5018).setName('holdout-cast-box');
-    this.castLabel = scene.add.text(0, 0, '', {
-      fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#fff3d2', stroke: '#140d22', strokeThickness: 5,
-    }).setOrigin(0.5, 1).setDepth(5019).setResolution(2).setName('holdout-cast-label');
+    this.castLabel = new TurnLabel(scene, () => scene.add.text(0, 0, '', {
+      fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#fff3d2', stroke: '#140d22', strokeThickness: 5, resolution: 2,
+    }).setOrigin(0.5, 1).setDepth(5019).setName('holdout-cast-label'));
     this.hide();
   }
 
   /** 화면 가운데에 크게 띄운다 (앞의 지시를 바로 바꾼다). */
   announce(directive: HoldoutDirective, now: number): void {
     this.directiveAt = now;
-    this.title.setText(directive.title);
-    this.detail.setText(directive.detail);
+    this.announced = directive;
   }
 
   /** 지금 띄운 가운데 지시의 제목 (없으면 undefined) */
   get directive(): string | undefined {
-    return this.directiveAt === undefined ? undefined : this.title.text;
+    return this.directiveAt === undefined ? undefined : this.announced?.title;
   }
 
   update(now: number, marks: readonly GuardMark[], where: (target: GuardTarget) => { at: Point; height: number } | undefined,
@@ -113,15 +112,14 @@ export class HoldoutGuide {
   hide(): void {
     this.hideDirective();
     this.arrows.clear();
-    for (const label of this.labels) label.setVisible(false);
+    for (const label of this.labels) label.hide();
     this.band.clear();
-    this.bandLabel.setVisible(false);
     this.castBox.clear();
-    this.castLabel.setVisible(false);
+    this.castLabel.hide();
   }
 
   destroy(): void {
-    for (const o of [this.panel, this.title, this.detail, this.arrows, this.band, this.bandLabel, this.castBox, this.castLabel, ...this.labels]) o.destroy();
+    for (const o of [this.panel, this.title, this.detail, this.arrows, this.band, this.castBox, this.castLabel, ...this.labels]) o.destroy();
   }
 
   private panelKey = '';
@@ -133,25 +131,26 @@ export class HoldoutGuide {
   private drawDirective(now: number): void {
     const start = this.directiveAt;
     const t = start === undefined ? Infinity : now - start;
-    if (t >= DIRECTIVE_MS) {
+    if (!this.announced || t >= DIRECTIVE_MS) {
       if (start !== undefined) this.hideDirective();
       return;
     }
     const alpha = Math.min(1, t / DIRECTIVE_IN_MS, (DIRECTIVE_MS - t) / DIRECTIVE_OUT_MS);
     const width = this.scene.scale.gameSize.width;
     const y = DIRECTIVE_Y;
-    const wrapW = Math.min(820, width - 80);
-    this.title.setVisible(true).setPosition(width / 2, y).setAlpha(alpha).setScale(1 + 0.08 * Math.max(0, 1 - t / DIRECTIVE_IN_MS));
-    if (this.detail.style.wordWrapWidth !== wrapW) this.detail.setWordWrapWidth(wrapW);
-    this.detail.setVisible(true).setPosition(width / 2, y + 26).setAlpha(alpha);
-    const w = Math.min(Math.max(this.title.width, this.detail.width) + 70, width - 40);
-    const h = 30 + this.title.height / 2 + this.detail.height + 22;
+    const title = this.title.show(this.announced.title), detail = this.detail.show(this.announced.detail);
+    if (!title || !detail) return;
+    title.setPosition(width / 2, y).setAlpha(alpha).setScale(1 + 0.08 * Math.max(0, 1 - t / DIRECTIVE_IN_MS));
+    if (detail.style.wordWrapWidth !== this.wrapWidth) detail.setWordWrapWidth(this.wrapWidth);
+    detail.setPosition(width / 2, y + 26).setAlpha(alpha);
+    const w = Math.min(Math.max(title.width, detail.width) + 70, width - 40);
+    const h = 30 + title.height / 2 + detail.height + 22;
     const key = `${Math.round(width)}|${Math.round(w)}|${Math.round(h)}`;
     if (key !== this.panelKey) {
       this.panelKey = key;
       this.panel.clear()
-        .fillStyle(0x140d22, 0.62).fillRoundedRect(width / 2 - w / 2, y - this.title.height / 2 - 12, w, h, 14)
-        .lineStyle(2, 0xcdb8ff, 0.7).strokeRoundedRect(width / 2 - w / 2, y - this.title.height / 2 - 12, w, h, 14);
+        .fillStyle(0x140d22, 0.62).fillRoundedRect(width / 2 - w / 2, y - title.height / 2 - 12, w, h, 14)
+        .lineStyle(2, 0xcdb8ff, 0.7).strokeRoundedRect(width / 2 - w / 2, y - title.height / 2 - 12, w, h, 14);
     }
     this.panel.setAlpha(alpha).setVisible(true);
   }
@@ -160,14 +159,16 @@ export class HoldoutGuide {
     this.directiveAt = undefined;
     this.panelKey = '';
     this.panel.clear().setVisible(false);
-    this.title.setVisible(false);
-    this.detail.setVisible(false);
+    this.title.hide();
+    this.detail.hide();
   }
+
+  private get wrapWidth(): number { return Math.min(820, this.scene.scale.gameSize.width - 80); }
 
   private drawMarks(now: number, marks: readonly GuardMark[], where: (target: GuardTarget) => { at: Point; height: number } | undefined): void {
     if (!marks.length) {
       if (this.arrowsDirty) { this.arrows.clear(); this.arrowsDirty = false; }
-      for (const label of this.labels) if (label.visible) label.setVisible(false);
+      for (const label of this.labels) label.hide();
       return;
     }
     this.arrowsDirty = true;
@@ -176,9 +177,9 @@ export class HoldoutGuide {
     const blink = 0.5 + 0.5 * Math.sin(now / 90);
     marks.forEach((mark, i) => {
       const spot = where(mark.target);
-      const label = this.labels[i] ?? (this.labels[i] = this.worldLabel('#ffe9a8').setName('holdout-guard-label'));
+      const label = this.labels[i] ?? (this.labels[i] = this.worldLabel('holdout-guard-label'));
       if (!spot) {
-        label.setVisible(false);
+        label.hide();
         return;
       }
       const color = mark.alert ? ALERT_COLOR : MARK_COLOR;
@@ -203,19 +204,15 @@ export class HoldoutGuide {
       const beside = inside && at.y - 34 - 24 < view.y + EDGE.top;
       const side = at.x > view.centerX ? -1 : 1;
       const labelAt = beside ? { x: at.x + side * 26, y: at.y - 14 } : inside ? { x: at.x, y: at.y - 34 } : point(-48, 0);
-      const labelColor = mark.alert ? '#ffb3a8' : '#ffe9a8';
-      if (label.text !== mark.label) label.setText(mark.label);
-      if (label.style.color !== labelColor) label.setColor(labelColor);
-      label.setVisible(true).setOrigin(beside ? (side < 0 ? 1 : 0) : 0.5, inside && !beside ? 1 : 0.5).setPosition(labelAt.x, labelAt.y).setAlpha(alpha);
+      label.show(mark.label, mark.alert ? '#ffb3a8' : '#ffe9a8')?.setOrigin(beside ? (side < 0 ? 1 : 0) : 0.5, inside && !beside ? 1 : 0.5).setPosition(labelAt.x, labelAt.y).setAlpha(alpha);
     });
-    for (let i = marks.length; i < this.labels.length; i++) this.labels[i].setVisible(false);
+    for (let i = marks.length; i < this.labels.length; i++) this.labels[i].hide();
   }
 
   /** 모으는 동안 차오르는 띠, 바람이 나간 뒤에는 옅어지며 사라진다. 금빛 띠는 시온이 안에 서면 초록빛으로 바뀌어 막을 준비 완료를 알린다. */
   private drawGust(gust: GustLine | undefined): void {
     if (!gust) {
       if (this.bandDirty) { this.band.clear(); this.bandDirty = false; }
-      if (this.bandLabel.visible) this.bandLabel.setVisible(false);
       return;
     }
     this.bandDirty = true;
@@ -256,14 +253,13 @@ export class HoldoutGuide {
       g.lineBetween(bx + nx * sideHw, by + ny * sideHw, tx, ty)
         .lineBetween(bx - nx * sideHw, by - ny * sideHw, tx, ty);
     }
-    if (this.bandLabel.visible) this.bandLabel.setVisible(false);
   }
 
   /** 보스 머리 위에 현재 시전 중인 기술과 대처법, 시전 진행 막대를 표시한다. */
   private drawBossCast(cast: BossCastHint | undefined): void {
     if (!cast) {
       if (this.castDirty) { this.castBox.clear(); this.castDirty = false; }
-      if (this.castLabel.visible) this.castLabel.setVisible(false);
+      this.castLabel.hide();
       return;
     }
     this.castDirty = true;
@@ -271,9 +267,8 @@ export class HoldoutGuide {
     const x = cast.at.x, y = cast.at.y - 235;
     const accent = cast.tone === 'block' ? 0xffd45a : cast.tone === 'dodge' ? 0xff6b5a : 0xc5a8ff;
     const textColor = cast.tone === 'block' ? '#fff0b8' : cast.tone === 'dodge' ? '#ffd0c8' : '#efe3ff';
-    restyle(this.castLabel, cast.label, { color: textColor });
-    this.castLabel.setVisible(true).setPosition(x, y - 10);
-    const w = Math.max(210, Math.ceil(this.castLabel.width + 28));
+    const label = this.castLabel.show(cast.label, textColor)?.setPosition(x, y - 10);
+    const w = Math.max(210, Math.ceil((label?.width ?? 0) + 28));
     const h = 42;
     g.fillStyle(0x140d22, 0.86).fillRoundedRect(x - w / 2, y - h + 6, w, h, 9);
     g.lineStyle(1.5, accent, 0.92).strokeRoundedRect(x - w / 2, y - h + 6, w, h, 9);
@@ -283,9 +278,9 @@ export class HoldoutGuide {
     g.fillStyle(accent, 0.95).fillRoundedRect(barX, barY, Math.max(4, barW * Math.max(0, Math.min(1, cast.progress))), 5, 2.5);
   }
 
-  private worldLabel(color: string): Phaser.GameObjects.Text {
-    return this.scene.add.text(0, 0, '', {
-      fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color, stroke: '#140d22', strokeThickness: 5,
-    }).setOrigin(0.5, 1).setDepth(5021).setResolution(2).setVisible(false);
+  private worldLabel(name: string): TurnLabel {
+    return new TurnLabel(this.scene, () => this.scene.add.text(0, 0, '', {
+      fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', stroke: '#140d22', strokeThickness: 5, resolution: 2,
+    }).setOrigin(0.5, 1).setDepth(5021).setName(name));
   }
 }

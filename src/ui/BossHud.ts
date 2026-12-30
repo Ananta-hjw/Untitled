@@ -299,6 +299,7 @@ export class BossHud {
     this.damageFadeTimer?.remove();
     this.hpGhostRatio = Phaser.Math.Clamp(hp / Math.max(1, maxHp), 0, 1);
     this.recentDamage = 0;
+    this.turns.drop('boss-name');
     this.turns.drop('boss-damage');
     this.damageLabel.setVisible(false).setText('');
     this.shown = {
@@ -409,10 +410,9 @@ export class BossHud {
     const w = centeredMax >= 240 ? Math.min(420, centeredMax) : Math.max(160, safeRight - safeLeft);
     const left = centeredMax >= 240 ? (this.width - w) / 2 : safeLeft;
     const y = BAR_Y;
-    if (this.barName.text !== label) this.barName.setText(label);
+    this.turns.put('boss-name', () => restyle(this.barName, label));
     this.barName.setVisible(true).setPosition(left + w / 2, y - 6);
-    this.turns.drop('boss-stagger');
-    restyle(this.staggerLabel, detail, { color: '#e8dcff' });
+    this.turns.put('boss-stagger', () => restyle(this.staggerLabel, detail, { color: '#e8dcff' }));
     this.staggerLabel.setVisible(true).setOrigin(0.5, 0).setPosition(left + w / 2, y + BAR_HEIGHT + 6);
     const g = this.bar.setVisible(true).clear();
     g.fillStyle(0x0b0812, 0.85).fillRoundedRect(left - 4, y - 4, w + 8, BAR_HEIGHT + 8, 6);
@@ -438,6 +438,7 @@ export class BossHud {
     this.shown = undefined;
     this.bar.clear().setVisible(false);
     this.barName.setVisible(false);
+    this.turns.drop('boss-name');
     this.turns.drop('boss-damage');
     this.turns.drop('boss-stagger');
     this.damageLabel.setVisible(false);

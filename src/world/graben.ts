@@ -111,6 +111,12 @@ export const BARRACKS_RULES_NINTH_SPOT: Interactable = {
   inspect: { label: '숙소 규칙', text: '「하나, 신발은 가지런히. 둘, 남의 양말을 신지 않는다. 셋, 둘을 어긴 이는 이름을 적는다.」 같은 이름이 여덟 번 적혀 있고, 아홉 번째 줄에 반듯한 글씨로 「카이렌」이라 적혀 있다.' },
 };
 
+/** 15장을 마친 뒤: 카이렌이 새 줄을 적었다 */
+export const BARRACKS_RULES_FOURTH_SPOT: Interactable = {
+  id: 'barracks-rules', x: 610, y: 440, radius: 95, markerHeight: 130,
+  inspect: { label: '숙소 규칙', text: '맨 아래에 새 줄이 있다. 「넷, 불이 꺼진 마을에는 먼저 간다. 명령은 나중에 받는다.」 이름이 셋 적혀 있다. 카이렌, 이리스, 시온.' },
+};
+
 const BARRACKS_SPOTS: Interactable[] = [
   { id: 'exit-graben-barracks', x: 768, y: 852, radius: 75, markerHeight: 108, reach: { rx: 106, up: 59, down: 40 },
     enter: { to: GRABEN, at: { x: BARRACKS_FRONT.x, y: BARRACKS_FRONT.y + 85 }, label: '나가기' } },

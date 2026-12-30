@@ -773,7 +773,7 @@ test('몬스터가 쓰러지면 머리 위 레벨 글씨도 몸과 함께 사라
   await until(() => evaluate(`(() => { const g = window.__game, s = g.scene.getScene('game'); g.step(performance.now(), 16); return s.enemies.length > 0; })()`));
   const result = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game'), e = s.enemies[0], c = e.character;
-    const tag = c.list.find(o => typeof o.text === 'string' && o.text.startsWith('Lv. '));
+    const tag = c.list.find(o => o.texture?.key.startsWith('level-badge-Lv. '));
     const shown = tag.alpha;
     c.hurt(c.hp); e.kill();
     // 쓰러지는 연출은 실제 시간으로 흐르므로, 레벨 글씨가 몸과 같은 '사라지기' 연출에 들어 있는지 본다.
@@ -5210,7 +5210,8 @@ test('검 막기 자세는 여섯 방향에서 장착 검을 양손으로 들어
     assert.equal(run.texture, 'hero-academy-guard-baked');
     assert.equal(run.name, 'guard-baked-side');
     assert.equal(run.mirror, run.facing.includes('left'));
-    for (const key of ['raised','slanted','held','wood','aligned','restored','protected','shadeVisible']) assert.equal(run[key],true,JSON.stringify({key,...run}));
+    for (const key of ['raised','slanted','held','wood','aligned','restored','protected']) assert.equal(run[key],true,JSON.stringify({key,...run}));
+    assert.equal(run.shadeVisible,false,'정밀 패링은 화면을 어둡게 하지 않는다');
     assert.deepEqual(run.shapes,requiredShapes);
     assert.ok(run.inwardCount>=5, '역류 흡수선이 검날로 수렴한다: ' + JSON.stringify(run));
     assert.ok(run.error<.001,JSON.stringify(run));
@@ -12547,9 +12548,9 @@ test('13장 서브와 숨은 굴: 돌탑 일곱 개를 쌓고, 예전 금 간 �
     const towerArt = s.children.getByName('tower-stone-7').texture.key;
     talk('npc-old-mason'); flush();
     const plumb = JSON.stringify(s.character).includes('mason-plumb');
-    s.scene.restart({ map: 'west-forest', at: { x: 400, y: 1100 } }); await ready('west-forest');
     s.learnSkill('shatter'); step(3);
-    const gate = HIDDEN_GATES.length === 3, wall = s.interactables.find(p => p.needs === 'shatter');
+    s.scene.restart({ map: 'west-forest', at: { x: 400, y: 1100 } }); await ready('west-forest');
+    const gate = HIDDEN_GATES.filter(g => g.needs === 'shatter').length === 5, wall = s.interactables.find(p => p.needs === 'shatter');
     for (const e of [...s.enemies]) if (e.character.alive) e.kill();
     let broke = false;
     for (const [x, y] of [[90, 0], [0, 90], [-90, 0], [0, -90]]) { if (broke || !s.walkArea.contains(wall.x + x, wall.y + y)) continue; shatter(wall.x + x, wall.y + y, -Math.sign(x), -Math.sign(y)); flush(); step(5); broke = !s.interactables.some(p => p.needs === 'shatter'); }
@@ -13025,4 +13026,167 @@ test('화면 흔들림: 세상만 부드럽게 밀렸다가 제자리로 돌아�
   assert.ok(Math.abs(result.end) < 0.5 && Math.abs(result.scroll) < 0.5, `제자리로 돌아온다 ${JSON.stringify(result)}`);
   assert.ok(result.hud < 0.01, `고정된 표시는 흔들리지 않는다 ${result.hud}`);
   assert.equal(result.normal, false, '평타는 화면을 밀지 않는다');
+});
+
+/** 15장: 그라벤을 떠난 뒤의 하루를 여는 도구. shoot(이름)은 PHOTO_DIR이 있을 때만 사진을 남긴다 */
+const RESCUE_KIT = `
+  const chosen = (id, label) => { s.openDialogue([...s.stages.liveSpots, ...s.interactables].find(p => p.id === id)); step(2); pick(label); };
+  const enc = id => [...s.encounters.byDefinition].find(([d]) => d.id === id)?.[1];
+  const guard = () => { s.player.invulnerableUntil = s.now + 5000; };
+`;
+
+test('15장 메인 1: 흔적 넷의 차례를 맞추고, 카이렌이 누른 자리에서 떼를 베고, 창고 문을 두드리면 요른이 답한다', { timeout: 170000 }, async () => {
+  await load('in-graben-barracks&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}${RESCUE_KIT}
+    const { TRACES, trace } = await import('/src/story/darkSignal.ts');
+    const { SWARM_ARENA } = await import('/src/world/sunlitVillage.ts');
+    const at = () => stepOf('dark-beacon'), event = id => trace(id).event;
+    await open('in-graben-barracks', 'dark-beacon', { x: 760, y: 620, step: 0 });
+    const packed = ['kairen', 'iris'].every(id => !!s.npcById(id));
+    talk('npc-kairen'); flush(); await ready('sunlit-village', () => at() === 1);
+    step(6); flush();
+    const traces = TRACES.map(t => t.spotId).every(id => s.stages.liveSpots.some(p => p.id === id));
+    for (const t of TRACES) { s.stages.use(t.spotId); step(2); flush(); step(3); }
+    chosen('story-dark-signal', event('covered-lamp')); const wrong = at();
+    for (const id of ['fallen-stones', 'covered-lamp', 'barred-door', 'bent-mirror']) chosen('story-dark-signal', event(id));
+    const read = at();
+    step(3);
+    const swarm = () => enc('roof-swarm'), kairen = () => s.npcById('kairen').currentStoryAction;
+    const poses = new Set([kairen()]);
+    s.player.placeAt(SWARM_ARENA.x, SWARM_ARENA.y); step(4);
+    const started = !!swarm().run, floor = s.player.hpFloor;
+    for (let i = 0; i < 400 && s.enemies.filter(e => e.character.alive).length < 2; i++) { guard(); step(1); }
+    const foe = s.enemies.find(e => e.character.alive), hp = foe.character.hp;
+    s.player.placeAt(foe.character.x - 90, foe.character.y);
+    const loose = foe.contactRule ? !!foe.contactRule(s.player, false, 1)?.blocked : undefined;
+    step(4);
+    const leapt = !s.enemies.includes(foe);
+    let marks = 0, pinned = 0, marked = false;
+    const press = s.stages.get.bind(s.stages);
+    for (let i = 0; i < 9000 && !s.dialogue.isOpen; i++) {
+      guard(); step(1); poses.add(kairen());
+      const { run } = swarm(); if (!run) break;
+      if (run.mark && !marked) { marked = true; marks++; } else if (!run.mark) marked = false;
+      const { mark } = run;
+      for (const f of swarm().foes) {
+        if (s.now < f.pinnedUntil) { if (!f.counted) { f.counted = true; pinned++; } if (i % 3 === 0 && f.enemy.character.alive) s.resolveEnemyHit(f.enemy, f.enemy.character.hurt(1e6), 1, 0, 0); }
+        else if (mark) f.enemy.character.placeAt(mark.x, mark.y);
+      }
+    }
+    flush(); step(4);
+    const cleared = { step: at(), floor: s.player.hpFloor };
+    talk('story-cellar-knock'); flush();
+    const opened = at(), door = s.children.list.some(c => c.texture?.key === 'sunlit-cellar-open');
+    talk('npc-iris'); flush(); await ready('in-sunlit-cellar');
+    return { packed, traces, wrong, read, started, floor, loose, leapt, marks: marks > 2, pinned: pinned >= 8, poses: [...poses].filter(Boolean).sort(), cleared, opened, door, people: s.npcs.map(n => n.def.id).sort(), end: at(), next: stepOf('cellar-people') };
+  })()`, 155000);
+  assert.deepEqual(result, { packed: true, traces: true, wrong: 1, read: 2, started: true, floor: 1, loose: true, leapt: true, marks: true, pinned: true,
+    poses: ['gravity-gather-left', 'gravity-hold-left', 'gravity-ready-left'], cleared: { step: 3, floor: 0 }, opened: 4, door: true,
+    people: ['iris', 'jorn', 'nora', 'sun-villager-a', 'sun-villager-b'], end: 'done', next: 0 });
+});
+
+test('15장 메인 2: 거울을 이어 벗겨 놈의 눈을 돌리면 아이들과 어른들과 요른이 차례로 건너고, 요른이 신호대로 간다', { timeout: 170000 }, async () => {
+  await load('in-sunlit-cellar&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}${RESCUE_KIT}
+    const at = () => stepOf('cellar-people');
+    await open('in-sunlit-cellar', 'cellar-people', { x: 768, y: 760, step: 0 });
+    const crack = !!s.children.getByName('cellar-crack');
+    talk('npc-jorn'); flush(); talk('npc-nora'); flush(); await ready('sunlit-village', () => at() === 2);
+    step(6); flush(); step(3);
+    const eyes = s.stages.get((await import('/src/world/stages/sunlitRescue.ts')).SUNLIT_RESCUE_STAGE).eyes, run = eyes.run;
+    const watcher = s.children.getByName('cliff-watcher').visible;
+    // 한 거울만 벗기면 눈이 돌아온다
+    s.stages.use('eye-mirror-0'); step(1);
+    const beam = s.children.getByName('eye-beam').visible, covered = !s.children.getByName('mirror-cover-1').visible;
+    let moved = 0; const nora = { x: s.npcById('nora').x, y: s.npcById('nora').y };
+    for (let i = 0; i < 9000 && !run.done; i++) {
+      const free = [0, 1, 2, 3].filter(m => s.stages.liveSpots.some(p => p.id === 'eye-mirror-' + m) && run.mirrorLeft(m, s.now) <= 0);
+      if (run.gaze === undefined ? free.length > 1 : run.walked !== undefined && run.gazeLeft(s.now) < 400) if (free.length) s.stages.use('eye-mirror-' + free[0]);
+      step(1);
+      moved = Math.max(moved, Math.hypot(s.npcById('nora').x - nora.x, s.npcById('nora').y - nora.y));
+    }
+    step(3); flush(); step(3);
+    const crossed = at(), caught = run.caught, gate = s.npcById('jorn').y < 1700;
+    talk('npc-jorn'); flush(); await ready('sunlit-village', () => stepOf('cellar-people') === 'done');
+    return { crack, watcher, beam, covered, moved: moved > 900, crossed, caught, gate, next: stepOf('three-days') };
+  })()`, 155000);
+  assert.deepEqual(result, { crack: true, watcher: true, beam: true, covered: true, moved: true, crossed: 3, caught: 0, gate: true, next: 0 });
+});
+
+test('15장 메인 3: 벽을 내려온 자를 떨어뜨려 쓰러뜨리고, 도장 여섯의 차례를 맞추면 3부가 끝난다', { timeout: 170000 }, async () => {
+  await load('sunlit-village&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}${RESCUE_KIT}
+    const { DESCENDER_ARENA, LAMP_LURE } = await import('/src/world/sunlitVillage.ts');
+    const { DESKS, STAMPS } = await import('/src/story/threeDaysRoad.ts');
+    const at = () => stepOf('three-days'), desk = id => DESKS.find(d => d.id === id).name;
+    await open('sunlit-village', 'three-days', { x: 2560, y: 1470, step: 0 });
+    const posts = ['kairen', 'iris', 'jorn'].every(id => !!s.npcById(id)), ready15 = s.npcById('kairen').currentStoryAction;
+    s.player.placeAt(DESCENDER_ARENA.x, DESCENDER_ARENA.y + 100);
+    for (let i = 0; i < 700 && !s.boss; i++) { guard(); step(1); }
+    const boss = s.boss, skills = boss.skillsOf('wall-descender'), kept = s.npcById('kairen').visible;
+    const seen = new Set(), glints = new Set(), stand = s.children.getByName('signal-stand');
+    let high = 0, hold = false, lit = false, dazzled = false, dropped = 0;
+    const glint = s.impacts.glint.bind(s.impacts); s.impacts.glint = (...a) => { glints.add(a[3] === true ? 'charge' : a[3] || 'parry'); return glint(...a); };
+    for (let i = 0; i < 9000 && !(seen.size >= 6 && hold && dazzled); i++) {
+      guard();
+      const cast = skills.casting;
+      if (cast && cast.skill !== 'open') seen.add(cast.skill);
+      high = Math.max(high, skills.up);
+      if (i === 2200) boss.character.hp = boss.character.maxHp * 0.49;
+      if (cast?.skill === 'rush' && cast.step === 'strike') { skills.unbound(s.now); dropped++; }
+      hold ||= s.npcById('kairen').currentStoryAction === 'gravity-hold' && s.children.list.some(c => c.visible && c.texture?.key?.startsWith('kairen-gravity'));
+      lit ||= skills.lampLit;
+      dazzled ||= cast?.why === 'dazzled' && Math.hypot(boss.character.x - LAMP_LURE.x, boss.character.y - LAMP_LURE.y) < 60;
+      step(1);
+    }
+    s.player.invulnerableUntil = s.now + 1e6;
+    s.resolveEnemyHit(boss, boss.character.hurt(1e7), 1, 0, 0);
+    for (let i = 0; i < 500 && !s.dialogue.isOpen; i++) step(1);
+    const felled = at(); flush(); await ready('sunlit-village', () => !s.boss);
+    const night = { feast: s.npcs.map(n => n.def.id).sort(), others: s.children.getByName('rescued-1').visible };
+    talk('story-supper-again'); flush(); await ready('graben-street');
+    talk('npc-graben-clerk'); flush();
+    chosen('story-three-days-road', desk('seal')); const wrong = at();
+    for (const stamp of STAMPS) chosen('story-three-days-road', desk(stamp.answer));
+    const stamped = at();
+    s.scene.restart({ map: 'in-graben-barracks' }); await ready('in-graben-barracks');
+    talk('npc-kairen'); flush(); await ready('graben-street', () => at() === 'done').catch(() => ready(s.mapId));
+    return { posts, ready15, kept, skills: [...seen].sort(), glints: [...glints].sort(), high: high > 300, hold, lit, dazzled, dropped: dropped > 0, felled, night, wrong, stamped, end: at(), shard: JSON.stringify(s.character).includes('sunlit-shard') || !!s.inventory.items['jorn-signal-cord'], map: s.mapId };
+  })()`, 155000);
+  assert.deepEqual(result, { posts: true, ready15: 'gravity-ready', kept: true, skills: ['claws', 'gravel', 'haze', 'lamp', 'plunge', 'rush'], glints: ['charge', 'dodge', 'parry'], high: true, hold: true, lit: true, dazzled: true,
+    dropped: true, felled: 1, night: result.night, wrong: 3, stamped: 4, end: 'done', shard: result.shard, map: result.map });
+  assert.deepEqual(result.night, { feast: ['iris', 'jorn', 'kairen', 'nora', 'sun-villager-a', 'sun-villager-b'], others: true });
+});
+
+test('15장 서브: 휜 거울의 흠을 두드려 펴고, 노라의 박자를 똑같이 따라 하면 요른과 노라가 나란히 신호대를 지킨다', { timeout: 120000 }, async () => {
+  await load('sunlit-village&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}${RESCUE_KIT}
+    const { ECHO_ROUNDS, showMs } = await import('/src/story/signalEcho.ts');
+    await open('sunlit-village', 'three-days', { x: 1700, y: 1700, step: 2 }, { 'bent-mirror': { status: 'active', count: 0, step: 0 }, 'little-signaler': { status: 'active', count: 0, step: 0 } });
+    const bent = s.children.list.some(c => c.visible && c.texture?.key?.includes('mirror') && c.name?.includes('bent'));
+    // 규칙대로 풀릴 때까지 넓이 우선으로 찾는다: 왼쪽 끝과 오른쪽 끝이 움푹하다
+    const taps = (() => { for (let n = 0; n < 32; n++) { const p = [1, 0, 0, 0, 1]; const list = []; for (let i = 0; i < 5; i++) if (n >> i & 1) { list.push(i); for (const j of [i - 1, i, i + 1]) if (j in p) p[j] ^= 1; } if (p.every(v => !v)) return list; } })();
+    for (const i of taps) { talk('story-mirror-mend'); s.storyChoice.choose(i); step(2); flush(); }
+    const mended = stepOf('bent-mirror');
+    talk('npc-jorn'); flush();
+    const live = id => s.stages.liveSpots.some(p => p.id === id);
+    const { SIGNAL_STAND } = await import('/src/world/sunlitVillage.ts');
+    s.player.placeAt(SIGNAL_STAND.x, SIGNAL_STAND.y + 90); step(2);
+    let spots = false;
+    for (const round of ECHO_ROUNDS) {
+      step(Math.ceil(showMs(round) / 16) + 2);
+      spots ||= live('signal-echo-short') && live('signal-echo-long');
+      for (const beat of round) { s.stages.use(beat === 's' ? 'signal-echo-short' : 'signal-echo-long'); step(6); }
+    }
+    step(4); flush();
+    const echoed = stepOf('little-signaler');
+    talk('npc-nora'); flush(); step(4);
+    s.scene.restart({ map: 'sunlit-village', at: { x: 1700, y: 1700 } }); await ready('sunlit-village');
+    return { bent, taps: taps.length, mended, mirror: stepOf('bent-mirror'), spots, echoed, signaler: stepOf('little-signaler'), together: s.npcById('jorn').currentStoryAction, nora: !!s.npcById('nora') };
+  })()`, 110000);
+  assert.deepEqual(result, { bent: true, taps: result.taps, mended: 1, mirror: 'done', spots: true, echoed: 1, signaler: 'done', together: 'with-nora', nora: false });
 });

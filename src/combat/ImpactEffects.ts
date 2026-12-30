@@ -5,6 +5,7 @@ import { BossPatternReturns } from './BossPatternReturns';
 import { StoneCladReturns } from './stoneCladArt';
 import { KargasRockImages, type RockFlight } from './KargasFireArt';
 import { parryImpactShadeAlpha } from './parry';
+import { RingArt } from './RingArt';
 import type { AbsorbElement } from './absorb';
 import combatBurstsUrl from '../assets/effects/combat/combat-bursts.webp?url';
 import combatBurstsFrames from '../assets/effects/combat/combat-bursts-frames.json';
@@ -51,6 +52,9 @@ const TEX = {
   combatBursts: 'fx-combat-bursts',
   elementBursts: 'fx-element-bursts',
 } as const;
+
+/** 비네트의 빈 가운데 (화면 너비·높이의 비율) */
+const VIGNETTE_CLEAR = 0.33;
 
 type FrameRect = { x: number; y: number; w: number; h: number };
 
@@ -148,7 +152,8 @@ export class ImpactEffects {
   private screenAlpha = 0;
   private screenMs = 1;
   /** 시온 피격 시 화면 가장자리에 번지는 붉은 비네트 (실제 시간으로 사라진다) */
-  private readonly vignette: Phaser.GameObjects.Image;
+  private readonly vignette: RingArt;
+  private viewWidth: number;
   private vignetteLeft = 0;
   private vignetteAlpha = 0;
   private vignetteMs = 1;
@@ -217,9 +222,9 @@ export class ImpactEffects {
       .setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_UI - 1.5);
     this.screen = scene.add.rectangle(0, 0, 4000, 4000, 0xffffff, 0)
       .setOrigin(0).setScrollFactor(0).setDepth(DEPTH_UI - 1).setVisible(false);
-    this.vignette = scene.add.image(0, 0, TEX.hurtVignette)
-      .setOrigin(0).setScrollFactor(0).setDepth(DEPTH_UI - 1)
-      .setDisplaySize(scene.scale.gameSize.width || 1280, VIEW_HEIGHT).setVisible(false);
+    this.viewWidth = scene.scale.gameSize.width || 1280;
+    this.vignette = new RingArt(scene, TEX.hurtVignette, { __BASE: { inner: VIGNETTE_CLEAR * 2, outer: 1.5 } });
+    this.vignette.rope.setName(TEX.hurtVignette).setScrollFactor(0).setDepth(DEPTH_UI - 1);
     for (let i = 0; i < MAX_SCREEN_ORBS; i++) {
       const image = scene.add.image(0, 0, TEX.orb)
         .setScrollFactor(0).setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_UI + 3).setVisible(false);
@@ -359,7 +364,7 @@ export class ImpactEffects {
 
   /**
    * 정밀 패링 시그니처 연출 (1·2·3+ 단계별 고조, 적 공격 방향 360° 추적):
-   * - 1프레임 고대비 임팩트 암전(1회 0.26 → 2회 0.36 → 3회+ 0.50)
+   * - 화면은 어둡게 하지 않는다: 자주 나오는 패링마다 깜빡이면 끊겨 보인다
    * - 종소리 파문(맑은 동심원 링 확산)
    * - 역류 흡수선(적 공격 쪽에서 검날 접점으로 빛 줄기가 빨려 들어감)
    */
@@ -368,16 +373,6 @@ export class ImpactEffects {
     const tier = Math.max(1, Math.min(3, Math.floor(chain)));
     const primary = tier >= 3 ? 0xffdd6e : tier === 2 ? 0xffe69c : 0xc6f0ff;
     const secondary = tier >= 3 ? 0xfff5c2 : tier === 2 ? 0x9ce8ff : 0xeef8ff;
-
-    // 1프레임 고대비 임팩트 프레임: 배경을 찰나 어둡게 눌러 검광·파문이 눈부시게 튀게 한다.
-    const nextMax = tier >= 3 ? 0.50 : tier === 2 ? 0.36 : 0.26;
-    if (this.impactShadeElapsed < 0 || nextMax >= this.impactShadeMax) {
-      this.impactShadeElapsed = 0;
-      this.impactShadeHold = tier >= 3 ? 44 : tier === 2 ? 34 : 26;
-      this.impactShadeFade = tier >= 3 ? 28 : tier === 2 ? 24 : 20;
-      this.impactShadeMax = nextMax;
-      this.impactShade.setFillStyle(0x050a16, this.impactShadeMax).setVisible(true);
-    }
 
     // 중심 섬광 + 십자 별빛 (캐릭터 방어 실루엣이 가리지 않도록 선명하고 날카로운 크기로 유지)
     const flashBoost = tier >= 3 ? 0.96 : tier === 2 ? 0.78 : 0.62;
@@ -566,12 +561,9 @@ export class ImpactEffects {
     const color = unbound ? 0xffd86b : chainBreak ? 0xffe878 : chain >= 3 ? 0xfff2a8 : chain === 2 ? 0xffdd66 : 0x9ce8ff;
     const secondary = unbound ? 0xff5a5a : color;
     const popDepth = DEPTH_UI - 1;
-    // 1~2프레임 어두운 임팩트 프레임으로 충돌 지점의 대비를 극대화한다.
-    this.impactShadeElapsed = 0;
-    this.impactShadeHold = unbound ? 58 : chainBreak ? 46 : chain >= 2 ? 42 : 34;
-    this.impactShadeFade = unbound ? 36 : 26;
-    this.impactShadeMax = unbound ? 0.62 : chainBreak ? 0.54 : chain >= 2 ? 0.52 : 0.46;
-    this.impactShade.setFillStyle(unbound ? 0x120512 : 0x050a16, this.impactShadeMax).setVisible(true);
+    // 연타 마지막 파훼와 차지 패링만 1~2프레임 어둡게 눌러 충돌 지점을 돋보이게 한다.
+    if (unbound) this.triggerImpactShade(0x120512, 0.62, 58, 36);
+    else if (chainBreak) this.triggerImpactShade(0x050a16, 0.54, 46, 26);
 
     // 눈부신 십자 별빛(코어 + 오라) + 먹빛/황금/진홍 브러시 충격파 아틀라스
     const boost = unbound ? 1.65 : chainBreak ? 1.35 : chain >= 2 ? 1.18 : 1;
@@ -795,7 +787,7 @@ export class ImpactEffects {
 
   /** 화면 크기가 바뀔 때 비네트 크기를 맞춘다. */
   layout(width: number): void {
-    this.vignette.setDisplaySize(width, VIEW_HEIGHT);
+    this.viewWidth = width;
   }
 
   /** 시온이 막지 못하고 정통으로 맞은 자리의 붉은 충격 섬광·참격선·방향성 스파크·충격 고리 */
@@ -843,10 +835,14 @@ export class ImpactEffects {
 
   /** 시온 피격 시 화면 가장자리만 붉게 조이는 비네트(실제 시간으로 사라진다). */
   hurtVignette(alpha: number, ms = 240): void {
-    this.vignette.setVisible(true).setAlpha(alpha);
+    this.showVignette(alpha);
     this.vignetteAlpha = Math.max(this.vignetteAlpha * (this.vignetteLeft > 0 ? this.vignetteLeft / this.vignetteMs : 0), alpha);
     this.vignetteLeft = ms;
     this.vignetteMs = ms;
+  }
+
+  private showVignette(alpha: number): void {
+    this.vignette.show('__BASE', this.viewWidth / 2, VIEW_HEIGHT / 2, this.viewWidth, VIEW_HEIGHT, alpha);
   }
 
   /**
@@ -1227,8 +1223,8 @@ export class ImpactEffects {
     if (this.vignetteLeft > 0) {
       this.vignetteLeft -= realDelta;
       const k = Math.max(0, this.vignetteLeft / this.vignetteMs);
-      this.vignette.setAlpha(this.vignetteAlpha * k * k);
-      if (k === 0) this.vignette.setVisible(false);
+      if (k === 0) this.vignette.hide();
+      else this.showVignette(this.vignetteAlpha * k * k);
     }
     for (const orb of this.screenOrbs) {
       if (!orb.image.visible) continue;
@@ -1803,10 +1799,10 @@ function makeTextures(scene: Phaser.Scene): void {
       ctx.save();
       ctx.translate(w / 2, h / 2);
       ctx.scale(1, h / w);
-      const grad = ctx.createRadialGradient(0, 0, w * 0.28, 0, 0, w * 0.62);
+      const grad = ctx.createRadialGradient(0, 0, w * VIGNETTE_CLEAR, 0, 0, w * 0.62);
       grad.addColorStop(0, 'rgba(180, 18, 22, 0)');
-      grad.addColorStop(0.55, 'rgba(190, 22, 26, 0.24)');
-      grad.addColorStop(0.84, 'rgba(165, 14, 18, 0.72)');
+      grad.addColorStop(0.47, 'rgba(190, 22, 26, 0.24)');
+      grad.addColorStop(0.81, 'rgba(165, 14, 18, 0.72)');
       grad.addColorStop(1, 'rgba(108, 6, 12, 0.96)');
       ctx.fillStyle = grad;
       ctx.fillRect(-w, -w, w * 2, w * 2);

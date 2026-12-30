@@ -17,6 +17,9 @@ import kairenPlateauUrl from '../assets/characters/kairen/actions.webp?url';
 import kairenPlateauData from '../assets/characters/kairen/actions-frames.json';
 import kairenBraceUrl from '../assets/chapter13/old-mine/kairen-brace.webp?url';
 import kairenBraceData from '../assets/chapter13/old-mine/kairen-brace-frames.json';
+import kairenGravityUrl from '../assets/chapter15/kairen/gravity.webp?url';
+import kairenGravityData from '../assets/chapter15/kairen/gravity-frames.json';
+import jornNoraUrl from '../assets/chapter15/village/jorn-nora.webp?url';
 import masonRestUrl from '../assets/characters/quarry-mason-4/rest.webp?url';
 import masonRestData from '../assets/characters/quarry-mason-4/rest-frames.json';
 import masonLimpUrl from '../assets/characters/quarry-mason-4/limp.webp?url';
@@ -250,10 +253,19 @@ const rubbing = {
 } as const;
 const [prepareRubbing, rubDown, rubUp, holdPaper, liftPaper, rollPaper] = rubbingData.frames;
 
+/** 카이렌이 왼쪽을 보고 누를 때 자세 이름 뒤에 붙인다 */
+export const GRAVITY_LEFT = '-left';
+const gravityPoses = (suffix: '' | typeof GRAVITY_LEFT): Record<string, StoryAction> => Object.fromEntries(kairenGravityData.frames.map(frame => [frame.name + suffix, {
+  key: 'npc-kairen-gravity', url: kairenGravityUrl, frames: [suffix ? { ...frame, originX: 1 - frame.originX } : frame], fps: 0,
+  bodyHeight: kairenGravityData.bodyHeight, onTalk: 'keep', flipX: !!suffix, deferred: true,
+}]));
+
 const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   kairen: {
     ...Object.fromEntries(Object.entries(measuredPoses('npc-kairen-plateau', kairenPlateauUrl, kairenPlateauData.frames))
       .map(([name, action]) => [name, { ...action, flipX: true, scriptedWalkFrame: 0 }])),
+    // 15장: 검을 짚고 무게를 모아 누른다. 그림은 오른쪽을 보므로 GRAVITY_LEFT가 붙은 이름은 뒤집어 쓴다.
+    ...gravityPoses(''), ...gravityPoses(GRAVITY_LEFT),
     'ceiling-brace': {
       key: 'npc-kairen-ceiling-brace', url: kairenBraceUrl, bodyHeight: kairenBraceData.bodyHeight,
       frames: [kairenBraceData.frames[0]!, kairenBraceData.frames[1]!, kairenBraceData.frames[2]!, kairenBraceData.frames[1]!],
@@ -294,7 +306,14 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
     ...measuredPoses('npc-iris-actions', irisActionUrl, irisActionFrames.frames),
     ...measuredPoses('npc-iris-shutter', irisSignalUrl, irisSignalData.frames),
   },
-  jorn: measuredPoses('npc-jorn-mirror', jornSignalUrl, jornSignalData.frames),
+  jorn: {
+    ...measuredPoses('npc-jorn-mirror', jornSignalUrl, jornSignalData.frames),
+    // 15장 「꼬마 신호지기」 뒤: 노라와 나란히 서서 신호대를 본다
+    'with-nora': {
+      key: 'npc-jorn-with-nora', url: jornNoraUrl, frames: [{ name: 'with-nora', x: 0, y: 0, w: 366, h: 520, originX: 0.36, originY: 0.985 }],
+      fps: 0, bodyHeight: 505, onTalk: 'keep', deferred: true,
+    },
+  },
   nora: {
     'sun-song': {
       key: 'npc-nora-song', url: noraSignalUrl, frames: noraSignalData.frames,

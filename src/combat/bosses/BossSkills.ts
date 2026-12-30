@@ -150,6 +150,8 @@ export interface AttackTweaks {
   readonly stoneImpact: Vec | undefined;
   /** 칼이 닿지 않는 때인지 */
   readonly untouchable: boolean;
+  /** 벽처럼 높은 데 붙어 있으면, 카메라가 올려다볼 자리 */
+  readonly perch: Vec | undefined;
   /** 흘리면 크게 미끄러지는 큰 돌진 중인지 */
   readonly heavyRush: boolean;
   /** 주인공의 칼이 닿았다. 막았으면 true */

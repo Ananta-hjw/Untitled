@@ -2,8 +2,10 @@ import { barracksNight, visitorNight } from '../story/chapterElevenSteps.ts';
 import { curfewNight } from '../story/chapterTwelveSteps.ts';
 import { keystoneStep } from '../story/chapterThirteenSteps.ts';
 import { towerNight } from '../story/chapterFourteenSteps.ts';
+import { beforeDeparture, cellarOpen, cellarStep, eyeTurnActive } from '../story/chapterFifteenSteps.ts';
 import { prayerRoomClosed } from '../story/chapterTenSteps.ts';
 import { GRABEN_BARRACKS } from './graben.ts';
+import { JORN_CELLAR } from './jornCellar.ts';
 import { HOSPICE_PRAYER_ROOM, HOSPICE_WARD } from './hospiceRooms.ts';
 import type { AbilityId } from '../entities/abilities.ts';
 import type { ActionIcon } from '../ui/actionIcons';
@@ -116,6 +118,12 @@ export function doorLock(quests: QuestState, from: MapId, to: MapId): DoorLock |
   // 12장 메인 3: 통금 순찰 밤에는 숙소에 들어가지 않고 종탑 거리를 마저 살핀다.
   if (curfewNight(quests) && to === GRABEN_BARRACKS) return { callout: '통금 순찰 중이다. 종탑 거리로 돌아가자' };
   if (towerNight(quests) && to === GRABEN_BARRACKS) return { callout: '이리스가 종탑에서 기다린다' };
+  // 15장: 떠날 채비를 하는 새벽의 숙소, 해받이 마을의 지하 창고
+  if (beforeDeparture(quests) && from === GRABEN_BARRACKS) return { callout: '카이렌과 이리스가 떠날 채비를 마쳤다' };
+  if (to === JORN_CELLAR && !cellarOpen(quests)) return { callout: '자물쇠가 셋이나 채워져 있다' };
+  if (to === JORN_CELLAR && cellarStep(quests) === undefined) return { callout: '이리스가 문 앞에서 숨을 고르고 있다' };
+  if (to === JORN_CELLAR && eyeTurnActive(quests)) return { callout: '사람들이 나설 참이다. 밭의 거울부터 살피자' };
+  if (from === JORN_CELLAR && (cellarStep(quests) ?? Infinity) < 2) return { callout: '아직 이야기가 남았다' };
   // 13장 메인 2: 금 간 벽을 깬 직후에는 석공과 먼저 이야기하고 함께 옛 갱도에 들어간다.
   if (to === 'old-mine' && keystoneStep(quests) === 6) return { callout: '석공과 먼저 이야기하고 함께 들어가자' };
   const lines = raidDoorBlock(quests, to) ?? warehouseDoorBlock(quests, to) ?? islandBoatBlock(quests, from, to) ?? stationDoorBlock(quests, to);

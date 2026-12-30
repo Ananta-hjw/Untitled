@@ -27,6 +27,8 @@ import { PIO_SPAR_ENCOUNTER } from './PioSpar.ts';
 import { CEILING_HOLD_ENCOUNTER } from './CeilingHold.ts';
 import { HILL_STIRS_ENCOUNTER } from './HillStirs.ts';
 import { STONE_CLAD_ENCOUNTER } from './StoneClad.ts';
+import { ROOF_SWARM_ENCOUNTER } from './RoofSwarm.ts';
+import { WALL_DESCENDER_ENCOUNTER } from './WallDescender.ts';
 import { HIDDEN_CAVE_BOSS_ENCOUNTER } from './HiddenCaveBoss.ts';
 
 export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
@@ -58,8 +60,8 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   // 13장: 메인 1의 움직이는 언덕과 메인 3의 보스, 옛 갱도의 「천장이 버티는 동안」
   'stone-gorge': [HILL_STIRS_ENCOUNTER, STONE_CLAD_ENCOUNTER],
   'old-mine': [CEILING_HOLD_ENCOUNTER],
-  // 14장 메인 2: 신호를 보내는 동안 등불 지키기
-  'sunlit-village': [SHUTTER_WATCH_ENCOUNTER],
+  // 14장 메인 2: 신호를 보내는 동안 등불 지키기, 15장: 지붕 위의 떼와 보스 벽을 내려온 자
+  'sunlit-village': [SHUTTER_WATCH_ENCOUNTER, ROOF_SWARM_ENCOUNTER, WALL_DESCENDER_ENCOUNTER],
   // 탐색 능력 숨은 보스 방 9곳
   'ridge-cave': [HIDDEN_CAVE_BOSS_ENCOUNTER],
   'swamp-isle': [HIDDEN_CAVE_BOSS_ENCOUNTER],

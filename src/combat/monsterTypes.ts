@@ -151,6 +151,9 @@ export const MONSTERS = {
   // 13장 메인 3의 보스 돌을 껴입는 자(바르덴 계열 상급, combat/stoneClad.ts). 돌이 있는 쪽은 칼이 덜 든다.
   'stone-clad': { name: '돌을 껴입는 자', hp: 1500, damage: 18.75, defense: 1.2, xp: 230, height: 265, speed: 98, rank: 'elite', stagger: 18,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0xa9bccb },
+  // 15장 메인 3의 보스 벽을 내려온 자(자이레스 계열 상급, combat/wallDescender.ts). 벽에 붙어 있는 동안에는 칼이 닿지 않는다.
+  'wall-descender': { name: '벽을 내려온 자', hp: 1720, damage: 18.75, defense: 1.2, xp: 250, height: 235, speed: 120, rank: 'elite', stagger: 18,
+    windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0x7d6a80 },
   // 4장 메인 3 하겔의 시험 (combat/hagelTrial.ts): 쓰러뜨릴 수 없는 거인 사령관. 체력은 깎이지 않고 사건(encounters/HagelTrial.ts)이
   // 자리와 방패 기술 자세를 정한다.
   'hagel': { name: '방패의 거인', hp: 9999, damage: 30, defense: 9, xp: 0, height: 300, speed: 95, rank: 'elite', stagger: 99,

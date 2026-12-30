@@ -7,7 +7,7 @@ import { CLAD_ARMOR, CLAD_CRASH, CLAD_EFFECT, CLAD_MOTION, registerStoneClad, ty
 import { STONE_CLAD, STONE_PARTS, spikeSpots, type SpikeRows, type StoneArmor, type StonePart } from '../stoneClad';
 import type { Vec } from './BossSkills';
 import type { CladCast, CladRock, CladShard } from './StoneCladSkills';
-import { bakeTexture } from '../../world/bakedTexture';
+import { ArtPool, WARN_DISC, WARN_RING, warnArt } from './paintKit';
 
 /** 그림이 보는 보스의 지금 */
 export interface CladView {
@@ -63,52 +63,8 @@ export type CladBurst = keyof typeof BURST_ART;
 interface Burst extends Vec { at: number; kind: CladBurst }
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
-const CLAD_RING_KEY = 'clad-ring-tex';
-const CLAD_DISC_KEY = 'clad-disc-tex';
-const CLAD_TEX_SIZE = 160;
-
-/** 돌을 껴입는 자의 예고 고리·그림자 원반 텍스처. 경고 중 미리 나눠 굽는다(registry.ts). */
-export const stoneCladArt = (textures: Phaser.Textures.TextureManager): Array<() => void> => [
-  () => bakeTexture(textures, CLAD_RING_KEY, CLAD_TEX_SIZE, CLAD_TEX_SIZE, pen => {
-    pen.strokeStyle = '#ffffff';
-    pen.lineWidth = 7;
-    pen.beginPath();
-    pen.arc(CLAD_TEX_SIZE / 2, CLAD_TEX_SIZE / 2, CLAD_TEX_SIZE / 2 - 5, 0, Math.PI * 2);
-    pen.stroke();
-  }),
-  () => bakeTexture(textures, CLAD_DISC_KEY, CLAD_TEX_SIZE, CLAD_TEX_SIZE, pen => {
-    pen.fillStyle = '#ffffff';
-    pen.beginPath();
-    pen.arc(CLAD_TEX_SIZE / 2, CLAD_TEX_SIZE / 2, CLAD_TEX_SIZE / 2 - 2, 0, Math.PI * 2);
-    pen.fill();
-  }),
-];
-
-/** 필요한 만큼만 만들어 돌려쓰는 그림들: begin … next … end */
-class ArtPool {
-  private readonly images: Phaser.GameObjects.Image[] = [];
-  private readonly make: () => Phaser.GameObjects.Image;
-  private used = 0;
-
-  constructor(make: () => Phaser.GameObjects.Image) { this.make = make; }
-
-  begin(): void { this.used = 0; }
-  next(): Phaser.GameObjects.Image {
-    const art = this.images[this.used] ?? this.make();
-    this.images[this.used++] = art;
-    if (!art.visible) art.setVisible(true);
-    return art;
-  }
-  end(): void {
-    for (let i = this.used; i < this.images.length && this.images[i]!.visible; i++) this.images[i]!.setVisible(false);
-  }
-  clear(): void { this.begin(); this.end(); }
-  destroy(): void {
-    for (const art of this.images) art.destroy();
-    this.images.length = 0;
-    this.used = 0;
-  }
-}
+/** 경고 중 미리 나눠 굽는다(registry.ts). */
+export const stoneCladArt = warnArt;
 
 /** 돌을 껴입는 자의 그림: 몸짓(파고들기·뛰어오르기), 몸에 붙은 돌, 베기 궤적, 떨어지고 솟고 나는 돌, 예고 */
 export class StoneCladPainter {
@@ -151,8 +107,8 @@ export class StoneCladPainter {
     this.shardArt = new ArtPool(() => rock('shard', 'falling').setTint(WORN_TINT));
     const motion = (name: string, frame: CladMotionFrame) => scene.add.image(0, 0, CLAD_MOTION, frame).setName(name).setVisible(false);
     this.spikeArt = new ArtPool(() => motion('clad-rising-stone', 'spike').setOrigin(0.5, 0.94));
-    this.ringArt = new ArtPool(() => scene.add.image(0, 0, CLAD_RING_KEY).setDepth(GROUND).setName('clad-ring').setVisible(false));
-    this.discArt = new ArtPool(() => scene.add.image(0, 0, CLAD_DISC_KEY).setDepth(GROUND).setName('clad-disc').setVisible(false));
+    this.ringArt = new ArtPool(() => scene.add.image(0, 0, WARN_RING).setDepth(GROUND).setName('clad-ring').setVisible(false));
+    this.discArt = new ArtPool(() => scene.add.image(0, 0, WARN_DISC).setDepth(GROUND).setName('clad-disc').setVisible(false));
     this.cut = motion('clad-cut', 'dash');
     this.burrowArt = motion('clad-burrow-trail', 'burrow');
     const effect = (frame: string, name: string) => scene.add.image(0, 0, CLAD_EFFECT, frame).setName(name).setVisible(false);

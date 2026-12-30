@@ -135,6 +135,13 @@ test('스타일: 명중은 콤보를, 멋진 행동은 랭크를 올리고, 맞�
   assert.equal(style.score, 0);
 });
 
+test('싸움 카메라: 높은 데 붙은 보스는 화면에 들어올 만큼만 올려다본다', () => {
+  const look = (y) => { const camera = new CombatCamera(); let offset; for (let t = 0; t < 4000; t += 16) offset = camera.follow(t, 0.016, { x: 0, y: 0 }, undefined, { x: 0, y }); return offset.y; };
+  assert.ok(Math.abs(look(-300)) < 0.5, '이미 보이면 움직이지 않는다');
+  assert.ok(Math.abs(look(-STYLE_COMBAT.cameraWatchAbove - 60) + 60) < 0.5);
+  assert.ok(Math.abs(look(-2000) + STYLE_COMBAT.cameraWatchMaxY) < 0.5, '상한까지만');
+});
+
 test('싸움 카메라: 친 쪽으로 앞서 갔다가 돌아온다', () => {
   const camera = new CombatCamera();
   const hero = { x: 0, y: 0 };

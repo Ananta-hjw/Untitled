@@ -1,4 +1,5 @@
 import { rick } from './forestVoice.ts';
+import { DESK_ORDER } from './threeDaysRoad.ts';
 import { PIE_REVEAL_LINES } from './pumpkinPie.ts';
 import type { MonsterKind } from '../combat/monsterTypes.ts';
 import { HERO_NAME, type DialogueLine } from './dialogues.ts';
@@ -76,7 +77,9 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 13장 (docs/story-part3.md, story/chapterThirteen.ts)
   | 'knock-in-stone' | 'keystone' | 'stone-wearer' | 'stone-tower'
   // 14장 메인 1·2·3과 서브 둘 (docs/story-part3.md 제14장, story/chapterFourteen.ts)
-  | 'leaning-guest' | 'sun-village' | 'half-read-letter' | 'sealed-parcel' | 'ladle-and-half';
+  | 'leaning-guest' | 'sun-village' | 'half-read-letter' | 'sealed-parcel' | 'ladle-and-half'
+  // 15장 메인 1·2·3과 서브 둘 (docs/story-part3.md 제15장, story/chapterFifteen.ts)
+  | 'dark-beacon' | 'cellar-people' | 'three-days' | 'bent-mirror' | 'little-signaler';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -112,6 +115,8 @@ export type QuestEncounter = 'village-raid' | 'mist-holdout' | 'undying-gardener
   | 'hill-stirs' | 'ceiling-hold' | 'stone-clad'
   // 14장: 해받이 마을에서 신호를 보내는 동안 등불 지키기
   | 'shutter-watch'
+  // 15장: 지붕 위의 떼, 보스 벽을 내려온 자
+  | 'roof-swarm' | 'wall-descender'
   // 11장: 병실의 손님(때리지 않는다. 침상에 닿으면 센다), 카이렌의 방패선
   | 'ward-visitor' | 'shield-line'
   // 12장: 현상금 게시판 첫 의뢰, 성벽 밖 야영지 두 군데의 틈, 피오와의 겨루기
@@ -121,6 +126,8 @@ export type QuestEncounter = 'village-raid' | 'mist-holdout' | 'undying-gardener
 
 /** 살펴보기 지점 (story/chapterOne.ts의 SPOTS) */
 export type InspectSpot =
+  // 15장 (story/chapterFifteen.ts): cellar-knock·supper-again 말고는 퍼즐이나 놀이를 풀면 센다
+  | 'dark-signal' | 'cellar-knock' | 'eye-turn' | 'supper-again' | 'three-days-road' | 'mirror-mend' | 'signal-echo'
   // 14장 (story/chapterFourteen.ts): gate-vouch·light-words·old-letters·parcel-stranger·camp-soup은 고르기 창에서 풀면 센다
   | 'gate-vouch' | 'supper-table' | 'light-words' | 'old-stone' | 'old-letters' | 'letter-desk' | 'bell-tower-night' | 'parcel-stranger' | 'camp-soup'
   // 13장 (story/chapterThirteen.ts): knock-field·grain-stones·stone-tower는 퍼즐을 풀면 센다
@@ -4497,6 +4504,234 @@ export const QUESTS: QuestDef[] = [
       line2('hanna', '한나', '국자로 하나 반이요?! 어머, 어머….'),
       line2('hanna', '한나', '…혼자 끓이셨구나. 간 봐 줄 사람이 없으면 다들 그래요. 저도 피오 아빠 없을 때 그랬어요.'),
       line2('hanna', '한나', '이 솥은 다 같이 먹을게요. 약초도 좀 가져가세요. 짠 거 드신 날엔 이게 좋아요.'),
+    ],
+  },
+  // ---------------------------------------------------------------- 15장 (docs/story-part3.md 제15장, story/chapterFifteen.ts)
+  {
+    // 메인 1. 꺼진 신호대: 숙소의 카이렌 → 해 뜰 때의 마을: 흔적 넷 읽기(story/darkSignal.ts) → 지붕 위의 떼(combat/roofSwarm.ts) → 창고 문 → 이리스.
+    id: 'dark-beacon', title: '꺼진 신호대', giver: 'kairen', main: true, requires: 'half-read-letter', completeOnTarget: true, turnIn: 'iris',
+    objective: { label: '기사단 숙소의 카이렌과 이야기하기', need: 1, event: 'talk', npc: 'kairen', map: 'in-graben-barracks' },
+    sections: [
+      { title: '명령을 기다리지 않는다', steps: 2 },
+      { title: '나 여기 있어', steps: 3 },
+    ],
+    steps: [
+      { label: '기사단 숙소의 카이렌과 이야기하기', need: 1, event: 'talk', npc: 'kairen', map: 'in-graben-barracks', lines: [
+        line2('iris', '이리스', '단장님, 토벌 명령은요? 청사에 보고 올렸잖아요.'),
+        line2('kairen', '카이렌', '아직입니다. 지금 첫 번째 책상에 있을 겁니다.'),
+        line2('iris', '이리스', '그럼 또….'),
+        line2('kairen', '카이렌', '토벌이면 명령이 필요합니다. 그런데 아직 아무도 마물을 보지 못했습니다.'),
+        line2('kairen', '카이렌', '신호가 끊긴 마을은 조난입니다. 조난에는 명령이 필요 없습니다. 제31조입니다.'),
+        hero('밤새 그 조항을 찾으셨어요?'),
+        line2('kairen', '카이렌', '예. 새벽 네 시에 찾았습니다. 세 시에는 못 찾으면 어쩔지 생각했습니다.'),
+        hero('…어쩌실 생각이었는데요?'),
+        line2('kairen', '카이렌', '그래도 갔을 겁니다. 돌아와서 벌을 받으면 됩니다.'),
+        line2('iris', '이리스', '…….'),
+        line2('kairen', '카이렌', '이리스 경, 성문은 열어 두라고 했습니다. 지금 나서면 해 뜰 때 닿습니다.'),
+        line2('iris', '이리스', '…네! 다녀오겠습니다. 아니, 같이 가요!'),
+      ] },
+      { label: '마을에 남은 흔적 넷을 살피고 간밤의 일 맞추기', need: 1, event: 'inspect', spot: 'dark-signal', map: 'sunlit-village',
+        reward: { xp: 2600, gold: 400 } },
+      { label: '지붕 위의 벽타기 떼 몰아내기', need: 1, event: 'kill', encounter: 'roof-swarm', map: 'sunlit-village' },
+      { label: '지하 창고 문에 이리스의 신호 거울 비추기', need: 1, event: 'inspect', spot: 'cellar-knock', map: 'sunlit-village' },
+      { label: '창고 문 앞의 이리스와 이야기하기', need: 1, event: 'talk', npc: 'iris', map: 'sunlit-village' },
+    ],
+    rewardXp: 4800, rewardGold: 680,
+    offer: [line2('iris', '이리스', '시온, 단장님 벌써 깨어 계셔. …안 주무신 것 같아.')],
+    reminder: [line2('kairen', '카이렌', '채비가 되셨으면 말씀하십시오. 바로 나섭니다.')],
+    remindersByStep: {
+      kairen: [
+        { steps: [1, 1], lines: [line2('kairen', '카이렌', '뛰지 마십시오. 보고 가면 바로 갑니다. 신호대, 벽 밑의 돌, 창고 문, 밭의 거울. 넷을 살펴 주십시오.')] },
+        { steps: [2, 2], lines: [line2('kairen', '카이렌', '저는 셋을 셉니다. 시온 님은 짚은 자리로 놈들을 데려와 주십시오.')] },
+        { steps: [3, 3], lines: [line2('kairen', '카이렌', '두드려도 열지 않을 겁니다. 안에서는 마물인지 사람인지 모릅니다.')] },
+        { steps: [4, 4], lines: [line2('kairen', '카이렌', '이리스 경이 먼저 들어가야 합니다.')] },
+      ],
+      iris: [
+        { steps: [1, 1], lines: [line2('iris', '이리스', '집에는 없어. 솥도 식었어. …신발이 없으니까 신고 나간 거야. 신고 나갈 틈이 있었던 거야.')] },
+        { steps: [2, 2], lines: [line2('iris', '이리스', '창고 문은 내가 지킬게! 지붕 조심해!')] },
+        { steps: [3, 3], lines: [line2('iris', '이리스', '아버지! 나야! …안 들리나. 두꺼운 문이긴 한데. 시온, 거울 갖고 있지? 문틈으로 해가 들어.')] },
+      ],
+    },
+    done: [
+      line2('iris', '이리스', '…세 번 두드렸어. 너도 들었지? 세 번.'),
+      hero('응. 들었어.'),
+      narrate('지하 창고 문', '자물쇠 푸는 소리가 난다. 하나, 둘, 셋.'),
+      line2('iris', '이리스', '잠깐만. 나 얼굴 좀 닦고. …됐어? 나 안 운 것 같아?'),
+      hero('조금 운 것 같아.'),
+      line2('iris', '이리스', '조금이면 됐어.'),
+    ],
+  },
+  {
+    // 메인 2. 창고 안의 사람들: 요른 → 노라 → 눈 돌리기(story/eyeTurn.ts) → 신호대로 가는 요른.
+    id: 'cellar-people', title: '창고 안의 사람들', giver: 'iris', main: true, requires: 'dark-beacon', completeOnTarget: true, turnIn: 'jorn',
+    objective: { label: '지하 창고의 요른과 이야기하기', need: 1, event: 'talk', npc: 'jorn', map: 'in-sunlit-cellar' },
+    sections: [
+      { title: '왔냐, 왔어', steps: 2 },
+      { title: '반짝이는 것', steps: 2 },
+    ],
+    steps: [
+      { label: '지하 창고의 요른과 이야기하기', need: 1, event: 'talk', npc: 'jorn', map: 'in-sunlit-cellar', lines: [
+        sunLine('요른', '…왔냐.'),
+        line2('iris', '이리스', '왔어.'),
+        narrate('지하 창고', '그뿐이다. 이리스가 다가가 아버지의 외투 깃을 바로잡아 준다. 손을 좀처럼 놓지 않는다.'),
+        sunLine('요른', '스물셋. 다 있다. 노라가 셌다.'),
+        hero('다친 분은요?'),
+        sunLine('요른', '없다. 돌 구르는 소리가 나길래 불부터 껐다. 큰 놈은 불빛을 따라 내려온다.'),
+        hero('저희도 그렇게 읽었어요. 등불에 천을 덮어 두셔서.'),
+        sunLine('요른', '…읽었냐.'),
+        line2('iris', '이리스', '아버지, 나는 불이 안 켜져서…. 무슨 일이 난 줄 알고….'),
+        sunLine('요른', '불이 안 켜지면 네가 올 줄 알았다.'),
+        line2('iris', '이리스', '…그것도 신호였어?'),
+        sunLine('요른', '제일 긴 말이다.'),
+      ] },
+      { label: '지하 창고의 노라와 이야기하기', need: 1, event: 'talk', npc: 'nora', map: 'in-sunlit-cellar', lines: [
+        sunLine('노라', '오빠, 위 봐. 저 금, 어젯밤엔 내 손가락만 했는데 지금은 내 팔만 해.'),
+        narrate('지하 창고', '천장에 길게 금이 가 있다. 흙이 조금씩 떨어진다.'),
+        hero('여기 오래 있으면 안 되겠다. 다 같이 나가야 해.'),
+        sunLine('노라', '큰 게 벽에 붙어서 보고 있어. 나 문틈으로 다 봤어. 엄청 커.'),
+        sunLine('노라', '근데 그거 바보야. 반짝이는 거 있으면 고개가 휙 돌아가. 거울 쳤을 때도 그랬어.'),
+        hero('반짝이는 거…. 밭에 거울이 셋 있지.'),
+        sunLine('노라', '응. 근데 계속 비추면 금방 싫증 내. 또 다른 거 비춰야 돼.'),
+        line2('iris', '이리스', '노라, 너 정찰병 해라.'),
+        sunLine('노라', '싫어. 신호지기 할 거야.'),
+        hero('내가 거울로 눈을 돌릴게. 그 사이에 이리스는 사람들을 데리고 나가.'),
+        line2('iris', '이리스', '아이들부터, 그다음 어른들, 마지막에 아버지. 어귀까지 가면 단장님이 계셔.'),
+        sunLine('요른', '나는 느리다. 두고 가도 된다.'),
+        line2('iris', '이리스', '아버지. 그 말 한 번만 더 하면 업고 뛸 거야.'),
+      ] },
+      { label: '밭의 거울로 놈의 눈을 돌려 사람들을 어귀로 보내기', need: 1, event: 'inspect', spot: 'eye-turn', map: 'sunlit-village',
+        reward: { xp: 3200, gold: 500 } },
+      { label: '마을 어귀의 요른과 이야기하기', need: 1, event: 'talk', npc: 'jorn', map: 'sunlit-village' },
+    ],
+    rewardXp: 5200, rewardGold: 720,
+    offer: [line2('iris', '이리스', '들어가자. 아버지 저기 있어.')],
+    reminder: [line2('iris', '이리스', '다들 괜찮아. …정말 다들 괜찮아.')],
+    remindersByStep: {
+      iris: [
+        { steps: [0, 1], lines: [line2('iris', '이리스', '다들 괜찮아. …정말 다들 괜찮아.')] },
+        { steps: [2, 2], lines: [line2('iris', '이리스', '사람들은 내가 데리고 갈게. 거울만 부탁해!')] },
+        { steps: [3, 3], lines: [line2('iris', '이리스', '아버지가 또 저 얼굴이야. 뭘 하려는 얼굴.')] },
+      ],
+      jorn: [{ steps: [1, 1], lines: [sunLine('요른', '노라 말을 들어 봐라. 저 녀석이 밤새 문틈을 봤다.')] }],
+    },
+    done: [
+      hero('다 나오셨어요. 이제 멀리 가 계세요. 저희가 놈을 끌어내릴게요.'),
+      sunLine('요른', '무슨 수로 끌어내리냐. 놈은 벽에서 안 내려온다.'),
+      sunLine('요른', '불은 내가 켠다. 그래야 놈이 내려오지.'),
+      line2('iris', '이리스', '아버지!'),
+      sunLine('요른', '저 신호대는 내가 세웠다. 덧문 끈을 길게 매면 멀리서도 여닫는다. 놈 앞에 안 간다.'),
+      narrate('해받이 마을', '이리스가 한참 말이 없다. 그러다 아버지 손에서 끈 뭉치를 반쯤 덜어 든다.'),
+      line2('iris', '이리스', '그럼 나도. 한 사람은 끈 잡고, 한 사람은 망봐야 해. 신호대 규칙이야. 아버지가 가르쳐 줬잖아.'),
+      sunLine('요른', '…그랬지.'),
+      line2('kairen', '카이렌', '해가 기울면 놈의 눈이 불빛에 더 약해집니다. 그때까지 쉬십시오.'),
+      line2('kairen', '카이렌', '저도 돕겠습니다. 벽에서 떨어진 놈이라면 땅에 붙들어 둘 수 있습니다. 여섯 번입니다. 일곱 번은 없습니다.'),
+    ],
+  },
+  {
+    // 메인 3. 사흘과 반나절: 보스 벽을 내려온 자(combat/wallDescender.ts) → 그날 밤의 국 → 이튿날 서기관 → 사흘이 걸린 길(story/threeDaysRoad.ts) → 숙소 규칙판. 3부의 끝.
+    id: 'three-days', title: '사흘과 반나절', giver: 'jorn', main: true, requires: 'cellar-people', completeOnTarget: true, turnIn: 'kairen',
+    objective: { label: '신호대 아래에서 벽을 내려온 자와 싸우기', need: 1, event: 'kill', encounter: 'wall-descender', map: 'sunlit-village' },
+    sections: [
+      { title: '벽을 내려온 자', steps: 2 },
+      { title: '여섯 책상', steps: 3 },
+    ],
+    steps: [
+      { label: '신호대 아래에서 벽을 내려온 자와 싸우기', need: 1, event: 'kill', encounter: 'wall-descender', map: 'sunlit-village',
+        reward: { xp: 3600, gold: 560 } },
+      { label: '요른의 집 마당에서 다 함께 국 먹기', need: 1, event: 'inspect', spot: 'supper-again', map: 'sunlit-village' },
+      { label: '종탑 거리의 서기관과 이야기하기', need: 1, event: 'talk', npc: 'graben-clerk', map: 'graben-street', lines: [
+        line2('graben-clerk', '서기관', '해받이 마을 토벌 명령서는 지금 세 번째 책상에 있습니다. 모레 저녁이면 나옵니다.'),
+        hero('…이미 잡고 왔는데요.'),
+        line2('graben-clerk', '서기관', '예. 들었습니다. 그래서 그 명령서는, 제가 치웠습니다. 이십 년 만에 처음 해 보는 일입니다.'),
+        hero('바위 협곡 명령서는 왜 사흘이 걸렸는지 카이렌 님이 여쭤보셨죠?'),
+        line2('graben-clerk', '서기관', '찾아 두었습니다. 어느 책상에도 멈춘 적이 없습니다. 전부 법대로 처리해서 사흘입니다.'),
+        hero('아무도 안 늦었는데 사흘이요?'),
+        line2('graben-clerk', '서기관', '도장을 보시면 압니다. 명령서는 여섯 책상을 지납니다. 도장에 시각은 있는데 책상 이름이 닳았습니다. 순서대로 맞춰 보시겠습니까.'),
+        ...DESK_ORDER,
+      ] },
+      { label: '늦은 명령서의 도장 여섯을 책상에 맞추기', need: 1, event: 'inspect', spot: 'three-days-road', map: 'graben-street' },
+      { label: '기사단 숙소의 카이렌에게 기록 전하기', need: 1, event: 'talk', npc: 'kairen', map: 'in-graben-barracks' },
+    ],
+    rewardXp: 5600, rewardGold: 780, rewardItems: [{ id: 'jorn-signal-cord', count: 1 }],
+    offer: [sunLine('요른', '해 지면 켠다. 준비되면 신호대로 와라.')],
+    reminder: [sunLine('요른', '끈은 매어 뒀다. 놈이 달아나면 내가 켠다.')],
+    remindersByStep: {
+      kairen: [
+        { steps: [0, 0], lines: [line2('kairen', '카이렌', '벽에서 떼어 놓아 주십시오. 떨어지는 순간은 제가 맡겠습니다. 여섯 번까지입니다.')] },
+        { steps: [1, 1], lines: [line2('kairen', '카이렌', '이리스 경께서 앉으라고 하셨습니다. 그릇까지 들려 주셨습니다.')] },
+        { steps: [2, 2], lines: [line2('kairen', '카이렌', '서기관께서 기록을 찾으셨다고 합니다. 종탑 거리로 가 주시겠습니까.')] },
+        { steps: [3, 3], lines: [line2('kairen', '카이렌', '도장은 보았습니까. 저는 어느 책상이 늦었는지 알고 싶습니다.')] },
+      ],
+      jorn: [{ steps: [1, 1], lines: [sunLine('요른', '식는다. 앉아라.')] }],
+      iris: [
+        { steps: [0, 0], lines: [line2('iris', '이리스', '끈 꽉 잡았어. 놈이 절벽 위로 달아나면 바로 켤게!')] },
+        { steps: [1, 1], lines: [line2('iris', '이리스', '단장님이 국을 드신대. 나 이거 꼭 봐야 해. 빨리 앉아!')] },
+      ],
+    },
+    done: [
+      hero('늦은 책상은 없었어요. 여섯 곳이 다 꼭 반나절씩 썼어요. 기한을 다 채우라는 지침이 지난달에 내려왔대요.'),
+      line2('kairen', '카이렌', '…그렇다면 아무도 법을 어기지 않았습니다. 그런데 석공 다섯이 죽을 뻔했습니다.'),
+      hero('지침에는 이름이 없었어요.'),
+      line2('kairen', '카이렌', '이름 없는 말이 사흘을 만들었군요. 기억해 두겠습니다.'),
+      line2('iris', '이리스', '단장님. 그날은 반나절 뒤에 왔어요. 기사가요. 이번엔 해 뜰 때 왔고요.'),
+      line2('kairen', '카이렌', '…….'),
+      narrate('기사단 숙소', '카이렌이 규칙판 앞에 선다. 자를 대고 줄을 하나 긋고, 그 위에 천천히 적는다.'),
+      narrate('숙소 규칙판', '「넷, 불이 꺼진 마을에는 먼저 간다. 명령은 나중에 받는다.」'),
+      narrate('기사단 숙소', '그 옆에 이름을 적는다. 카이렌. 작지도 크지도 않게, 또박또박.'),
+      line2('iris', '이리스', '이름은 규칙을 어긴 사람이 적는 거잖아요.'),
+      line2('kairen', '카이렌', '이번 규칙은 지킬 사람이 적기로 하겠습니다. 이름 없는 말은 이제 그만 봐도 됩니다.'),
+      narrate('기사단 숙소', '이리스가 펜을 받아 그 밑에 제 이름을 적는다. 그리고 펜을 시온에게 내민다.'),
+      hero('나도? 난 기사도 아닌데.'),
+      line2('iris', '이리스', '같은 조잖아.'),
+      narrate('그라벤 종탑', '멀리 종탑의 등불이 깜빡인다. 벽 그늘 너머에서 작은 불이 답한다. 짧게, 길게, 짧게. 「별일 없다」.'),
+    ],
+  },
+  {
+    // 서브. 휜 거울 펴기 (닫히지 않음): 셋째 거울의 뒤판을 두드려 빛 점을 한곳에 모은다(story/mirrorMend.ts).
+    id: 'bent-mirror', title: '휜 거울 펴기', giver: 'jorn', requires: 'cellar-people', requiresStep: { quest: 'three-days', minStep: 2 }, completeOnTarget: true, turnIn: 'jorn',
+    objective: { label: '밭의 셋째 거울을 두드려 펴기', need: 1, event: 'inspect', spot: 'mirror-mend', map: 'sunlit-village' },
+    steps: [
+      { label: '밭의 셋째 거울을 두드려 펴기', need: 1, event: 'inspect', spot: 'mirror-mend', map: 'sunlit-village' },
+      { label: '요른과 이야기하기', need: 1, event: 'talk', npc: 'jorn', map: 'sunlit-village' },
+    ],
+    rewardXp: 2200, rewardGold: 400, rewardGear: ['sunlit-shard'],
+    offer: [
+      sunLine('요른', '셋째 거울이 또 휘었다. 이번엔 크게.'),
+      hero('제가 도울게요. 어떻게 펴요?'),
+      sunLine('요른', '뒤판을 나무망치로 두드린다. 한 군데 치면 옆도 같이 움직인다. 빛 점이 하나로 모이면 다 펴진 거다.'),
+      sunLine('요른', '이리스는 여덟 살 때 하루 종일 걸렸다. 휘게 한 것도 그 녀석이고.'),
+    ],
+    reminder: [sunLine('요른', '살살 두드려라. 급하면 더 휜다.')],
+    done: [
+      sunLine('요른', '볕이 다시 드는구나. 밭이 하루 놀았다.'),
+      hero('요른 아저씨, 이번엔 이리스한테 안 휘었다고 편지하셔야겠네요.'),
+      sunLine('요른', '…아니. 휘었다고 쓸 거다. 그래야 온다.'),
+      hero('하하. 그럴 줄 알았어요.'),
+      sunLine('요른', '이거 가져가라. 떨어져 나온 유리 조각이다. 갈아서 테를 둘렀다. 볕이 없는 데서도 조금은 빛난다.'),
+    ],
+  },
+  {
+    // 서브. 꼬마 신호지기 (닫히지 않음): 노라가 손거울로 보내는 박자를 덧문으로 따라 한다(story/signalEcho.ts).
+    id: 'little-signaler', title: '꼬마 신호지기', giver: 'nora', requires: 'cellar-people', requiresStep: { quest: 'three-days', minStep: 2 }, completeOnTarget: true, turnIn: 'nora',
+    objective: { label: '신호대에서 노라의 불빛 박자 따라 하기', need: 1, event: 'inspect', spot: 'signal-echo', map: 'sunlit-village' },
+    steps: [
+      { label: '신호대에서 노라의 불빛 박자 따라 하기', need: 1, event: 'inspect', spot: 'signal-echo', map: 'sunlit-village' },
+      { label: '노라와 이야기하기', need: 1, event: 'talk', npc: 'nora', map: 'sunlit-village' },
+    ],
+    rewardXp: 2200, rewardGold: 400, rewardItems: [{ id: 'antidote-herb', count: 3 }],
+    offer: [
+      sunLine('노라', '오빠! 나 신호지기 될 거야. 요른 아저씨가 아직 작다고 안 시켜 줘.'),
+      hero('덧문 끈에 손이 안 닿아서?'),
+      sunLine('노라', '닿아! 까치발 하면! …그러니까 연습 상대 해 줘. 내가 거울로 보내면 오빠가 덧문으로 똑같이 하는 거야.'),
+      hero('좋아. 봐주기 없기다.'),
+    ],
+    reminder: [sunLine('노라', '신호대 앞으로 와! 짧게, 길게. 두 개밖에 없으니까 쉬워. 처음에는.')],
+    done: [
+      sunLine('노라', '요른 아저씨가 까치발 안 해도 되는 발판 만들어 준대!'),
+      hero('정말? 잘됐다. 그럼 진짜 신호지기네.'),
+      sunLine('노라', '밤에 종탑에서 보면 내가 켠 거 알 수 있어. 나는 끝에 하나 더 반짝하거든. 안녕, 하고.'),
+      hero('꼭 볼게. 나도 답할게.'),
+      sunLine('노라', '이거 요른 아저씨네 처마에서 말린 약초. 할머니가 신호지기는 품삯도 줘야 한대.'),
     ],
   },
   // ---------------------------------------------------------------- 3장 서브 1·2 (docs/story-chapter3.md "서브 퀘스트 (2개)", story/chapterThreeSides.ts)

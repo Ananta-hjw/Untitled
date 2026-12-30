@@ -3,6 +3,7 @@ import { bountySheetKey } from './bountyArt';
 import type { BountyId } from '../story/bounties';
 import { KARGAS_EMBER_ART, KARGAS_GROUND_ART, KARGAS_FIRE_ART, BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, FROST_MANE_SLAM_ART, MUD_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, FROST_BAT_IMPACT_ART, EMBER_WOLF_BITE_ART, PILLAR_WARDEN_ART, PLATEAU_IMPACT_ART, ROCK_COUNTER_ART, RUAN_SWEEP_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
 import { preloadStoneClad } from './stoneCladArt';
+import { preloadWallDescender } from './wallDescenderArt';
 import { BORROWED_ART, BORROWED_TINT, FROST_SHELL, MONSTERS, hasShell, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { direction8, direction8Smooth, type Direction8 } from '../world/npcs';
@@ -181,6 +182,7 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
   }
   if (kinds.has('cliff-hawk') && !scene.textures.exists(HAWK_STONE_ART.key)) scene.load.image(HAWK_STONE_ART.key, HAWK_STONE_ART.url);
   if (spawns.some(s => s.key === 'stone-clad')) preloadStoneClad(scene);
+  if (kinds.has('wall-descender')) preloadWallDescender(scene);
   for (const kind of kinds) {
     if (kind === 'river-fish-hunter') {
       for (const { key, url } of RIVER_SHEETS) if (!scene.textures.exists(key)) scene.load.image(key, url);

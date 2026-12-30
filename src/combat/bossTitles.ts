@@ -40,6 +40,8 @@ export const BOSS_TITLES: Readonly<Record<BossTitleId, BossTitle>> = {
   'kargas': { epithet: '등을 보인 것부터 태우는 불', rank: 'high' },
   // 13장: 옆구리의 상처를 가리려고 산의 돌을 뜯어 입는 바르덴 계열의 상급 권속(네임드가 아니다). 짧게 말한다.
   'stone-clad': { epithet: '산을 뜯어 입은 상처', rank: 'high' },
+  // 15장: 늦은 명령서가 묶어 둔 사흘씩을 벽 위에서 먹고 자란 자이레스 계열의 상급 권속(네임드가 아니다). 짧게 말한다.
+  'wall-descender': { epithet: '늦게 온 사흘이 키운 것', rank: 'high' },
 };
 
 /** 쓰러뜨리지 않는 버티기 싸움의 칭호. 경고 띠에는 할 일을 그대로 두고, 싸움이 시작될 때 이름 카드로만 띄운다.

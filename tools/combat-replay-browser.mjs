@@ -601,6 +601,24 @@ const SCENARIOS = [
       if (api.p.hp < api.p.maxHp * 0.5) { api.p.hp = api.p.maxHp; api.say('setup heal'); }
       fighter(api, { aggressive: true, parryAt: Math.floor(api.frame / 300) % 3 === 2 ? -1 : 80, dodge: () => Math.floor(api.frame / 300) % 3 === 1 });
     }],
+  // 15장: 카이렌이 짚은 자리로 벽타기를 몰아가 묶고 벤다.
+  ['지붕 위의 떼', 'sunlit-village', '', { ...storage(mainAt('dark-beacon', 2), 34), 'untitled-rpg.guide': JSON.stringify([...JSON.parse(guide), 'roof-swarm']) }, 3000,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(1500, 1460); },
+    api => {
+      if (api.p.hp < api.p.maxHp * 0.5) { api.p.hp = api.p.maxHp; api.say('setup heal'); }
+      const fight = [...api.s.encounters.byDefinition].find(([d]) => d.id === 'roof-swarm')?.[1], run = fight?.run;
+      const pinned = fight?.foes?.some(foe => foe.pinnedUntil > api.s.now);
+      const x = run?.mark ? run.mark.x - api.p.x : 0, y = run?.mark ? run.mark.y - api.p.y : 0;
+      // 묶이기 전에는 자리에서 막기만 하고(가끔 묶이지 않은 놈도 쳐 본다), 묶이면 벤다.
+      if (!pinned && Math.hypot(x, y) > 60) { api.stick(x, y); return; }
+      fighter(api, { aggressive: true, parryAt: 80, noAttack: !pinned && api.frame % 900 > 60 });
+    }],
+  ['벽을 내려온 자의 벽 기술', 'sunlit-village', '', { ...storage(mainAt('three-days', 0), 36), 'untitled-rpg.guide': JSON.stringify([...JSON.parse(guide), 'wall-descender']) }, 4600,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(2620, 1000); },
+    api => { tough(api, 'wall-descender'); sturdy(api, 'wall-descender', { x: 2620, y: 900, reach: 420 }); }],
+  ['벽을 내려온 자의 기술 끊기', 'sunlit-village', '', { ...storage(mainAt('three-days', 0), 36), 'untitled-rpg.guide': JSON.stringify([...JSON.parse(guide), 'wall-descender']) }, 4600,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(2620, 1000); },
+    api => { tough(api, 'wall-descender'); sturdy(api, 'wall-descender', { x: 2620, y: 900, reach: 420 }, true); }],
   ['브람의 기술 끊기', 'frost-ridge-road', '', storage(mainAt('refugee-column', 4), 20), 3400,
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(1400, 1210); },
     api => { tough(api, 'bram-duel'); sturdy(api, 'bram-duel', { x: 1500, y: 1210, reach: 380 }, true); }],

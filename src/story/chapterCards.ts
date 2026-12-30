@@ -7,7 +7,7 @@ import type { QuestId, QuestState } from './quests.ts';
 
 export const CHAPTER_CARD_SAVE_KEY = 'untitled-rpg.chapter-cards';
 
-export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
+export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
 export type ChapterCardId = `start-${ChapterNumber}` | `end-${ChapterNumber}`;
 
 /** 장 끝 정리의 한 줄 */
@@ -259,6 +259,22 @@ export const CHAPTERS: readonly ChapterDef[] = [
       row('적어 둔 약속', '이리스, 시온, 시아. 해받이 마을. 국 먹으러'),
       ...(quests['sealed-parcel']?.status === 'done' ? [row('열지 않은 것', '봉한 꾸러미')] : []),
       ...(quests['ladle-and-half']?.status === 'done' ? [row('알게 된 것', '국자로 하나 반')] : []),
+    ],
+  },
+  {
+    // 3부의 마지막 장. 메인 3 「사흘과 반나절」을 마치면 3부 전체를 돌아보는 끝 카드가 뜬다.
+    n: 15, title: '반나절',
+    opening: ['그날은 기사가 반나절 뒤에 왔다. 줄을 맞춰서.', '오늘은 명령서보다 먼저 성문을 나선다.'],
+    endTitle: '사흘과 반나절', closing: '벽 그늘에 다시 불이 켜졌다. 짧게, 길게, 짧게. 별일 없다.',
+    endsWith: 'three-days',
+    partEnd: { n: 3, title: '법이 새겨진 도시' },
+    recap: () => [
+      row('들어선 곳', '벽에 법을 새긴 도시, 그라벤'),
+      row('같은 조가 된 사람', '이리스 · 카이렌'),
+      row('구해 낸 사람', '갇힌 석공 다섯 · 해받이 마을 스물셋'),
+      row('쓰러뜨린 적', '돌을 껴입는 자 · 벽을 내려온 자'),
+      row('읽은 것', '반만 읽힌 편지 · 이름 없는 지침'),
+      row('새로 적은 줄', '불이 꺼진 마을에는 먼저 간다'),
     ],
   },
 ];
