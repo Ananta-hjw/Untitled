@@ -139,22 +139,16 @@ test('경고 중 cancel()은 보스 등장을 거두고 경고와 결계를 지�
   assert.equal(fight.boss, undefined, '취소된 뒤에는 스폰하지 않는다');
 });
 
-test('barName과 고유 title을 넘기면 경고·등장·getter에 그대로 전달한다', () => {
+test('barName은 등장과 getter에 그대로 전해지고, 이름 없는 싸움은 칭호를 보이지 않는다', () => {
   const host = fakeHost();
-  let seenBar;
-  let seenTitle;
-  let warnedTitle;
-  host.showWarning = (_name, _now, _ep, title) => { warnedTitle = title; };
-  host.enter = (boss, line, _now, barName, title) => { seenBar = barName; seenTitle = title; };
+  let seenBar, seenTitle;
+  host.enter = (_boss, _line, _now, barName, title) => { seenBar = barName; seenTitle = title; };
   const fight = new BossFight(host, WARNING_MS);
-  const customTitle = { epithet: '설벽 속에 잠든 묵직한 짐승', distinction: 'elite' };
-  fight.warn(0, [{ key: 'frost-mane', x: 750, y: 460, level: 32, boss: true, story: true }], '서리갑각 거수', {
-    barName: '서리갑각 거수', title: customTitle, entrance: () => '깨어난다',
+  fight.warn(0, [{ key: 'stone-clad', x: 750, y: 460, level: 31, midBoss: 'stone-clad', boss: true }], '움직이는 돌 언덕', {
+    barName: '움직이는 돌 언덕', nameless: true, entrance: () => '깨어난다',
   });
-  assert.deepEqual(warnedTitle, customTitle);
-  assert.equal(fight.barName, '서리갑각 거수');
-  assert.deepEqual(fight.title, customTitle);
+  assert.equal(fight.barName, '움직이는 돌 언덕');
   fight.update(WARNING_MS, 16);
-  assert.equal(seenBar, '서리갑각 거수');
-  assert.deepEqual(seenTitle, customTitle);
+  assert.equal(seenBar, '움직이는 돌 언덕');
+  assert.equal(seenTitle, undefined);
 });

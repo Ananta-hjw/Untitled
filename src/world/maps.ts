@@ -312,7 +312,7 @@ const EAST_STREAM: GameMap = {
     { frame: 'flowers', x: 600, y: 1100, width: 70 },
   ].map(p => mapProp(p as VillageProp)).concat(streamSign.prop, {
     id: 'stream-gap-crossing', frame: 'cracked-wall', texture: 'stream-gap-crossing-closed',
-    x: 1050, y: 635, width: 260, footprint: { rx: 104, ry: 34, offsetY: -16, shape: 'rect' },
+    x: 1260, y: 590, width: 260, footprint: { rx: 104, ry: 34, offsetY: -16, shape: 'rect' },
   }),
   buildings: [],
   npcs: [],
@@ -335,7 +335,7 @@ const EAST_STREAM: GameMap = {
       arrive: { x: 350, y: 2150 }, label: '동쪽 고갯길 ▶', labelAt: { x: 3100, y: 1570 } },
   ],
   interactables: [streamSign.spot, {
-    id: 'stream-gap-crossing', x: 1050, y: 685, radius: 95, markerHeight: 100,
+    id: 'stream-gap-crossing', x: 1260, y: 645, radius: 95, markerHeight: 100,
     inspect: { label: '끊어진 개울 징검다리', text: '급류 건너편에 작은 섬이 보인다. 징검다리가 끊겨 있어 보통 걸음으로는 건널 수 없다.' },
   }],
 };
@@ -353,7 +353,7 @@ const REED_SWAMP: GameMap = {
     { frame: 'shrub', x: 485, y: 532, width: 100, footprint: { rx: 39, ry: 19 } },
     { frame: 'shrub', x: 1900, y: 1210, width: 130, footprint: { rx: 44, ry: 23 } },
     { frame: 'reeds', texture: ferryTexture('reeds'), x: 1735, y: 1227, width: 105 },
-    { id: 'swamp-gap-crossing', frame: 'cracked-wall', texture: 'swamp-gap-crossing-closed', x: 1880, y: 540, width: 240,
+    { id: 'swamp-gap-crossing', frame: 'cracked-wall', texture: 'swamp-gap-crossing-closed', x: 1430, y: 480, width: 240,
       footprint: { rx: 94, ry: 32, offsetY: -16, shape: 'rect' } },
   ],
   buildings: [],
@@ -370,7 +370,7 @@ const REED_SWAMP: GameMap = {
       label: '◀ 물안개 나루', labelAt: { x: 185, y: 1040 } },
   ],
   interactables: [{
-    id: 'swamp-gap-crossing', x: 1880, y: 595, radius: 95, markerHeight: 100,
+    id: 'swamp-gap-crossing', x: 1430, y: 535, radius: 95, markerHeight: 100,
     inspect: { label: '깊은 진흙 웅덩이 틈', text: '진흙 웅덩이 너머로 작은 섬이 비친다. 발이 빠질 듯 깊은 틈이라 크게 뛰어넘어야 닿을 것 같다.' },
   }],
 };

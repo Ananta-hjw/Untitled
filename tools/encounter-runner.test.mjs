@@ -117,7 +117,7 @@ test('습격 무리는 로웬 두 맵, 늪에서 달아나기는 늪, 정원지�
     'ridge-cave', 'swamp-isle', 'island-shrine-vault', 'forest-void-nest', 'gorge-rift-chamber',
     'spring-origin-sanctum', 'plateau-origin-forge', 'lily-time-sanctum', 'camp-time-armory',
   ]) {
-    assert.deepEqual(MAP_ENCOUNTERS[id].map(e => e.id), ['hidden-cave-boss']);
+    assert.deepEqual(MAP_ENCOUNTERS[id].map(e => e.id), ['hidden-cave-guardian']);
   }
   assert.deepEqual(MAP_ENCOUNTERS['spring-source'], [LOTUS_MOTHER_ENCOUNTER]);
   assert.deepEqual(MAP_ENCOUNTERS['north-ruins-outer'].map(e => e.id), ['tablet-rubbing']);

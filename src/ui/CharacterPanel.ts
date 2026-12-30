@@ -60,8 +60,6 @@ export interface CharacterView {
   gear: Gear;
   /** 대장간 승급 기능 해금 여부(1장 '도란의 검' 완료 후 해금). 생략 시 true */
   promotionUnlocked?: boolean;
-  /** 현재 장에서 그 칸에 허용되는 최대 승급 단계 (생략 시 MAX_RANK) */
-  maxPromotionRank?: (slot: EnhanceSlotId) => number;
 }
 
 export interface CharacterActions {
@@ -847,16 +845,11 @@ export class CharacterPanel {
       return;
     }
 
-    const maxRank = Math.min(MAX_RANK, view.maxPromotionRank?.(slot) ?? MAX_RANK);
-    const recipe = rk < maxRank ? promotionRecipe(slot, rk) : null;
+    const recipe = promotionRecipe(slot, rk);
     if (!recipe) {
-      const desc = rk >= MAX_RANK
-        ? `최대 승급(${rankLabel(MAX_RANK)})에 도달했습니다.`
-        : rk > maxRank ? `지금은 ${rankLabel(rk)}(+${rk})입니다.\n더 높은 승급은 이후 장에서 해금될 예정입니다.`
-          : `현재 장에서는 ${rankLabel(maxRank)}(+${maxRank})까지 승급할 수 있습니다.\n${rankLabel(maxRank + 1)} 이상 승급은 이후 장에서 해금될 예정입니다.`;
-      this.renderDetailBody(x, right, y, bottom, specs, desc, undefined, true);
+      this.renderDetailBody(x, right, y, bottom, specs, `최대 승급(${rankLabel(MAX_RANK)})에 도달했습니다.`, undefined, true);
       const buttonY = bottom - 36, buttonWidth = right - x - 36;
-      this.actionButton.setText(rk >= MAX_RANK ? `최대 승급 (${rankLabel(MAX_RANK)})` : `현재 장 최대 승급 (${rankLabel(Math.max(rk, maxRank))})`);
+      this.actionButton.setText(`최대 승급 (${rankLabel(MAX_RANK)})`);
       placeMenuButton(g, this.actionButton, x + 18 + buttonWidth / 2, buttonY, buttonWidth, 48, 'disabled');
       return;
     }

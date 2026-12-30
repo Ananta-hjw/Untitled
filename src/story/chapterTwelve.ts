@@ -260,7 +260,7 @@ export function chapterTwelveDialogue(npc: NpcId, state: QuestState): DialogueLi
     case 'graben-merchant':
       return [merchant('어서 오세요. 고원 바람이 차니까 길 나서기 전에 약초랑 짐 한 번 더 챙겨 가세요.')];
     case 'graben-smith':
-      return [smith('어서 오시오. 칼날이 무뎌지면 큰일이니 강화나 손질은 맡겨 두시오. 새 벼림은 아직 때가 아니지만.')];
+      return [smith('어서 오시오. 칼날이 무뎌지면 큰일이니 강화나 손질은 맡겨 두시오. 쓸 만한 재료가 있으면 새 벼림도 받겠소.')];
     case 'graben-medic':
       return [medic('고생 많으십니다. 다친 데가 있거나 물약 병이 비었으면 사양 말고 언제든 들르십시오.')];
     case 'bram':

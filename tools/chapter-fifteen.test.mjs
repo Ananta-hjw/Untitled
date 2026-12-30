@@ -243,3 +243,18 @@ test('15장의 말에는 아직 밝히지 않은 것과 장 번호가 없고, �
   for (const text of texts) assert.doesNotMatch(text, forbidden, text);
   for (const line of spoken) if (line.speaker === '라젠') assert.doesNotMatch(line.text, /시아/, line.text);
 });
+
+test('구조 소식: 15장을 마치면 그라벤과 야영지 사람들이 모두 소식을 들은 말을 하고, 그 전에는 하지 않는다', () => {
+  const last = at(DAYS, DAYS.steps.length - 1);
+  const heard = ['graben-mason', 'graben-knight-a', 'graben-knight-b', 'graben-merchant', 'graben-smith', 'graben-medic', 'razen',
+    'bram', 'pio', 'hanna', 'orsa', 'toma', 'benya', 'ida'];
+  for (const npc of heard) {
+    const after = chapterTwoDialogue(npc, DONE), earlier = chapterTwoDialogue(npc, last);
+    assert.ok(after?.length, npc);
+    assert.notDeepEqual(after, earlier, `${npc}: 마치기 전에는 예전 말`);
+    for (const { text } of after) {
+      assert.ok(text.length <= 90, `${npc}: ${text}`);
+      assert.doesNotMatch(text, /칸토르|이오르하|균열|공허|태초|눈물|허무|계승자/, npc);
+    }
+  }
+});

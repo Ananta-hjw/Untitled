@@ -2,9 +2,9 @@ import type { EnemyKey } from '../combat/monsterTypes.ts';
 import type { GameMap, MapEnemySpawn, MapId, Point } from './maps.ts';
 
 /**
- * 4대 탐색 능력(파쇄 일격·도약 점프·희미한 빛·허무)으로 여는 숨은 굴·석실 14곳 (docs/metroidvania-design.md).
+ * 여섯 탐색 능력으로 여는 숨은 굴·석실 21곳 (docs/metroidvania-design.md).
  * 바닥 그림 하나(assets/maps/hidden-cave)를 색만 달리해 함께 쓰고, 안쪽 끝의 상자는 world/hiddenCaches.ts,
- * 숨은 보스가 지키는 방은 scenes/game/encounters/HiddenCaveBoss.ts가 맡는다.
+ * 정예 수호자가 지키는 굴은 scenes/game/encounters/HiddenCaveGuardian.ts가 맡는다.
  */
 export type HiddenCaveId =
   // 파쇄 일격 (13장, 5곳)
@@ -27,15 +27,13 @@ export const CAVE_FLOOR: readonly (readonly [number, number])[] = [
 ];
 export const CAVE_ENTRY: Point = { x: 750, y: 850 };
 export const CAVE_CACHE_AT: Point = { x: 750, y: 290 };
-export const CAVE_BOSS_SPAWN: Point = { x: 750, y: 460 };
-export const CAVE_BOSS_ARENA = { x: 750, y: 560, rx: 520, ry: 310 } as const;
+export const CAVE_GUARDIAN_AT: Point = { x: 750, y: 460 };
 
-/** 숨은 보스 방의 보스 정의 (격파해야 안쪽 상자가 열린다) */
-export interface HiddenCaveBossDef {
+/** 굴을 지키는 정예 수호자. 쓰러뜨려야 안쪽 상자가 열린다. 보스가 아니라서 경고, 결계, 보스 막대는 없다 (보스는 상급 이상만) */
+export interface CaveGuardian {
   readonly id: string;
   readonly key: EnemyKey;
   readonly name: string;
-  readonly epithet: string;
   readonly level: number;
   readonly entrance: string;
   readonly hpScale?: number;
@@ -52,8 +50,8 @@ export interface HiddenCave {
   readonly outside: { readonly map: MapId; readonly at: Point };
   readonly tint?: number;
   readonly enemies: readonly MapEnemySpawn[];
-  /** 있으면 진입 시 숨은 보스가 깨어나고, 쓰러뜨려야 상자를 열 수 있다 */
-  readonly boss?: HiddenCaveBossDef;
+  /** 있으면 안쪽으로 들어설 때 깨어나고, 쓰러뜨려야 상자를 열 수 있다 */
+  readonly guardian?: CaveGuardian;
 }
 
 export const HIDDEN_CAVES: readonly HiddenCave[] = [
@@ -81,11 +79,10 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
     hint: '서리 바위 굴 · 얼어붙은 거대한 숨결이 울린다',
     outside: { map: 'frost-ridge-road', at: { x: 1620, y: 460 } }, tint: 0xaec8df,
     enemies: [],
-    boss: {
+    guardian: {
       id: 'hidden-frost-behemoth',
       key: 'frost-mane',
       name: '서리갑각 거수',
-      epithet: '설벽 속에 잠든 묵직한 짐승',
       level: 32,
       entrance: '바위 안쪽의 서리가 떨리며 거대한 짐승이 몸을 일으킨다!',
       hpScale: 1.15,
@@ -95,7 +92,7 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
   {
     id: 'gorge-cave', wall: 'gorge-cracked-wall', name: '뜨거운 잿굴',
     hint: '뜨거운 잿굴 · 식지 않은 화산재 냄새가 감돈다',
-    outside: { map: 'pilgrim-gorge', at: { x: 1550, y: 520 } }, tint: 0xd8a88c,
+    outside: { map: 'pilgrim-gorge', at: { x: 2650, y: 520 } }, tint: 0xd8a88c,
     enemies: [{ key: 'ash-roller', x: 400, y: 360 }, { key: 'cliff-hawk', x: 1100, y: 360 }],
   },
 
@@ -103,19 +100,18 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
   {
     id: 'stream-island', wall: 'stream-gap-crossing', name: '급류 너머 작은 섬',
     hint: '급류 너머 작은 섬 · 물소리가 사방을 감싼다',
-    outside: { map: 'east-stream', at: { x: 1050, y: 810 } }, tint: 0xb0d8cf,
+    outside: { map: 'east-stream', at: { x: 1260, y: 775 } }, tint: 0xb0d8cf,
     enemies: [{ key: 'shoal-glider', x: 400, y: 360 }, { key: 'shoal-glider', x: 1100, y: 360 }],
   },
   {
     id: 'swamp-isle', wall: 'swamp-gap-crossing', name: '침수된 외딴 섬',
     hint: '침수된 외딴 섬 · 진흙 아래에서 무거운 물살이 일렁인다',
-    outside: { map: 'reed-swamp', at: { x: 1880, y: 725 } }, tint: 0x99bdb3,
+    outside: { map: 'reed-swamp', at: { x: 1430, y: 665 } }, tint: 0x99bdb3,
     enemies: [],
-    boss: {
+    guardian: {
       id: 'hidden-swamp-keeper',
       key: 'channel-keeper',
       name: '고대 늪지 수로지기',
-      epithet: '깊은 늪을 지키는 오래된 물결',
       level: 35,
       entrance: '늪 바닥의 묵은 물길이 솟구치며 거대한 수로지기가 깨어난다!',
       hpScale: 1.5,
@@ -142,11 +138,10 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
     hint: '안개 심층 제단 · 등불 빛조차 흔들리는 고요한 석실',
     outside: { map: 'mist-island', at: { x: 850, y: 590 } }, tint: 0xb4b0d2,
     enemies: [],
-    boss: {
+    guardian: {
       id: 'hidden-mist-remnant',
       key: 'mist-phantom',
       name: '안개 너머의 잔영',
-      epithet: '사당 뒤편에 가라앉은 짙은 안개',
       level: 39,
       entrance: '봉인석 뒤편의 안개가 한데 엉겨 서늘한 그림자를 빚어낸다!',
       hpScale: 1.6,
@@ -167,11 +162,10 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
     hint: '부식의 둥지 · 검붉은 기운이 바닥까지 배어 있다',
     outside: { map: 'west-forest', at: { x: 740, y: 1860 } }, tint: 0xa78da8,
     enemies: [],
-    boss: {
+    guardian: {
       id: 'hidden-void-executioner',
       key: 'corrosion-executioner',
       name: '부식의 옛 집행자',
-      epithet: '숲 깊은 곳의 오래된 잿빛 칼날',
       level: 44,
       entrance: '짙은 부식 결계 너머에서 오래된 집행자가 무겁게 칼을 들어 올린다!',
       hpScale: 1.35,
@@ -186,15 +180,14 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
     enemies: [],
   },
   {
-    id: 'gorge-rift-chamber', wall: 'gorge-void-rift', name: '균열 속 석실',
-    hint: '균열 속 석실 · 깨진 바위 틈에서 묵직한 울림이 번진다',
+    id: 'gorge-rift-chamber', wall: 'gorge-void-rift', name: '갈라진 바위 속 석실',
+    hint: '갈라진 바위 속 석실 · 깨진 바위 틈에서 묵직한 울림이 번진다',
     outside: { map: 'stone-gorge', at: { x: 2700, y: 720 } }, tint: 0x9b8fa8,
     enemies: [],
-    boss: {
+    guardian: {
       id: 'hidden-rift-shell',
       key: 'rock-shell',
-      name: '균열의 석갑수',
-      epithet: '바위 틈에 깃든 단단한 껍질',
+      name: '바위 틈의 석갑수',
       level: 45,
       entrance: '검붉은 바위 틈이 갈라지며 거대한 석갑수가 몸을 일으킨다!',
       hpScale: 1.7,
@@ -215,11 +208,10 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
     hint: '샘 밑 이중 석실 · 맑은 물소리와 묵직한 울림이 겹쳐 흐른다',
     outside: { map: 'spring-source', at: { x: 2400, y: 530 } }, tint: 0xaec4d8,
     enemies: [],
-    boss: {
+    guardian: {
       id: 'hidden-origin-keeper',
       key: 'channel-keeper',
       name: '심원의 고대 수로지기',
-      epithet: '이중 봉인 아래 잠든 깊은 물길',
       level: 48,
       entrance: '빛과 어둠의 봉인이 풀리자 샘 밑바닥에서 고대의 수로지기가 솟아오른다!',
       hpScale: 1.85,
@@ -238,11 +230,10 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
     hint: '절벽 속 고대 단련실 · 식지 않은 열기와 두 빛깔 울림이 부딪힌다',
     outside: { map: 'plateau-foot', at: { x: 2780, y: 715 } }, tint: 0xc2b0cc,
     enemies: [],
-    boss: {
+    guardian: {
       id: 'hidden-origin-roller',
       key: 'ash-roller',
       name: '고원의 잿빛 폭주수',
-      epithet: '절벽 깊은 곳에 봉인된 맹렬한 바퀴',
       level: 49,
       entrance: '이중 봉인이 깨지자 뜨거운 재를 일으키며 거대한 폭주수가 굴러 나온다!',
       hpScale: 1.85,
@@ -263,11 +254,10 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
     hint: '백합길 시간의 전당 · 공중에 멈춘 듯 떠도는 흰 꽃잎이 보인다',
     outside: { map: 'lily-pilgrim-road', at: { x: 1580, y: 480 } }, tint: 0xb6d6e8,
     enemies: [],
-    boss: {
+    guardian: {
       id: 'hidden-time-phantom',
       key: 'mist-phantom',
       name: '찰나의 안개 환영',
-      epithet: '닫히는 석문 틈에 머무는 서늘한 그림자',
       level: 52,
       entrance: '멈춘 듯한 공기가 갈라지며 찰나의 그림자가 날카롭게 모습을 드러낸다!',
       hpScale: 2.0,
@@ -280,11 +270,10 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
     hint: '고대 시간 무기고 · 오래된 돌톱니가 묵직한 침묵 속에 멈춰 있다',
     outside: { map: 'graben-camp', at: { x: 1760, y: 820 } }, tint: 0x9ec4d8,
     enemies: [],
-    boss: {
+    guardian: {
       id: 'hidden-time-executioner',
       key: 'corrosion-executioner',
       name: '정지된 시간의 집행자',
-      epithet: '고대 무기고를 지키는 서늘한 검날',
       level: 53,
       entrance: '돌톱니의 울림이 멎는 순간, 무기고 깊은 곳에서 낡은 집행자가 깨어난다!',
       hpScale: 1.9,
@@ -300,32 +289,32 @@ export const caveBehind = (wall: string): HiddenCave | undefined => HIDDEN_CAVES
 /** 맵 id로 숨은 굴 찾기 */
 export const hiddenCaveOn = (mapId: MapId): HiddenCave | undefined => HIDDEN_CAVES.find(cave => cave.id === mapId);
 
-/** 숨은 보스가 있는 굴 목록 */
-export const HIDDEN_BOSS_CAVES: readonly (HiddenCave & { readonly boss: HiddenCaveBossDef })[] =
-  HIDDEN_CAVES.filter((cave): cave is HiddenCave & { readonly boss: HiddenCaveBossDef } => !!cave.boss);
+/** 수호자가 지키는 굴 목록 */
+export const GUARDED_CAVES: readonly (HiddenCave & { readonly guardian: CaveGuardian })[] =
+  HIDDEN_CAVES.filter((cave): cave is HiddenCave & { readonly guardian: CaveGuardian } => !!cave.guardian);
 
-/** 쓰러뜨린 숨은 보스를 남기는 저장 키 (한 번 쓰러뜨리면 다시 나오지 않고 상자가 열린다) */
-export const HIDDEN_BOSSES_SAVE_KEY = 'untitled-rpg.hidden-bosses';
+/** 쓰러뜨린 수호자를 남기는 저장 키. 이름은 예전 저장과 맞춘다 (한 번 쓰러뜨리면 다시 나오지 않고 상자가 열린다) */
+export const CAVE_GUARDIANS_SAVE_KEY = 'untitled-rpg.hidden-bosses';
 
-const KNOWN_HIDDEN_BOSS_IDS = new Set(HIDDEN_BOSS_CAVES.map(cave => cave.boss.id));
+const KNOWN_GUARDIANS = new Set(GUARDED_CAVES.map(cave => cave.guardian.id));
 
-export function parseDefeatedHiddenBosses(raw: string | null): ReadonlySet<string> {
+export function parseFallenGuardians(raw: string | null): ReadonlySet<string> {
   if (!raw) return new Set();
   try {
     const data = JSON.parse(raw) as { version?: unknown; defeated?: unknown };
     if (data?.version !== 1 || !Array.isArray(data.defeated)) return new Set();
-    return new Set(data.defeated.filter((id): id is string => typeof id === 'string' && KNOWN_HIDDEN_BOSS_IDS.has(id)));
+    return new Set(data.defeated.filter((id): id is string => typeof id === 'string' && KNOWN_GUARDIANS.has(id)));
   } catch {
     return new Set();
   }
 }
 
-export function serializeDefeatedHiddenBosses(defeated: ReadonlySet<string>): string {
-  return JSON.stringify({ version: 1, defeated: [...defeated].filter(id => KNOWN_HIDDEN_BOSS_IDS.has(id)).sort() });
+export function serializeFallenGuardians(fallen: ReadonlySet<string>): string {
+  return JSON.stringify({ version: 1, defeated: [...fallen].filter(id => KNOWN_GUARDIANS.has(id)).sort() });
 }
 
-export function isHiddenBossDefeated(raw: string | null, bossId: string): boolean {
-  return parseDefeatedHiddenBosses(raw).has(bossId);
+export function guardianFallen(raw: string | null, id: string): boolean {
+  return parseFallenGuardians(raw).has(id);
 }
 
 const caveMap = ({ id, name, hint, outside, tint, enemies }: HiddenCave): GameMap => ({

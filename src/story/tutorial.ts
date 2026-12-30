@@ -1,4 +1,5 @@
 import { WARD } from '../combat/wardVisitor.ts';
+import { withParticle } from '../core/particle.ts';
 import { HAGEL } from '../combat/hagelTrial.ts';
 import { HOLDOUT } from '../combat/holdout.ts';
 import type { QuestId, QuestState } from './quests.ts';
@@ -198,7 +199,7 @@ export const FIGHT_GUIDES: Readonly<Record<FightGuideId, FightGuide>> = {
     id: 'hagel-trial', badge: '보스 안내 · 수레 지키기', title: HAGEL.name,
     pages: [
       [
-        `${HAGEL.name}은 쓰러뜨릴 수 없습니다. 화면 위 막대가 끝까지 찰 때까지 서리 수레를 지키세요.`,
+        `${withParticle(HAGEL.name, '은/는')} 쓰러뜨릴 수 없습니다. 화면 위 막대가 끝까지 찰 때까지 서리 수레를 지키세요.`,
         '서리 창: 푸른 궤적선과 황금 안광 뒤 얼음 창을 쏩니다(중·후반에는 2~3연사). 줄 위에서 패링(L)으로 쳐내지 못하면 수레까지 뚫고 들어갑니다.',
         '성벽 세우기: 방패를 땅에 박으면 정면은 막힙니다. 옆·뒤를 베어 무너뜨리지 않으면 마지막에 전방 서리 파동이 터집니다(패링·회피 가능).',
       ],

@@ -6,8 +6,8 @@ import type { GameMap } from './maps.ts';
 /**
  * 지름길·숨은 구역의 열림 기록 (docs/metroidvania-design.md 6-2).
  * - 지름길(shortcut): 현장에서 여는 물리 지름길.
- * - 숨은 구역(hidden-area): 4대 탐색 능력(파쇄 일격·도약 점프·희미한 빛·허무)으로 여는 문 14곳.
- *   각 문을 열면 너머의 숨은 굴·보스 방(world/hiddenCaves.ts)으로 들어간다.
+ * - 숨은 구역(hidden-area): 여섯 탐색 능력(entities/abilities.ts)으로 여는 문 21곳.
+ *   각 문을 열면 너머의 숨은 굴(world/hiddenCaves.ts)으로 들어간다.
  * 지역 탐색률은 두지 않기로 했다(사용자 결정).
  *
  * 열림 기록은 untitled-rpg.world-gates 하나에 저장한다. 예전에 지름길마다 따로 쓰던 키는
@@ -50,7 +50,7 @@ export const HIDDEN_GATES: Gate[] = [
   // ④ 허무 (29장 해금 · 검붉은 부식 결정벽/봉인 결계/시공 균열, 3곳)
   { id: 'forest-void-barrier', kind: 'hidden-area', label: '짙은 부식 덩굴 결계', needs: 'void' },
   { id: 'sanctum-void-door', kind: 'hidden-area', label: '봉인된 심층 결계 문', needs: 'void' },
-  { id: 'gorge-void-rift', kind: 'hidden-area', label: '채석장 끝 잿빛 균열', needs: 'void' },
+  { id: 'gorge-void-rift', kind: 'hidden-area', label: '채석장 끝 잿빛 틈', needs: 'void' },
   // ⑤ 근원의 울림 (37장 해금 · 빛+허무 이중 봉인, 4곳)
   { id: 'blizzard-origin-seal', kind: 'hidden-area', label: '이중 문양의 설벽 문', needs: 'origin-pulse' },
   { id: 'spring-origin-gate', kind: 'hidden-area', label: '샘터 너머 이중 봉인문', needs: 'origin-pulse' },

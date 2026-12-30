@@ -131,18 +131,21 @@ test('소모품은 느려짐을 풀고, 재사용 시간 안에는 남은 초를
   assert.equal(itemPanel.statuses.at(-1).error, true);
 });
 
-test('승급: 8장 뒤에도 방어구는 1단계까지만 올린다 (2단계 재료를 아직 주지 않는다)', () => {
-  const quests = { 'first-sword': { status: 'done', step: 0, count: 0 }, 'thousand-years': { status: 'done', step: 5, count: 0 } };
-  const { ui, economy, characterPanel } = setup({ quests });
-  const { maxPromotionRank } = ui.characterView();
-  assert.deepEqual(['weapon', 'head', 'body', 'hands', 'feet'].map(maxPromotionRank), [2, 1, 1, 1, 1]);
-  economy.changeGold(5000);
-  economy.receive(0, [{ id: 'bronze-ingot', count: 2 }]);
+test('승급: 장에 따른 상한 없이 재료와 골드가 있는 만큼 오르고, 5단계에서 멈춘다', () => {
+  const { ui, economy, characterPanel } = setup({ quests: { 'first-sword': { status: 'done', step: 0, count: 0 } } });
+  economy.changeGold(1_000_000);
+  economy.receive(0, [{ id: 'bronze-ingot', count: 6 }, { id: 'resonance-ore', count: 2 }]);
+  for (let i = 0; i < 4; i++) ui.promoteGearSlot('head');
+  assert.equal(economy.character.gear.rank.head, 4);
+  ui.promoteGearSlot('head');
+  assert.equal(economy.character.gear.rank.head, 4, '공명 광석이 떨어지면 멈춘다');
+  assert.equal(characterPanel.statuses.at(-1).message, '승급에 필요한 재료가 부족해요.');
+  assert.equal(economy.inventory.items['bronze-ingot'], 2, '막힌 승급은 재료를 쓰지 않는다');
+  economy.receive(0, [{ id: 'resonance-ore', count: 1 }]);
   ui.promoteGearSlot('head');
   ui.promoteGearSlot('head');
-  assert.equal(economy.character.gear.rank.head, 1);
-  assert.match(characterPanel.statuses.at(-1).message, /현재 장에서는/);
-  assert.equal(economy.inventory.items['bronze-ingot'], 1, '막힌 승급은 재료를 쓰지 않는다');
+  assert.equal(economy.character.gear.rank.head, 5);
+  assert.match(characterPanel.statuses.at(-1).message, /이미 최대 승급/);
 });
 
 test('승급은 도란의 검 전에는 막히고, 뒤에는 축하 카드를 띄운다', () => {
@@ -164,7 +167,7 @@ test('승급은 도란의 검 전에는 막히고, 뒤에는 축하 카드를 �
   assert.equal(cards[0].title, '장비 승급');
   assert.ok(cards[0].rows.some(row => row.label === '공격력 배율'));
   ui.promoteGearSlot('weapon');
-  assert.match(characterPanel.statuses.at(-1).message, /현재 장에서는/);
+  assert.equal(characterPanel.statuses.at(-1).message, '승급에 필요한 재료가 부족해요.');
 });
 
 test('강화·능력치·장신구 거래는 결과를 캐릭터 창에 적는다', () => {

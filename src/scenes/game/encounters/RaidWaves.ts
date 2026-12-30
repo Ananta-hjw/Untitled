@@ -2,6 +2,7 @@
 // 지금 단계에 이 맵에 나올 권속이 있고 살아 있는 권속이 없으면 다음 떼를 부른다(story/chapterOne.ts raidSpawns).
 // 보스(부식의 집행자)는 경고를 띄운 뒤 장면이 부르고, 밖에서 들어온 주인공이 멀리 있으면 다가오기를 기다린다.
 import { MONSTERS } from '../../../combat/monsterTypes.ts';
+import { withParticle } from '../../../core/particle.ts';
 import { bossEntry, withinApproach } from '../../../combat/encounterFlow.ts';
 import { raidSpawns, raidSpawnsAnyStep } from '../../../story/chapterOne.ts';
 import type { Enemy } from '../../../combat/Enemy';
@@ -76,7 +77,7 @@ export class RaidWaves<E> implements Encounter<E> {
       this.awaiting = entry === 'await';
       if (entry === 'warn') {
         host.warnBoss(spawns, MONSTERS[bossPoint.key].name, {
-          entrance: () => `${MONSTERS[bossPoint.key].name}가 결계를 치고 길을 막아선다!`,
+          entrance: () => `${withParticle(MONSTERS[bossPoint.key].name, '이/가')} 결계를 치고 길을 막아선다!`,
           spawned: enemy => this.adopt(enemy),
         });
       }

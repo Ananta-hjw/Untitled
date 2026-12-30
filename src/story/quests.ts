@@ -3131,7 +3131,7 @@ export const QUESTS: QuestDef[] = [
     ],
   },
   {
-    // 8장 서브: 석주의 심으로 고대 광석과 칼을 묶는다. 무기 2단계 승급은 여기서만 열린다(사용자 결정). 풀무질은 story/forgeBellows.ts.
+    // 8장 서브: 석주의 심으로 고대 광석과 칼을 묶는다. 보상은 무기 2단계 승급(이미 2단계면 한 단계 더). 풀무질은 story/forgeBellows.ts.
     id: 'second-forging', title: '두 번째 벼림', giver: 'doran', requires: 'new-forging', requiresStep: { quest: 'thousand-years', minStep: 4 }, completeOnTarget: true, turnIn: 'doran',
     objective: { label: '대장간에서 도란의 풀무 밟기', need: 1, event: 'inspect', spot: 'forge-bellows', map: 'in-smithy' },
     steps: [
@@ -3582,7 +3582,7 @@ export const QUESTS: QuestDef[] = [
         line('linea', '리네아', '이따가. …지금 아저씨 코 고는 거 세는 중이야. 서른둘.'),
       ] },
       { label: '약초실에서 물병 채우기', need: 1, event: 'inspect', spot: 'night-water', map: 'in-white-spring-hospice-herb' },
-      { label: '병실의 낯선 이에게서 리네아 지키기', need: 1, event: 'kill', encounter: 'ward-visitor', map: 'in-white-spring-hospice-ward', reward: { xp: 2200, gold: 280 } },
+      { label: '병실의 낯선 이에게서 리네아 지키기', need: 1, event: 'kill', encounter: 'ward-visitor', map: 'in-white-spring-hospice-ward', reward: { xp: 3500, gold: 280 } },
       { label: '새벽, 미렐과 이야기하기', need: 1, event: 'talk', npc: 'mirel', map: 'in-white-spring-hospice-ward', lines: [
         line2('mirel', '미렐', '어젯밤 그분이요. 천사님이 리네아 씨를 살피러 오셨대요.'),
         hero('…천사요?'),
@@ -3599,7 +3599,7 @@ export const QUESTS: QuestDef[] = [
       ] },
       { label: '깨어난 리네아에게 인사하기', need: 1, event: 'talk', npc: 'linea', map: 'in-white-spring-hospice-ward' },
     ],
-    rewardXp: 3000, rewardGold: 420,
+    rewardXp: 4800, rewardGold: 420,
     offer: [hero('(떠나기 전에 한 번 더 보고 가자. 리네아, 아직 안 자겠지.)')],
     reminder: [line('linea', '리네아', '안 자. 아직 서른둘까지밖에 못 셌어.')],
     remindersByStep: {
@@ -3641,7 +3641,7 @@ export const QUESTS: QuestDef[] = [
         line2('iris', '이리스', '어제 한 명을 도시로 보냈는데 아직 아무도 안 와. 저쪽 신호대 거울 셋을 맞추면 망루까지 빛이 가. 도와줄래?'),
         hero('응, 알겠어. 거울만 맞추면 되는 거지? 같이 해 보자.'),
       ] },
-      { label: '신호대의 거울 셋으로 빛을 망루까지 보내기', need: 1, event: 'inspect', spot: 'mirror-signal', map: 'plateau-foot', reward: { xp: 1800, gold: 260 } },
+      { label: '신호대의 거울 셋으로 빛을 망루까지 보내기', need: 1, event: 'inspect', spot: 'mirror-signal', map: 'plateau-foot', reward: { xp: 2900, gold: 260 } },
       { label: '모닥불 곁의 이리스와 이야기하기', need: 1, event: 'talk', npc: 'iris', map: 'plateau-foot', lines: [
         line2('iris', '이리스', '먹어. 맛은 묻지 말고.'),
         hero('…짜다.'),
@@ -3667,10 +3667,10 @@ export const QUESTS: QuestDef[] = [
         line2('iris', '이리스', '(작게) 저분이 반말하시는 건 구령할 때뿐이야.'),
         hero('알겠습니다. 말씀하신 자리에 설게요!'),
       ] },
-      { label: '방패선에서 구령에 맞춰 버티기', need: 1, event: 'kill', encounter: 'shield-line', map: 'plateau-foot', reward: { xp: 2800, gold: 420 } },
+      { label: '방패선에서 구령에 맞춰 버티기', need: 1, event: 'kill', encounter: 'shield-line', map: 'plateau-foot', reward: { xp: 4500, gold: 420 } },
       { label: '카이렌과 이야기하기', need: 1, event: 'talk', npc: 'kairen', map: 'plateau-foot' },
     ],
-    rewardXp: 3600, rewardGold: 520,
+    rewardXp: 5800, rewardGold: 520,
     offer: [hero('(짐은 다 챙겼고. …협곡 북동쪽, 그 비탈부터 가 보자. 이제 식었을 거야.)')],
     reminder: [line('linea', '리네아', '아직 안 갔어? 편지지 다 말라.')],
     remindersByStep: {
@@ -3708,11 +3708,11 @@ export const QUESTS: QuestDef[] = [
         line2('kairen', '카이렌', '압니다. 알려 드릴 수는 없습니다.'),
         narrate('그라벤의 성문', '이리스가 하늘을 본다. 들것을 본다. 다시 하늘을 본다.'),
       ] },
-      { label: '성벽에서 나를 들여보낼 조항 찾기', need: 1, event: 'inspect', spot: 'gate-article', map: 'graben', reward: { xp: 1800, gold: 280 } },
+      { label: '성벽에서 나를 들여보낼 조항 찾기', need: 1, event: 'inspect', spot: 'gate-article', map: 'graben', reward: { xp: 2900, gold: 280 } },
       { label: '성벽 안쪽의 닳은 끝 줄 살펴보기', need: 1, event: 'inspect', spot: 'worn-line', map: 'graben' },
       { label: '기사단 숙소의 이리스와 이야기하기', need: 1, event: 'talk', npc: 'iris', map: 'in-graben-barracks' },
     ],
-    rewardXp: 4000, rewardGold: 560,
+    rewardXp: 6400, rewardGold: 560,
     offer: [line2('kairen', '카이렌', '벽을 따라 동쪽으로 반나절이면 그라벤입니다. 쉬었다 가겠습니다. 다친 사람이 앞장섭니다.')],
     reminder: [line2('kairen', '카이렌', '문지기에게 말씀하십시오. 저 사람은 저보다 이 문을 잘 압니다.')],
     remindersByStep: {
@@ -3759,7 +3759,7 @@ export const QUESTS: QuestDef[] = [
       { label: '빼낸 돌 넷을 글이 되게 맞추기', need: 1, event: 'inspect', spot: 'stone-letters', map: 'graben' },
       { label: '석공과 이야기하기', need: 1, event: 'talk', npc: 'graben-mason', map: 'graben' },
     ],
-    rewardXp: 1900, rewardGold: 380, rewardItems: [{ id: 'stone-rubbing', count: 1 }],
+    rewardXp: 3000, rewardGold: 380, rewardItems: [{ id: 'stone-rubbing', count: 1 }],
     offer: [
       line2('gorge-grandma', '순례자 할머니', '총각, 그라벤 쪽으로 간다며. 우리 아들이 겨울에 온다는데, 오지 말라고 전해 줘.'),
       hero('오지 말라고요?'),
@@ -3815,10 +3815,10 @@ export const QUESTS: QuestDef[] = [
         hero('좋아, 혼자는 심심했는데 같이 가자!'),
       ] },
       { label: '벽 밑 길의 첫 현상금: 단단한 잿돌 구르미 쓰러뜨리기', need: 1, event: 'kill', encounter: 'bounty-hunt', map: 'plateau-foot',
-        reward: { xp: 2200, gold: 340 } },
+        reward: { xp: 3500, gold: 340 } },
       { label: '종탑 거리 게시판 앞의 이리스에게 돌아가기', need: 1, event: 'talk', npc: 'iris', map: 'graben-street' },
     ],
-    rewardXp: 3800, rewardGold: 540,
+    rewardXp: 6100, rewardGold: 540,
     offer: [hero('(편지도 다 썼다. 내일 아침엔 다친 기사님 발목도 슬슬 나았을 테니, 성문 광장에 나가 보자.)')],
     reminder: [line2('iris', '이리스', '광장에서 다친 녀석부터 보고 와. 아까부터 괜히 다리를 끌더라.')],
     remindersByStep: {
@@ -3877,7 +3877,7 @@ export const QUESTS: QuestDef[] = [
         hero('물론이죠. 탁자 위의 메모부터 확인하고 사람들한테 물어볼게요.'),
       ] },
       { label: '오르사의 뒤섞인 심사 메모 채우기', need: 1, event: 'inspect', spot: 'roster-blanks', map: 'graben-camp',
-        reward: { xp: 1800, gold: 280 } },
+        reward: { xp: 2900, gold: 280 } },
       { label: '종탑 거리의 서기관에게 심사 서류 접수하기', need: 1, event: 'talk', npc: 'graben-clerk', map: 'graben-street', lines: [
         { ...hero('성벽 밖 피난민 행렬의 심사 서류예요. 빈칸 없이 다 채워 왔어요.'), illustration: 'graben-roster' },
         line2('graben-clerk', '서기관', '…확실히 빈칸이 없군요. 접수하겠습니다.'),
@@ -3886,10 +3886,10 @@ export const QUESTS: QuestDef[] = [
         hero('(…그래도 반려되지는 않았어. 오르사 씨께 알리러 가자.)'),
       ] },
       { label: '성벽 밖 야영지의 두 군데 틈 지키기', need: 1, event: 'kill', encounter: 'two-gaps', map: 'graben-camp',
-        reward: { xp: 2800, gold: 440 } },
+        reward: { xp: 4500, gold: 440 } },
       { label: '오르사에게 서류 접수 소식 전하기', need: 1, event: 'talk', npc: 'orsa', map: 'graben-camp' },
     ],
-    rewardXp: 4000, rewardGold: 580,
+    rewardXp: 6400, rewardGold: 580,
     offer: [hero('(성문 밖 동쪽 길로 나가면 피난민 야영지가 있댔지. 브람 씨랑 다들 잘 계신지 가 보자.)')],
     reminder: [line2('iris', '이리스', '성문 밖 동쪽 길로 나가면 야영지야. 브람 씨랑 사람들부터 만나 보고 와.')],
     remindersByStep: {
@@ -3930,11 +3930,11 @@ export const QUESTS: QuestDef[] = [
       ] },
       { label: '통금 밤 종탑 거리에서 낮과 달라진 다섯 곳 찾기', need: 1, event: 'inspect', spot: 'curfew-diff', map: 'graben-street' },
       { label: '성벽 위 전망에서 쪽문 안쪽 살펴보기', need: 1, event: 'inspect', spot: 'wall-overlook', map: 'graben-street',
-        reward: { xp: 2000, gold: 320 } },
+        reward: { xp: 3200, gold: 320 } },
       { label: '그라벤 종탑 위에서 이리스와 이야기하기', need: 1, event: 'inspect', spot: 'bell-tower', map: 'graben-street' },
       { label: '아침, 성문 광장의 카이렌과 이야기하기', need: 1, event: 'talk', npc: 'kairen', map: 'graben' },
     ],
-    rewardXp: 4200, rewardGold: 600,
+    rewardXp: 6700, rewardGold: 600,
     offer: [hero('(곧 통금 종이 울릴 시간이야. 종탑 거리의 이리스한테 가 보자.)')],
     reminder: [orsaLine('해가 기울었소. 통금 종 울리기 전에 성 안 종탑 거리로 들어가 보시오.')],
     remindersByStep: {
@@ -3970,7 +3970,7 @@ export const QUESTS: QuestDef[] = [
       ] },
       { label: '지친 기사에게 누명이 풀렸다고 전하기', need: 1, event: 'talk', npc: 'graben-knight-b', map: 'graben' },
     ],
-    rewardXp: 1800, rewardGold: 340, rewardItems: [{ id: 'knights-spare-socks', count: 1 }],
+    rewardXp: 2900, rewardGold: 340, rewardItems: [{ id: 'knights-spare-socks', count: 1 }],
     offer: [
       line2('graben-knight-weary', '지친 기사', '시온 씨, 잠깐만요! 숙소에서 또 양말이 사라졌는데, 다들 저만 쳐다봐요.'),
       line2('graben-knight-weary', '지친 기사', '숙소 규칙판에 제 이름이 여덟 번 적힌 건 맞아요. 근데 아홉 번째는 정말 제가 아니라니까요!'),
@@ -3997,7 +3997,7 @@ export const QUESTS: QuestDef[] = [
       { label: '피오의 목검 세 차례 받아내기', need: 1, event: 'kill', encounter: 'pio-spar', map: 'graben-camp' },
       { label: '숨을 고르는 피오와 이야기하기', need: 1, event: 'talk', npc: 'pio', map: 'graben-camp' },
     ],
-    rewardXp: 2000, rewardGold: 360, rewardGear: ['pio-wood-charm'],
+    rewardXp: 3200, rewardGold: 360, rewardGear: ['pio-wood-charm'],
     offer: [
       pioLine('형! 갈림길에서 한 약속 기억나지? 다음에 만나면 나랑 겨뤄 본다고 했잖아!'),
       pioLine('오는 길에 주워 깎은 나무 막대기로 매일 연습했어! 딱 세 번만 받아 줘!'),
@@ -4031,12 +4031,12 @@ export const QUESTS: QuestDef[] = [
         lines: departureLines(), linesIf: [{ ifDone: 'grandma-reply', lines: departureLines(line2('graben-mason', '석공', '아, 어머니 답장 가져다주신 분!')) }] },
       { label: '석공이 가리킨 금 간 벽 살펴보기', need: 1, event: 'inspect', spot: 'gorge-cracked-wall', map: 'stone-gorge' },
       { label: '돌 더미를 세 군데에서 두드려 갇힌 사람들 찾기', need: 1, event: 'inspect', spot: 'knock-field', map: 'stone-gorge',
-        reward: { xp: 2200, gold: 340 } },
+        reward: { xp: 3500, gold: 340 } },
       { label: '물 고인 틈에 대고 안부 묻기', need: 1, event: 'inspect', spot: 'narrow-gap', map: 'stone-gorge' },
       { label: '빈터에서 일어나는 돌 언덕을 막아서기', need: 1, event: 'kill', encounter: 'hill-stirs', map: 'stone-gorge' },
       { label: '금 간 벽 앞의 카이렌과 이야기하기', need: 1, event: 'talk', npc: 'kairen', map: 'stone-gorge' },
     ],
-    rewardXp: 4200, rewardGold: 600,
+    rewardXp: 6700, rewardGold: 600,
     offer: [hero('(바위 협곡이라. 짐을 챙겨서 단장님께 가 보자.)')],
     reminder: [line2('kairen', '카이렌', '준비가 되시면 말씀하십시오. 바로 출발합니다.')],
     remindersByStep: {
@@ -4109,7 +4109,7 @@ export const QUESTS: QuestDef[] = [
       { label: '파쇄 일격으로 옛 갱도의 금 간 벽 깨기', need: 1, event: 'inspect', spot: 'mine-wall', map: 'stone-gorge' },
       { label: '석공과 이야기하기', need: 1, event: 'talk', npc: 'graben-mason', map: 'stone-gorge' },
     ],
-    rewardXp: 4200, rewardGold: 600,
+    rewardXp: 6700, rewardGold: 600,
     offer: [hero('(석공한테 저 더미를 어떻게 치우면 되는지 물어보자.)')],
     reminder: [line2('graben-mason', '석공', '받침돌만 한 번에 깨면 돼요. 한 번에요.')],
     remindersByStep: {
@@ -4148,7 +4148,7 @@ export const QUESTS: QuestDef[] = [
         line2('iris', '이리스', '놀라는 건 나중에! 하나, 둘, 셋!'),
       ] },
       { label: '카이렌이 백을 세는 동안 받침돌 셋 깨기', need: 1, event: 'kill', encounter: 'ceiling-hold', map: 'old-mine',
-        reward: { xp: 3000, gold: 460 } },
+        reward: { xp: 4800, gold: 460 } },
       { label: '밖으로 나온 늙은 석공과 이야기하기', need: 1, event: 'talk', npc: 'old-mason', map: 'stone-gorge', lines: [
         quarryLine('늙은 석공', '허어… 해가 이렇게 밝았나. 사흘 만이구먼. 다들 다친 데는 더 없지?'),
         line2('graben-mason', '석공', '형님! 다행이에요! 저 사흘 전에 바로 신고했는데, 명령서 종이 뒤에 붙어 버려서….'),
@@ -4182,7 +4182,7 @@ export const QUESTS: QuestDef[] = [
       ] },
       { label: '그라벤 성문의 문지기와 이야기하기', need: 1, event: 'talk', npc: 'graben-gatekeeper', map: 'graben' },
     ],
-    rewardXp: 4800, rewardGold: 680, rewardItems: [{ id: 'knocking-stone', count: 1 }],
+    rewardXp: 7700, rewardGold: 680, rewardItems: [{ id: 'knocking-stone', count: 1 }],
     offer: [hero('(안쪽 더미는 받침돌 셋. 단장님이랑 순서를 맞춰야겠다.)')],
     reminder: [line2('kairen', '카이렌', '준비가 되시면 말씀하십시오. 세기 시작하면 멈추지 않습니다.')],
     remindersByStep: {
@@ -4206,7 +4206,7 @@ export const QUESTS: QuestDef[] = [
       { label: '바위 협곡에서 돌 일곱 개 쌓기', need: 1, event: 'inspect', spot: 'stone-tower', map: 'stone-gorge' },
       { label: '늙은 석공과 이야기하기', need: 1, event: 'talk', npc: 'old-mason', map: 'stone-gorge' },
     ],
-    rewardXp: 2000, rewardGold: 380, rewardGear: ['mason-plumb'],
+    rewardXp: 3200, rewardGold: 380, rewardGear: ['mason-plumb'],
     offer: [
       quarryLine('늙은 석공', '구해 준 값은 돌로 갚는 게 우리 법이오. 일곱 개 쌓으면 이거 주겠소.'),
       hero('못 쌓으면요?'),
@@ -4245,7 +4245,7 @@ export const QUESTS: QuestDef[] = [
       ] },
       { label: '라젠을 같은 이름으로 아는 그라벤 사람 둘을 성문에 모시기', need: 1, event: 'inspect', spot: 'gate-vouch', map: 'graben' },
       { label: '성문 광장에 들어온 라젠에게 서신 보여 주기', need: 1, event: 'talk', npc: 'razen', map: 'graben',
-        reward: { xp: 2200, gold: 340 }, lines: [
+        reward: { xp: 3500, gold: 340 }, lines: [
           razenLine('안이라고 별거 없네. 벽이 안쪽에도 있어.'),
           narrate('서신 사본', '베르넬이 베껴 준 서신을 펼치자, 라젠이 웃음기를 거두고 들여다본다.', 'ancient-letter-copy'),
           razenLine('…이거 진짜네. 어디서 났는지는 안 물을게. 물으면 너도 나한테 물을 거잖아.'),
@@ -4271,7 +4271,7 @@ export const QUESTS: QuestDef[] = [
       ] },
       { label: '성문 광장의 카이렌과 이야기하기', need: 1, event: 'talk', npc: 'kairen', map: 'graben' },
     ],
-    rewardXp: 4200, rewardGold: 600,
+    rewardXp: 6700, rewardGold: 600,
     offer: [
       line2('graben-gatekeeper', '문지기', '지금도 성문 밖 벽에 기대 계십니다. 등이 젖을 텐데 괜찮다고만 하십니다.'),
       hero('(…누군지 알 것 같다. 가 보자.)'),
@@ -4343,7 +4343,7 @@ export const QUESTS: QuestDef[] = [
       { label: '요른의 집 마당에서 저녁 먹기', need: 1, event: 'inspect', spot: 'supper-table', map: 'sunlit-village' },
       { label: '신호대에서 종탑의 불빛 말을 읽고 답하기', need: 1, event: 'inspect', spot: 'light-words', map: 'sunlit-village' },
       { label: '이리스가 신호를 보내는 동안 등불 지키기', need: 1, event: 'kill', encounter: 'shutter-watch', map: 'sunlit-village',
-        reward: { xp: 3000, gold: 460 } },
+        reward: { xp: 4800, gold: 460 } },
       { label: '밭에서 노래하는 노라와 이야기하기', need: 1, event: 'talk', npc: 'nora', map: 'sunlit-village', lines: [
         sunLine('노라', '지붕 아래 점 하나, 콩알만 한 우리 아이.'),
         sunLine('노라', '감은 눈에 빗금 하나, 그만 자고 일어나.'),
@@ -4359,7 +4359,7 @@ export const QUESTS: QuestDef[] = [
       { label: '아침 해가 비추는 옛 돌에서 글자 넷 베끼기', need: 1, event: 'inspect', spot: 'old-stone', map: 'sunlit-village' },
       { label: '마을 어귀의 이리스와 이야기하기', need: 1, event: 'talk', npc: 'iris', map: 'sunlit-village' },
     ],
-    rewardXp: 4600, rewardGold: 640, rewardItems: [{ id: 'iris-signal-mirror', count: 1 }],
+    rewardXp: 7400, rewardGold: 640, rewardItems: [{ id: 'iris-signal-mirror', count: 1 }],
     offer: [line2('iris', '이리스', '야영지 남동쪽 길이야! 뛰면 해 지기 전에 닿아. 안 뛰어도 닿고.')],
     reminder: [line2('iris', '이리스', '먼저 인사해. 놀라지 마, 화난 거 아니야. 원래 저 얼굴이야.')],
     remindersByStep: {
@@ -4402,7 +4402,7 @@ export const QUESTS: QuestDef[] = [
       ] },
       { label: '펼친 서신에서 붉은 글자 넷의 뜻 맞추기', need: 1, event: 'inspect', spot: 'old-letters', map: 'graben-street' },
       { label: '라젠과 이야기하기', need: 1, event: 'talk', npc: 'razen', map: 'graben-street',
-        reward: { xp: 2600, gold: 400 }, lines: [
+        reward: { xp: 4200, gold: 400 }, lines: [
           narrate('서신 사본', '"물이 맑은 동안은, 그대로 두라. ……이 깨어나거든, 그 아이를 이곳으로 데려오라."', 'ancient-letter-copy'),
           hero('누가 깨어나는데요? 그 앞에 뭐라고 쓰여 있어요?'),
           razenLine('그게 없어. 빈칸이야.'),
@@ -4420,7 +4420,7 @@ export const QUESTS: QuestDef[] = [
       { label: '이리스와 약속한 종탑에 오르기', need: 1, event: 'inspect', spot: 'bell-tower-night', map: 'graben-street' },
       { label: '종탑 곁의 이리스와 이야기하기', need: 1, event: 'talk', npc: 'iris', map: 'graben-street' },
     ],
-    rewardXp: 4800, rewardGold: 680,
+    rewardXp: 7700, rewardGold: 680,
     offer: [hero('(글자 넷, 모양이랑 뜻 다 있다. 라젠 씨는 종탑 거리에 있겠지.)')],
     reminder: [razenLine('글자 넷, 가져왔어? 난 여기 있을게. 벽이랑은 할 말 다 했거든.')],
     remindersByStep: {
@@ -4458,7 +4458,7 @@ export const QUESTS: QuestDef[] = [
       ] },
       { label: '종탑 거리의 라젠과 이야기하기', need: 1, event: 'talk', npc: 'razen', map: 'graben-street' },
     ],
-    rewardXp: 2000, rewardGold: 380, rewardGear: ['untied-knot'],
+    rewardXp: 3200, rewardGold: 380, rewardGear: ['untied-knot'],
     offer: [
       razenLine('손님, 다리 튼튼하지? 이거 야영지의 베냐한테. 봉해 둔 거니까 봉한 채로.'),
       hero('안에 뭐가 들었는데요?'),
@@ -4491,7 +4491,7 @@ export const QUESTS: QuestDef[] = [
       ] }] },
       { label: '한나와 이야기하기', need: 1, event: 'talk', npc: 'hanna', map: 'graben-camp' },
     ],
-    rewardXp: 2000, rewardGold: 380, rewardItems: [{ id: 'antidote-herb', count: 3 }],
+    rewardXp: 3200, rewardGold: 380, rewardItems: [{ id: 'antidote-herb', count: 3 }],
     offer: [
       line2('hanna', '한나', '시온 씨, 이리스 씨가 고향 국이라고 한 솥 나눠 주고 갔어요. 정말 고마운데… 아무도 못 먹어요.'),
       hero('…짜서요?'),
@@ -4531,12 +4531,12 @@ export const QUESTS: QuestDef[] = [
         line2('iris', '이리스', '…네! 다녀오겠습니다. 아니, 같이 가요!'),
       ] },
       { label: '마을에 남은 흔적 넷을 살피고 간밤의 일 맞추기', need: 1, event: 'inspect', spot: 'dark-signal', map: 'sunlit-village',
-        reward: { xp: 2600, gold: 400 } },
+        reward: { xp: 4200, gold: 400 } },
       { label: '지붕 위의 벽타기 떼 몰아내기', need: 1, event: 'kill', encounter: 'roof-swarm', map: 'sunlit-village' },
       { label: '지하 창고 문에 이리스의 신호 거울 비추기', need: 1, event: 'inspect', spot: 'cellar-knock', map: 'sunlit-village' },
       { label: '창고 문 앞의 이리스와 이야기하기', need: 1, event: 'talk', npc: 'iris', map: 'sunlit-village' },
     ],
-    rewardXp: 4800, rewardGold: 680,
+    rewardXp: 7700, rewardGold: 680,
     offer: [line2('iris', '이리스', '시온, 단장님 벌써 깨어 계셔. …안 주무신 것 같아.')],
     reminder: [line2('kairen', '카이렌', '채비가 되셨으면 말씀하십시오. 바로 나섭니다.')],
     remindersByStep: {
@@ -4600,10 +4600,10 @@ export const QUESTS: QuestDef[] = [
         line2('iris', '이리스', '아버지. 그 말 한 번만 더 하면 업고 뛸 거야.'),
       ] },
       { label: '밭의 거울로 놈의 눈을 돌려 사람들을 어귀로 보내기', need: 1, event: 'inspect', spot: 'eye-turn', map: 'sunlit-village',
-        reward: { xp: 3200, gold: 500 } },
+        reward: { xp: 5100, gold: 500 } },
       { label: '마을 어귀의 요른과 이야기하기', need: 1, event: 'talk', npc: 'jorn', map: 'sunlit-village' },
     ],
-    rewardXp: 5200, rewardGold: 720,
+    rewardXp: 8300, rewardGold: 720,
     offer: [line2('iris', '이리스', '들어가자. 아버지 저기 있어.')],
     reminder: [line2('iris', '이리스', '다들 괜찮아. …정말 다들 괜찮아.')],
     remindersByStep: {
@@ -4624,7 +4624,8 @@ export const QUESTS: QuestDef[] = [
       line2('iris', '이리스', '그럼 나도. 한 사람은 끈 잡고, 한 사람은 망봐야 해. 신호대 규칙이야. 아버지가 가르쳐 줬잖아.'),
       sunLine('요른', '…그랬지.'),
       line2('kairen', '카이렌', '해가 기울면 놈의 눈이 불빛에 더 약해집니다. 그때까지 쉬십시오.'),
-      line2('kairen', '카이렌', '저도 돕겠습니다. 벽에서 떨어진 놈이라면 땅에 붙들어 둘 수 있습니다. 여섯 번입니다. 일곱 번은 없습니다.'),
+      line2('kairen', '카이렌', '저도 돕겠습니다. 벽에서 떨어진 놈이라면 땅에 붙들어 둘 수 있습니다.'),
+      line2('kairen', '카이렌', '다만 아침의 작은 놈들과는 무게가 다릅니다. 저 크기라면 여섯 번입니다. 일곱 번은 없습니다.'),
     ],
   },
   {
@@ -4637,10 +4638,10 @@ export const QUESTS: QuestDef[] = [
     ],
     steps: [
       { label: '신호대 아래에서 벽을 내려온 자와 싸우기', need: 1, event: 'kill', encounter: 'wall-descender', map: 'sunlit-village',
-        reward: { xp: 3600, gold: 560 } },
+        reward: { xp: 5800, gold: 560 } },
       { label: '요른의 집 마당에서 다 함께 국 먹기', need: 1, event: 'inspect', spot: 'supper-again', map: 'sunlit-village' },
       { label: '종탑 거리의 서기관과 이야기하기', need: 1, event: 'talk', npc: 'graben-clerk', map: 'graben-street', lines: [
-        line2('graben-clerk', '서기관', '해받이 마을 토벌 명령서는 지금 세 번째 책상에 있습니다. 모레 저녁이면 나옵니다.'),
+        line2('graben-clerk', '서기관', '해받이 마을 토벌 명령서는 지금 세 번째 책상에 있습니다. 모레 아침이면 나옵니다.'),
         hero('…이미 잡고 왔는데요.'),
         line2('graben-clerk', '서기관', '예. 들었습니다. 그래서 그 명령서는, 제가 치웠습니다. 이십 년 만에 처음 해 보는 일입니다.'),
         hero('바위 협곡 명령서는 왜 사흘이 걸렸는지 카이렌 님이 여쭤보셨죠?'),
@@ -4652,7 +4653,7 @@ export const QUESTS: QuestDef[] = [
       { label: '늦은 명령서의 도장 여섯을 책상에 맞추기', need: 1, event: 'inspect', spot: 'three-days-road', map: 'graben-street' },
       { label: '기사단 숙소의 카이렌에게 기록 전하기', need: 1, event: 'talk', npc: 'kairen', map: 'in-graben-barracks' },
     ],
-    rewardXp: 5600, rewardGold: 780, rewardItems: [{ id: 'jorn-signal-cord', count: 1 }],
+    rewardXp: 9000, rewardGold: 780, rewardItems: [{ id: 'jorn-signal-cord', count: 1 }],
     offer: [sunLine('요른', '해 지면 켠다. 준비되면 신호대로 와라.')],
     reminder: [sunLine('요른', '끈은 매어 뒀다. 놈이 달아나면 내가 켠다.')],
     remindersByStep: {
@@ -4694,7 +4695,7 @@ export const QUESTS: QuestDef[] = [
       { label: '밭의 셋째 거울을 두드려 펴기', need: 1, event: 'inspect', spot: 'mirror-mend', map: 'sunlit-village' },
       { label: '요른과 이야기하기', need: 1, event: 'talk', npc: 'jorn', map: 'sunlit-village' },
     ],
-    rewardXp: 2200, rewardGold: 400, rewardGear: ['sunlit-shard'],
+    rewardXp: 3500, rewardGold: 400, rewardGear: ['sunlit-shard'],
     offer: [
       sunLine('요른', '셋째 거울이 또 휘었다. 이번엔 크게.'),
       hero('제가 도울게요. 어떻게 펴요?'),
@@ -4718,7 +4719,7 @@ export const QUESTS: QuestDef[] = [
       { label: '신호대에서 노라의 불빛 박자 따라 하기', need: 1, event: 'inspect', spot: 'signal-echo', map: 'sunlit-village' },
       { label: '노라와 이야기하기', need: 1, event: 'talk', npc: 'nora', map: 'sunlit-village' },
     ],
-    rewardXp: 2200, rewardGold: 400, rewardItems: [{ id: 'antidote-herb', count: 3 }],
+    rewardXp: 3500, rewardGold: 400, rewardItems: [{ id: 'antidote-herb', count: 3 }],
     offer: [
       sunLine('노라', '오빠! 나 신호지기 될 거야. 요른 아저씨가 아직 작다고 안 시켜 줘.'),
       hero('덧문 끈에 손이 안 닿아서?'),

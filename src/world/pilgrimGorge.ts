@@ -10,7 +10,7 @@ import type { VillageProp } from './villageLayout.ts';
  *  - 아랫길(남쪽 절반): 서쪽 어귀(GORGE_ENTRY)에서 비탈 둘을 넘어 동쪽 끝의 승강대(HOIST)까지 이어진다.
  *  - 절벽 띠(CLIFF): 아래와 위를 가른다. 승강대와, 위에서 내려 여는 밧줄 사다리(GORGE_LADDER)로만 오르내린다.
  *  - 윗길(북쪽 절반): 승강대 위의 야영 자리(GORGE_FIRE)에서 서쪽으로 트인 너른 터를 지나 하얀 샘 쪽으로 나간다(10장).
- *    동쪽 끝의 끊어진 다리는 나중에 다시 올 자리라 살펴보기만 된다. 북동쪽 비탈은 11장에서 벽 밑 길(plateau-foot)로 열린다.
+ *    북쪽 바위벽의 금 간 벽은 13장 파쇄 일격으로 열린다. 북동쪽 비탈은 11장에서 벽 밑 길(plateau-foot)로 열린다.
  *
  * 전용 바닥 원화를 3432×2600에서 확대 없이 조합한다. 길 좌표는 tools/build_pilgrim_gorge_ground.py와 맞춘다.
  * 이 파일은 Phaser를 쓰지 않아 tools/maps.test.mjs가 직접 불러 검사한다.
@@ -76,7 +76,7 @@ const PROPS: VillageProp[] = [
   { frame: 'boulders', x: 2960, y: 470, width: 190, footprint: { rx: 76, ry: 32 } },
   { frame: 'boulders', x: 180, y: 980, width: 180, footprint: { rx: 72, ry: 30 } },
   // 13장 파쇄 일격으로 여는 숨은 굴(뜨거운 잿굴)
-  { id: 'gorge-cracked-wall', frame: 'cracked-wall', texture: 'gorge-cracked-wall-closed', x: 1550, y: 330, width: 270,
+  { id: 'gorge-cracked-wall', frame: 'cracked-wall', texture: 'gorge-cracked-wall-closed', x: 2650, y: 330, width: 270,
     footprint: { rx: 108, ry: 36, offsetY: -18, shape: 'rect' } },
 ];
 
@@ -107,7 +107,7 @@ export const PILGRIM_GORGE_MAP: GameMap = {
       label: '▲ 바위 고원', labelAt: { x: 3060, y: 275 } },
   ],
   interactables: [
-    { id: 'gorge-cracked-wall', x: 1550, y: 385, radius: 95, markerHeight: 100,
+    { id: 'gorge-cracked-wall', x: 2650, y: 385, radius: 95, markerHeight: 100,
       inspect: { label: '갈라진 화산암 벽', text: '절벽에 검게 그을린 금이 길게 나 있다. 틈 사이로 뜨거운 공기가 새어 나온다.' } },
   ],
 };

@@ -143,7 +143,7 @@ class SunlitRescue implements SunlitRescueStage {
     if (cellarStep(quests) === 3) return '해받이 마을 어귀 · 요른이 신호대를 올려다보고 있다';
     if (daysStep(quests) === 0) return '해받이 마을, 해 질 녘 · 신호대 아래로 가면 싸움이 시작된다';
     if (reliefNight(quests)) return '해받이 마을의 밤 · 요른의 집 마당에 솥이 걸렸다';
-    if (villageRestored(quests)) return '해받이 마을 · 사흘째 되는 날에는 아무 일도 없었다';
+    if (villageRestored(quests)) return '해받이 마을 · 집집마다 굴뚝에 연기가 오른다';
     switch (beaconStep(quests)) {
       case 1: return '해받이 마을, 해 뜰 때 · 간밤의 흔적 넷을 살피자';
       case 2: return '해받이 마을 · 집들 사이 빈터로 가면 지붕에서 뛰어내린다';
