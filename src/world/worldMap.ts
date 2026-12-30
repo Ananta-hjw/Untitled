@@ -131,6 +131,7 @@ export function regionOf(mapId: MapId): RegionId {
   if (mapId.startsWith('in-jaeneomi-')) return 'jaeneomi-station';
   if (mapId.startsWith('in-white-spring-hospice-')) return 'white-spring-hospice';
   if (mapId.startsWith('in-white-spring-')) return 'white-spring-town';
+  if (mapId.startsWith('in-sunlit-')) return 'sunlit-village';
   if (mapId.startsWith('in-graben-') || mapId === 'graben-street') return 'graben';
   if (mapId.startsWith('in-') || mapId === 'village-north') return 'village';
   if (mapId === 'old-mine') return 'stone-gorge';

@@ -12,6 +12,7 @@ import { PLATEAU_FOOT_STAGE } from './plateauFoot';
 import { OLD_MINE_STAGE } from './oldMine';
 import { STONE_GORGE_STAGE } from './stoneGorge';
 import { SUNLIT_VILLAGE_STAGE } from './sunlitVillage';
+import { JORN_CELLAR_STAGE, SUNLIT_RESCUE_STAGE } from './sunlitRescue';
 import { GRABEN_BARRACKS_STAGE, GRABEN_STAGE } from './graben';
 import { GRABEN_STREET_STAGE } from './grabenStreet';
 import { GRABEN_CAMP_STAGE } from './grabenCamp';
@@ -84,7 +85,8 @@ export const MAP_STAGES: StageRegistry = {
   // 13장 「받침돌 하나」와, 예전 맵의 금 간 벽 너머
   'stone-gorge': [STONE_GORGE_STAGE],
   // 14장 「반만 읽은 편지」
-  'sunlit-village': [SUNLIT_VILLAGE_STAGE],
+  'sunlit-village': [SUNLIT_VILLAGE_STAGE, SUNLIT_RESCUE_STAGE],
+  'in-sunlit-cellar': [JORN_CELLAR_STAGE],
   'old-mine': [OLD_MINE_STAGE, HIDDEN_CACHE_STAGE],
   'forest-cave': [HIDDEN_CACHE_STAGE],
   'pass-cave': [HIDDEN_CACHE_STAGE],

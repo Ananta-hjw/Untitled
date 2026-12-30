@@ -1,4 +1,5 @@
 import { questStep } from './chapterSixParts.ts';
+import { beforeDeparture, chapterFifteenStarted } from './chapterFifteenSteps.ts';
 import { wearerStep } from './chapterThirteenSteps.ts';
 import { curfewNight } from './chapterTwelveSteps.ts';
 import type { QuestState } from './quests.ts';
@@ -53,6 +54,7 @@ export const grabenNight = (state: QuestState): boolean => curfewNight(state) ||
 /** 해받이 마을로 가는 길이 막힌 까닭. 열려 있으면 undefined */
 export function villageRoadBlock(state: QuestState): string | undefined {
   if (villageStay(state)) return undefined;
+  if (chapterFifteenStarted(state)) return beforeDeparture(state) ? '카이렌과 이리스가 숙소에서 기다린다. 함께 가자' : undefined;
   const letter = letterStep(state);
   return letter === undefined ? '벽 그늘로 이어지는 좁은 길이다. 아직은 이쪽으로 갈 일이 없다'
     : letter === Infinity ? '해받이 마을로 가는 길이다. 기사들이 모이는 대로 함께 가자'

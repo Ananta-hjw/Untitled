@@ -17,6 +17,8 @@ import { CHAPTER_ELEVEN_FOLK, GATE_ARTICLE_ID, chapterElevenNpcs } from '../../s
 import { chapterElevenDone, gateStep, grabenGateOpen, replyStep } from '../../story/chapterElevenSteps';
 import { CHAPTER_TWELVE_KNIGHTS, chapterTwelveNpcs } from '../../story/chapterTwelve';
 import { CHAPTER_FOURTEEN_FOLK, VOUCH_AT, chapterFourteenNpcs } from '../../story/chapterFourteen';
+import { CHAPTER_FIFTEEN_FOLK, chapterFifteenNpcs } from '../../story/chapterFifteen';
+import { chapterFifteenDone, chapterFifteenStarted, daysStep, kairenAway } from '../../story/chapterFifteenSteps';
 import { chapterFourteenDone, chapterFourteenStarted, guestStep, letterStep, razenAtGraben, towerNight, villageStay, vouching } from '../../story/chapterFourteenSteps';
 import { chapterThirteenDone, partyAtGorge, wearerStep } from '../../story/chapterThirteenSteps';
 import { chapterTwelveDone, chapterTwelveStarted, curfewNight, grabenCampOpen, grabenStreetOpen, sockStep, tokenStep } from '../../story/chapterTwelveSteps';
@@ -26,7 +28,7 @@ import type { QuestState } from '../../story/quests';
 import { VOUCH_HINT, VOUCH_SPOT_ID, VouchPuzzle, vouchLines } from '../../story/twoVouchers';
 import { LETTER_STONES, STONES_DONE, STONES_ID, STONE_SLOTS, STONE_WRONG, stoneText, type StoneId, type StoneSlot } from '../../story/stoneLetters';
 import { grabenProp, preloadGrabenArt } from '../grabenChapterArt';
-import { BARRACKS_REST_SPOT, BARRACKS_RULES_NINTH_SPOT, BARRACKS_RULES_SPOT, CARVED_LAWS, WORN_LINE, GATE, GATE_SHUT, GRABEN_ART, GRABEN_CITY_ROAD_SPOT, GRABEN_MAP, GRABEN_STRETCHER, LOOSE_STONES, WALL } from '../graben';
+import { BARRACKS_REST_SPOT, BARRACKS_RULES_FOURTH_SPOT, BARRACKS_RULES_NINTH_SPOT, BARRACKS_RULES_SPOT, CARVED_LAWS, WORN_LINE, GATE, GATE_SHUT, GRABEN_ART, GRABEN_CITY_ROAD_SPOT, GRABEN_MAP, GRABEN_STRETCHER, LOOSE_STONES, WALL } from '../graben';
 import { GRABEN_ILLUSTRATIONS } from '../grabenDetailArt';
 import { loadStageImage } from './frostRidge';
 import type { StageChoice, StageDefinition } from './MapStage';
@@ -140,6 +142,9 @@ export const GRABEN_STAGE: StageDefinition = {
         return undefined;
       },
       hint: (quests: QuestState) => {
+        if (chapterFifteenDone(quests)) return '그라벤 · 숙소 규칙판에 새 줄이 생겼다';
+        if (daysStep(quests) !== undefined) return daysStep(quests) === 4 ? '그라벤 · 숙소에서 카이렌이 기록을 기다린다' : '그라벤 · 서기관이 종탑 거리에서 기록을 찾아 두었다';
+        if (chapterFifteenStarted(quests)) return '그라벤의 새벽 · 숙소에서 카이렌과 이리스가 떠날 채비를 한다';
         if (chapterFourteenDone(quests)) return '그라벤 · 해받이 마을의 불이 켜지지 않았다. 기사들이 모이고 있다';
         if (towerNight(quests)) return '그라벤 · 통금이 가깝다. 종탑으로 가자';
         const letter = letterStep(quests);
@@ -190,21 +195,24 @@ function mountInscription(scene: Phaser.Scene, key: string, x: number, y: number
 /** 기사단 숙소: 이리스와, 묵은 뒤로 쉬어 갈 수 있는 침상, 그리고 진행에 맞춰 바뀌는 숙소 규칙판 */
 export const GRABEN_BARRACKS_STAGE: StageDefinition = {
   id: 'graben-barracks',
-  preload: scene => preloadNpcs(scene, CHAPTER_ELEVEN_FOLK.filter(n => n.id === 'iris')),
+  preload: (scene, quests) => preloadNpcs(scene, [
+    ...CHAPTER_ELEVEN_FOLK.filter(n => n.id === 'iris'), ...(kairenAway(quests) ? CHAPTER_FIFTEEN_FOLK.filter(n => n.id === 'kairen') : []),
+  ]),
   create: ctx => {
     const rules = ctx.scene.add.image(594, 271, GRABEN_ILLUSTRATIONS['graben-rules'].key)
       .setName('graben-barracks-rules-art').setDepth(-80).setVisible(sockStep(ctx.quests) !== undefined);
     rules.setScale(Math.min(138 / rules.width, 84 / rules.height));
     const sync = () => {
       rules.setVisible(sockStep(ctx.quests) !== undefined);
-      syncPeople(ctx, [...chapterElevenNpcs(ctx.quests, ctx.mapId), ...chapterTwelveNpcs(ctx.quests, ctx.mapId)], id => FOLK_IDS.has(id));
+      syncPeople(ctx, [...chapterElevenNpcs(ctx.quests, ctx.mapId), ...chapterTwelveNpcs(ctx.quests, ctx.mapId), ...chapterFifteenNpcs(ctx.quests, ctx.mapId)], id => FOLK_IDS.has(id));
     };
     return {
       sync,
       spots: quests => {
         const sock = sockStep(quests);
         const list = chapterElevenDone(quests) ? [{ ...BARRACKS_REST_SPOT }] : [];
-        if (sock !== 0) {
+        if (chapterFifteenDone(quests) && sock !== 0) list.push({ ...BARRACKS_RULES_FOURTH_SPOT });
+        else if (sock !== 0) {
           list.push({ ...(sock !== undefined && sock >= 1 ? BARRACKS_RULES_NINTH_SPOT : BARRACKS_RULES_SPOT) });
         }
         return list;

@@ -27,6 +27,8 @@ import { RuanDuelSkills } from './RuanDuelSkills';
 import { StoneCladPainter, stoneCladArt } from './StoneCladPainter';
 import { StoneCladSkills } from './StoneCladSkills';
 import { UndyingGardenerSkills } from './UndyingGardenerSkills';
+import { WallDescenderPainter, wallDescenderArt } from './WallDescenderPainter';
+import { WallDescenderSkills } from './WallDescenderSkills';
 
 /** 제 기술이 있는 보스와 그 기술 객체. 1장 보스는 id가 없어 'executioner'로 부른다 */
 export interface BossSkillBook {
@@ -39,6 +41,7 @@ export interface BossSkillBook {
   'pillar-warden': PillarWardenSkills;
   kargas: KargasSkills;
   'stone-clad': StoneCladSkills;
+  'wall-descender': WallDescenderSkills;
   'ash-roller': AshRollerSkills;
   'cliff-hawk': CliffHawkSkills;
 }
@@ -54,6 +57,7 @@ const SKILLS: { readonly [K in SkilledBossId]: (scene: Phaser.Scene, body: BossB
   'pillar-warden': (scene, body) => new PillarWardenSkills(body, new PillarWardenPainter(scene)),
   kargas: (scene, body) => new KargasSkills(body, new KargasPainter(scene)),
   'stone-clad': (scene, body) => new StoneCladSkills(body, new StoneCladPainter(scene)),
+  'wall-descender': (scene, body) => new WallDescenderSkills(body, new WallDescenderPainter(scene)),
   'ash-roller': (scene, body) => new AshRollerSkills(body, new AshRollerPainter(scene)),
   'cliff-hawk': (scene, body) => new CliffHawkSkills(body, new CliffHawkPainter(scene)),
 };
@@ -63,6 +67,7 @@ const ART: Partial<Record<SkilledBossId, (textures: Phaser.Textures.TextureManag
   'pillar-warden': wardenArt,
   kargas: kargasArt,
   'stone-clad': stoneCladArt,
+  'wall-descender': wallDescenderArt,
 };
 export const bossArt = (scene: Phaser.Scene, id: SkilledBossId | undefined, arena?: Arena): Array<() => void> => (id && ART[id]?.(scene.textures, arena)) ?? [];
 

@@ -11,11 +11,14 @@ import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import { CHAPTER_FOURTEEN_FOLK, JORN_AT_MIRROR, chapterFourteenNpcs } from '../../story/chapterFourteen';
 import { sunStep, villageNight } from '../../story/chapterFourteenSteps';
+import { CHAPTER_FIFTEEN_FOLK, NORA_BY_LAMP, chapterFifteenNpcs } from '../../story/chapterFifteen';
+import { mirrorBent, reliefNight, signalerStep, villageRescue } from '../../story/chapterFifteenSteps';
 import { scene as narrate } from '../../story/chapterSixParts';
 import { LIGHT_LINES, LIGHT_REPLY, LIGHT_WORDS, LIGHT_WORDS_SPOT_ID, LightWordsRun, TOWER_MESSAGE, beatText, lightWord, type Beat, type LightWordId } from '../../story/lightWords';
 import { OLD_LETTERS } from '../../story/oldLetters';
 import { PuzzleHint } from '../../story/puzzleHint';
-import type { QuestState } from '../../story/quests';
+import type { InspectSpot, QuestState } from '../../story/quests';
+import type { Interactable } from '../interactables';
 import type { MapExit, Point } from '../maps';
 import type { ShutterPainter, ShutterView } from '../shutterPainter';
 import { CROP_ROWS, FIELD_MIRRORS, HOUSE_TEXTURES, OLD_STONE, SIGNAL_STAND, SUN_POOLS, SUPPER_TABLE, TOWER_LIGHT } from '../sunlitVillage';
@@ -28,9 +31,10 @@ import { drawLetter } from './oldLetterArt';
 import { preloadGorgeCliffs } from './pilgrimGorge';
 import { PLATEAU_PROPS, registerPlateauProps } from './plateauProps';
 import { preloadSignalArt, registerSignalArt, SIGNAL_ART } from './sunlitArt';
+import { SignalEchoView } from './signalEchoView';
 import { syncPeople } from './syncPeople';
 
-const FOLK_IDS: ReadonlySet<string> = new Set(CHAPTER_FOURTEEN_FOLK.map(n => n.id));
+const FOLK_IDS: ReadonlySet<string> = new Set([...CHAPTER_FOURTEEN_FOLK, ...CHAPTER_FIFTEEN_FOLK].map(n => n.id));
 const ROW = 'sunlit-row';
 const STONE_ART = 'sunlit-old-stone';
 const SUPPER_ART = 'sunlit-supper-table';
@@ -41,7 +45,7 @@ const BEAM_END: Point = { x: SIGNAL_STAND.x - 560, y: SIGNAL_STAND.y - 330 };
 /** 통금 거리의 불빛 그림을 빌린다: 둥근 빛, 바닥에 고인 빛 */
 const GLOW = 0, POOL = 1;
 /** 거울의 유리가 달린 높이 */
-const GLASS = 58;
+const GLASS = 120;
 
 export interface SunlitVillageStage extends MapStage, ShutterPainter {
   readonly words: LightWordsRun;
@@ -92,6 +96,10 @@ class SunlitVillage implements SunlitVillageStage {
   private markKey = '';
   private greeted = false;
   private hushed = false;
+  /** 15장: 보스가 절벽 위로 달아난 동안 멀리서 끈으로 켜 둔 등불 */
+  private called = false;
+  /** 15장 서브 「꼬마 신호지기」 */
+  private readonly echo: SignalEchoView;
 
   constructor(private readonly ctx: StageContext) {
     const { scene } = ctx;
@@ -142,19 +150,24 @@ class SunlitVillage implements SunlitVillageStage {
       drawLetter(this.carving, letter, x + 0.5, y + 1.2, 10, 0xf1d9a7, 0.85);
       drawLetter(this.carving, letter, x, y, 10, 0x3c3428, 0.88);
     });
+    this.echo = new SignalEchoView(ctx, () => signalerStep(ctx.quests) === 0, NORA_BY_LAMP, open => this.open(open));
     if ((sunStep(ctx.quests) ?? 0) > 3) this.words.settle();
     this.show(ctx.quests);
   }
 
+  get liveSpots(): readonly Interactable[] { return this.echo.liveSpots; }
+  use(spotId: string): void { this.echo.use(spotId); }
+
   sync(quests: QuestState): void {
     if ((sunStep(quests) ?? 0) > 3) this.words.settle();
-    syncPeople(this.ctx, chapterFourteenNpcs(quests, this.ctx.mapId), id => FOLK_IDS.has(id));
+    syncPeople(this.ctx, [...chapterFourteenNpcs(quests, this.ctx.mapId), ...chapterFifteenNpcs(quests, this.ctx.mapId)], id => FOLK_IDS.has(id));
     this.show(quests);
   }
 
   update(now: number, dt: number): void {
     this.climbers.update(now);
     this.revealStone(dt * 1000);
+    this.echo.update(now);
     const step = sunStep(this.ctx.quests);
     if (step === 1 && !this.jornWalked) {
       const jorn = this.ctx.npcById('jorn');
@@ -221,8 +234,24 @@ class SunlitVillage implements SunlitVillageStage {
     this.light[0]!.setTint(view && view.danger > 0.35 ? 0xff9a6a : 0xffffff);
   }
 
+  beacon(lit: boolean): void {
+    if (lit === this.called) return;
+    this.called = lit;
+    this.open(lit);
+    this.beam.setVisible(lit);
+  }
+
+  /** 그날 밤: 요른이 불을 켜고, 종탑이 읽었다고 답한다 */
+  inspectionLine(spot: InspectSpot, index: number): void {
+    if (spot !== 'supper-again') return;
+    this.open(true);
+    this.beam.setVisible(true);
+    this.showTower(index === 1);
+  }
+
   destroy(): void {
     this.climbers.destroy();
+    this.echo.destroy();
     for (const part of [...this.props, ...this.sunbeams, ...this.pools, ...this.light, this.beam, ...this.tower, this.lantern, this.nightMirror, this.marks, this.emptyTable, this.supper, this.carving, ...this.stoneLight]) part.destroy();
   }
 
@@ -258,8 +287,12 @@ class SunlitVillage implements SunlitVillageStage {
   }
 
   private show(quests: QuestState): void {
-    const step = sunStep(quests), night = villageNight(quests), dusk = step === 2;
-    for (const part of [...this.sunbeams, ...this.pools]) part.setVisible(!night && !dusk);
+    const step = sunStep(quests), night = villageNight(quests), dusk = step === 2 || reliefNight(quests);
+    // 15장: 마을을 구하는 날에는 거울이 덮여 있고, 셋째 거울은 펴기 전까지 볕을 모으지 못한다.
+    const dark = night || dusk || villageRescue(quests), bent = mirrorBent(quests);
+    this.sunbeams.forEach((part, i) => part.setVisible(!dark && !(bent && i >= 4)));
+    this.pools.forEach((part, i) => part.setVisible(!dark && !(bent && i === 2)));
+    this.props[2]!.setVisible(!bent);
     this.supper.setVisible(dusk);
     this.emptyTable.setVisible(!dusk);
     this.carving.setVisible(step === 6);
@@ -268,7 +301,7 @@ class SunlitVillage implements SunlitVillageStage {
     this.revealStone(0);
     if (step !== 3) this.showTower(false);
     this.nightMirror.setVisible(night);
-    if (!this.view) {
+    if (!this.view && !this.called) {
       const sending = step === 3 && this.ctx.now < this.replyUntil;
       this.open(sending);
       this.signalHands(sending);

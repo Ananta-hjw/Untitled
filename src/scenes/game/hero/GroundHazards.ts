@@ -10,6 +10,7 @@ import { DRIFTING_WEIGHT, FROST_BAT } from '../../../combat/mobPatterns.ts';
 import { CLIFF_HAWK } from '../../../combat/plateauFoes.ts';
 import { PILLAR_WARDEN } from '../../../combat/pillarWarden.ts';
 import { STONE_CLAD } from '../../../combat/stoneClad.ts';
+import { WALL_DESCENDER } from '../../../combat/wallDescender.ts';
 import { GARDENER } from '../../../combat/undyingGardener.ts';
 import type { Npc } from '../../../entities/Npc';
 import type { CombatFeedback } from '../CombatFeedback';
@@ -153,6 +154,11 @@ const HAZARD_RULES: Partial<Record<HazardKind, HazardRule>> = {
   'stone-spikes': {
     what: '솟는 돌', scale: STONE_CLAD.spikes.damageScale, color: '#d8c4a8', push: STONE_CLAD.spikes.push, heavy: true,
     burst: thump(170, 0.006),
+  },
+  // 벽을 내려온 자 (combat/wallDescender.ts)
+  'wall-plunge': {
+    what: '내리꽂기', scale: WALL_DESCENDER.plunge.damageScale, color: '#d8c4a8', push: WALL_DESCENDER.plunge.push, heavy: true,
+    burst: thud({ shake: [280, 0.011], heavySound: true, dust: [12, 120], crater: 1.1 }),
   },
   // 부식의 집행자 2페이즈의 장막
   veil: {

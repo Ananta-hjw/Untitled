@@ -17,6 +17,8 @@ export interface ShutterView {
 export interface ShutterPainter {
   /** 싸우는 동안의 덧문을 그린다. 끝나면 undefined */
   shutter(view: ShutterView | undefined): void;
+  /** 15장 보스전: 요른과 이리스가 멀리서 끈을 당겨 등불을 켜고 끈다 */
+  beacon(lit: boolean): void;
   climberMotion?(kind: 'descent' | 'recoil', at: Point, now: number): void;
   clearClimberDescents?(): void;
 }

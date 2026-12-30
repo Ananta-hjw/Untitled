@@ -221,6 +221,19 @@ const SCENARIOS = [
   ['반만 읽은 편지 책상', mainAt('half-read-letter', 3), ['in-graben-barracks', 'graben-street']],
   ['반만 읽은 편지 종탑', mainAt('half-read-letter', 4), ['graben-street', 'graben', 'in-graben-barracks']],
   ['반만 읽은 편지 끝', withSide(mainsThrough('half-read-letter'), 'ladle-and-half', 1), ['graben', 'graben-street', 'graben-camp', 'in-graben-barracks', 'sunlit-village']],
+  // 15장
+  ['꺼진 신호대 새벽', mainAt('dark-beacon', 0), ['in-graben-barracks', 'graben', 'graben-street']],
+  ['꺼진 신호대 흔적', mainAt('dark-beacon', 1), ['sunlit-village']],
+  ['꺼진 신호대 떼', mainAt('dark-beacon', 2), ['sunlit-village']],
+  ['꺼진 신호대 창고 문', mainAt('dark-beacon', 4), ['sunlit-village', 'in-sunlit-cellar']],
+  ['창고 안의 사람들', mainAt('cellar-people', 0), ['in-sunlit-cellar', 'sunlit-village']],
+  ['창고 안의 사람들 거울', mainAt('cellar-people', 2), ['sunlit-village', 'in-sunlit-cellar']],
+  ['창고 안의 사람들 어귀', mainAt('cellar-people', 3), ['sunlit-village']],
+  ['사흘과 반나절 보스', mainAt('three-days', 0), ['sunlit-village']],
+  ['사흘과 반나절 그날 밤', mainAt('three-days', 1), ['sunlit-village']],
+  ['사흘과 반나절 도장', withSide(mainAt('three-days', 3), 'bent-mirror', 0), ['graben-street', 'graben', 'sunlit-village', 'in-sunlit-cellar']],
+  ['사흘과 반나절 숙소', withSide(mainAt('three-days', 4), 'little-signaler', 0), ['in-graben-barracks', 'sunlit-village']],
+  ['사흘과 반나절 끝', mainsThrough('three-days'), ['graben', 'graben-street', 'in-graben-barracks', 'graben-camp', 'sunlit-village', 'in-sunlit-cellar']],
 ];
 
 // ---------------------------------------------------------------- 지문

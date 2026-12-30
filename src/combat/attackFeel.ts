@@ -310,6 +310,13 @@ export function combatCameraOffset(
   };
 }
 
+/** 높은 데 붙은 보스(watch)를 올려다보는 치우침: 화면에 들어올 만큼만, 상한까지 올린다 */
+export function watchOffset(hero: { x: number; y: number }, watch: { x: number; y: number }): { x: number; y: number } {
+  const { cameraWatchAbove, cameraWatchMaxY, cameraBossWeight, cameraBossMaxX } = STYLE_COMBAT;
+  const lift = Math.max(0, Math.min(cameraWatchMaxY, hero.y - cameraWatchAbove - watch.y));
+  return { x: Math.max(-cameraBossMaxX, Math.min(cameraBossMaxX, (watch.x - hero.x) * cameraBossWeight)), y: -lift || 0 };
+}
+
 /** 프레임률에 독립적인 지수 보간으로 카메라 오프셋을 부드럽게 따라간다. */
 export function smoothCameraOffset(
   current: { x: number; y: number },

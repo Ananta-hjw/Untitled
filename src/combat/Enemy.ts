@@ -86,6 +86,7 @@ type State = 'wander' | 'chase' | 'footwork' | 'windup' | 'recover' | 'roar' | '
  * 서리 박쥐(7장): 급강하(bat-dive: 바닥 범위 공격).
  * 카르가스(10장): 불고리(fire-ring)와 뒤이은 역파동(fire-echo)은 막을 수 없는 바닥 공격, 불타는 가장자리(edge-fire)와 불벽(fire-wall)은
  * 닿아 있는 동안 조금씩 데는 바닥, 벽이 섬(wall-up)·꺾임(bounce)·뿔의 불이 커짐(horn-lit)은 맞히지 않는다(연출).
+ * 벽을 내려온 자(15장): 내리꽂기(wall-plunge)는 막을 수 없는 바닥 공격이다.
  * 돌을 껴입는 자(13장): 떨어지는 돌(rock-rain), 내리꽂기(rock-crash), 솟는 돌(stone-spikes)은 막을 수 없는 바닥 공격, 나머지는 돌을 입고 벗은 일의 알림이다(맞히지 않는다).
  */
 export type HazardKind = 'pool' | 'veil' | 'pop' | 'rain' | 'pillar' | 'heal' | 'downpour' | 'sweep' | 'slam' | 'feast' | 'weight-slam' | 'bat-dive'
@@ -93,7 +94,7 @@ export type HazardKind = 'pool' | 'veil' | 'pop' | 'rain' | 'pillar' | 'heal' | 
   | 'pillar-tether' | 'stone-drop'
   | 'fire-ring' | 'fire-echo' | 'edge-fire' | 'fire-wall' | 'wall-up' | 'bounce' | 'horn-lit' | 'fissure' | 'fire-trail' | 'volley'
   | 'rock-rain' | 'rock-crash' | 'stone-spikes' | 'paw-off' | 'back-off' | 'tail-off' | 'mantle-on' | 'mantle-off' | 'grain-shown' | 'plates-on' | 'bloom'
-  | 'fire-leap' | 'feint-brake' | 'ember-cut' | 'ember-fed';
+  | 'fire-leap' | 'feint-brake' | 'ember-cut' | 'ember-fed' | 'wall-plunge';
 export type HazardHandler = (enemy: Enemy, kind: HazardKind, hit: boolean, dirX: number, dirY: number) => void;
 
 /** 적 공격이 닿기 직전 예고 안광을 띄울 위치, 안광 종류(parry/charge/dodge), 실제 타격까지 남은 예고 시간(ms) */
@@ -1478,6 +1479,9 @@ export class Enemy {
     g.fillStyle(0xffffff, 0.3 + 0.3 * t).fillEllipse(c.x, c.y, rx * 2 * t, ry * 2 * t);
     g.lineStyle(4, 0xffb04a, 0.5 + 0.5 * blink).strokeEllipse(c.x, c.y, rx * 2, ry * 2);
   }
+
+  /** 높은 데 붙어 있을 때 카메라가 올려다볼 자리 */
+  get perch(): { x: number; y: number } | undefined { return this.character.alive ? this.skills?.perch : undefined; }
 
   get untouchable(): boolean {
     return this.state === 'roar' || this.kind === 'mist-weaver' || this.blink !== undefined

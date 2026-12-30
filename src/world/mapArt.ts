@@ -1,3 +1,4 @@
+import cellarGround from '../assets/chapter15/cellar/ground.webp?url';
 import barracksGround from '../assets/maps/graben/interiors/barracks-ground.webp?url';
 import pilgrimInnGround from '../assets/maps/white-spring-town/interiors/pilgrim-inn-ground.webp?url';
 import townHallGround from '../assets/maps/white-spring-town/interiors/town-hall-ground.webp?url';
@@ -61,6 +62,7 @@ import oldMineGround from '../assets/maps/old-mine/ground.json';
 import hiddenCaveGround from '../assets/maps/hidden-cave/ground.json';
 import { OLD_MINE, STONE_GORGE } from './stoneGorge';
 import { SUNLIT_VILLAGE } from './sunlitVillage';
+import { JORN_CELLAR } from './jornCellar';
 import { GRABEN, GRABEN_BARRACKS } from './graben';
 import { GRABEN_STREET } from './grabenStreet';
 import { GRABEN_CAMP } from './grabenCamp';
@@ -73,6 +75,7 @@ import type { GameMap } from './maps';
 const URLS: Record<string, string> = {
   'mind-ring': mindRingGround,
   [GRABEN_BARRACKS]: barracksGround,
+  [JORN_CELLAR]: cellarGround,
   [STATION_OFFICE_ID]: stationOfficeGround,
   [WHITE_SPRING_INN_ID]: pilgrimInnGround, [WHITE_SPRING_HALL_ID]: townHallGround,
   [HOSPICE_WARD]: wardGround, [HOSPICE_HERB_ROOM]: herbRoomGround, [HOSPICE_PRAYER_ROOM]: prayerRoomGround, 'refugee-camp': campGround, 'in-jaeneomi-tavern': tavernGround, 'in-jaeneomi-backroom': backroomArt, 'in-jaeneomi-apothecary': apothecaryGround, home, linea, chief, clinic, hall, store, smithy, inn, 'south-field': field, 'reed-swamp': swamp, 'abandoned-foundry': foundry, 'mist-island': island, 'east-bank': eastBank, 'willow-field': willowField };

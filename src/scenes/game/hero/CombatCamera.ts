@@ -1,5 +1,5 @@
 import { STYLE_COMBAT } from '../../../config.ts';
-import { combatCameraOffset, smoothCameraOffset } from '../../../combat/attackFeel.ts';
+import { combatCameraOffset, smoothCameraOffset, watchOffset } from '../../../combat/attackFeel.ts';
 
 interface Spot {
   x: number;
@@ -25,11 +25,11 @@ export class CombatCamera {
     this.leadAt = now;
   }
 
-  /** 싸우는 동안의 치우침. boss는 맞서고 있는 보스 */
-  follow(now: number, dtSec: number, hero: Spot, boss: Spot | undefined): Readonly<Spot> {
+  /** 싸우는 동안의 치우침. boss는 맞서고 있는 보스, watch는 높은 데서 노려보는 보스의 머리 */
+  follow(now: number, dtSec: number, hero: Spot, boss: Spot | undefined, watch?: Spot): Readonly<Spot> {
     const age = now - this.leadAt;
     const ratio = age >= 0 && age < STYLE_COMBAT.cameraLeadDecayMs ? 1 - age / STYLE_COMBAT.cameraLeadDecayMs : 0;
-    const target = combatCameraOffset(hero, ratio > 0 ? this.leadDir : undefined, ratio, boss);
+    const target = watch ? watchOffset(hero, watch) : combatCameraOffset(hero, ratio > 0 ? this.leadDir : undefined, ratio, boss);
     this.offset = smoothCameraOffset(this.offset, target, dtSec, FOLLOW_SPEED);
     return this.offset;
   }

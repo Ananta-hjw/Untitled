@@ -6,6 +6,8 @@ import quarryDayUrl from '../assets/chapter13/cards/quarry-day.webp?url';
 import quarryDuskUrl from '../assets/chapter13/cards/quarry-dusk.webp?url';
 import gateDawnUrl from '../assets/chapter14/cards/gate-dawn.webp?url';
 import windowDawnUrl from '../assets/chapter14/cards/window-dawn.webp?url';
+import villageDawnUrl from '../assets/chapter15/cards/start.webp?url';
+import villageReliefUrl from '../assets/chapter15/cards/end.webp?url';
 import type { ChapterCardId, ChapterCardView } from '../story/chapterCards';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
@@ -18,6 +20,8 @@ const CARD_ART: Partial<Record<ChapterCardId, { readonly key: string; readonly u
   'end-13': { key: 'chapter-card-quarry-dusk', url: quarryDuskUrl },
   'start-14': { key: 'chapter-card-graben-gate-dawn', url: gateDawnUrl },
   'end-14': { key: 'chapter-card-graben-window-dawn', url: windowDawnUrl },
+  'start-15': { key: 'chapter-card-sunlit-dawn', url: villageDawnUrl },
+  'end-15': { key: 'chapter-card-sunlit-relief', url: villageReliefUrl },
 };
 
 /** 카드 연출의 시간(ms, 그리는 시계) */

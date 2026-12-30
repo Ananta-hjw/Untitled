@@ -35,6 +35,26 @@ export const CROP_ROWS: readonly (Point & { readonly width: number })[] = [
 ];
 export const OLD_STONE: Point = { x: 3010, y: 720 };
 export const SUPPER_TABLE: Point = { x: 2430, y: 1900 };
+/** 지하 창고의 문 앞 (15장에 안이 열린다: world/jornCellar.ts) */
+export const CELLAR_FRONT: Point = { x: 1560, y: 1992 };
+
+// ---------------------------------------------------------------- 15장 「반나절」의 자리
+/** 「지붕 위의 떼」의 싸움터와, 카이렌이 짚는 자리, 벽타기가 뛰어내리는 자리와 그 지붕 */
+export const SWARM_ARENA: Arena = { x: 1500, y: 1440, rx: 620, ry: 300 };
+export const SWARM_MARKS: readonly Point[] = [
+  { x: 1240, y: 1370 }, { x: 1500, y: 1290 }, { x: 1770, y: 1380 }, { x: 1700, y: 1580 }, { x: 1330, y: 1590 }, { x: 1510, y: 1460 },
+];
+export const SWARM_LANDINGS: readonly Point[] = [
+  { x: 1190, y: 1560 }, { x: 1850, y: 1560 }, { x: 1130, y: 1380 }, { x: 1900, y: 1370 }, { x: 1560, y: 1660 }, { x: 1340, y: 1240 },
+];
+/** 벽을 내려온 자와 싸우는 신호대 아래. 위쪽 테가 절벽 바로 밑이다 */
+export const DESCENDER_ARENA: Arena = { x: 2620, y: 900, rx: 728, ry: 352 };
+/** 신호대의 불빛에 끌려 뛰어내리는 자리 */
+export const LAMP_LURE: Point = { x: 2560, y: 1160 };
+/** 창고에서 어귀까지 사람들이 숨었다 가는 자리 */
+export const HIDING_PATH: readonly Point[] = [{ x: 1560, y: 2050 }, { x: 1130, y: 1985 }, { x: 520, y: 2140 }, { x: 240, y: 1500 }];
+/** 큰 놈이 절벽에 붙어 마을을 내려다보는 자리 */
+export const WATCHER_PERCH: Point = { x: 1600, y: 430 };
 
 const cliffRow = (y: number, shift: number): VillageProp[] => Array.from({ length: 6 }, (_, i) =>
   ({ frame: 'cliff-straight', texture: GORGE_CLIFF_TEXTURES[(i + shift) % 2]!, x: 180 + shift * 320 + i * 660, y, width: 740 }));
@@ -76,5 +96,8 @@ export const SUNLIT_VILLAGE_MAP: GameMap = {
     { to: 'graben-camp', zone: { left: 0, top: 1250, right: 110, bottom: 1550 }, arrive: CAMP_FROM_VILLAGE,
       label: '◀ 성벽 밖 야영지', labelAt: { x: 250, y: 1220 } },
   ],
-  interactables: [],
+  interactables: [
+    { id: 'door-sunlit-cellar', ...CELLAR_FRONT, radius: 72, markerHeight: 150, reach: { rx: 85, up: 41, down: 58 },
+      enter: { to: 'in-sunlit-cellar', at: { x: 768, y: 760 }, label: '지하 창고', guideToInspection: true } },
+  ],
 };

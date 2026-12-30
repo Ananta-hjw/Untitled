@@ -368,6 +368,9 @@ export const STYLE_COMBAT = {
   cameraBossMaxX: 110,
   cameraBossMaxY: 54,
   cameraBossMaxRange: 680,
+  /** 벽처럼 높은 데 붙은 보스를 올려다볼 때: 화면 위쪽 정보 줄 아래로 보이는 높이(발에서 위로)와, 그만큼 올려 볼 수 있는 상한(px) */
+  cameraWatchAbove: 410,
+  cameraWatchMaxY: 115,
   /** 바닥 검흔·균열 잔흔 유지 시간(게임 시계 ms) */
   groundScarSlashMs: 2800,
   groundScarCraterMs: 3400,

@@ -15,6 +15,8 @@ import {
   bountyBoardOpen, chapterTwelveDone, CURFEW_QUEST, curfewDusk, curfewNight, curfewStep, firstBountyActive, tokenStep,
 } from '../../story/chapterTwelveSteps';
 import { CHAPTER_FOURTEEN_FOLK, LETTER_CLOTH, chapterFourteenNpcs } from '../../story/chapterFourteen';
+import { chapterFifteenDone, chapterFifteenStarted, daysStep } from '../../story/chapterFifteenSteps';
+import { DESKS, DESK_DONE, DESK_ORDER, DESK_WRONG, STAMPS, THREE_DAYS_SPOT_ID, desk, type DeskId, type Stamp } from '../../story/threeDaysRoad';
 import { chapterFourteenDone, letterDusk, letterStep, razenAtGraben, towerNight, vouching } from '../../story/chapterFourteenSteps';
 import { scene as narrate } from '../../story/chapterSixParts';
 import { CURFEW_DIFF_COUNT, CURFEW_SPOTS, CurfewPatrolRun } from '../../story/curfewPatrol';
@@ -72,6 +74,9 @@ class GrabenStreetStage implements MapStage {
   private spotsCache: Interactable[] = [];
   /** 14장 메인 3: 라젠이 펴 놓은 서신과 글자 맞추기 (story/oldLetters.ts) */
   private readonly letters = new MatchPuzzle<LetterMeaning, OldLetter>(OLD_LETTERS, MEANINGS.map(m => m.id));
+  /** 15장 메인 3: 늦은 명령서의 도장 여섯 (story/threeDaysRoad.ts) */
+  private readonly stamps = new MatchPuzzle<DeskId, Stamp>(STAMPS, DESKS.map(d => d.id));
+  private readonly stampNudge = new PuzzleHint();
   private readonly cloth: Phaser.GameObjects.Graphics;
   private readonly letter: Phaser.GameObjects.Image;
   private readonly card: LetterCard;
@@ -142,6 +147,7 @@ class GrabenStreetStage implements MapStage {
 
   choice(spotId: string): StageChoice | undefined {
     if (spotId === OLD_LETTERS_SPOT_ID) return this.letterChoice();
+    if (spotId === THREE_DAYS_SPOT_ID) return this.stampChoice();
     if (spotId !== BOUNTY_BOARD_ID) return undefined;
     const { ctx } = this;
     const save = parseBountySave(ctx.readSave(BOUNTY_SAVE_KEY));
@@ -210,6 +216,24 @@ class GrabenStreetStage implements MapStage {
     return curfewNight(quests) ? '통금 순찰 중이다. 달라진 곳과 종탑을 마저 살피자' : undefined;
   }
 
+  private stampChoice(): StageChoice | undefined {
+    const { stamps } = this, stamp = stamps.current;
+    if (!stamp || daysStep(this.ctx.quests) !== 3) return undefined;
+    const settled = stamps.settled.map(s => desk(s.answer).name);
+    return {
+      title: `도장 ${stamps.settled.length + 1}/${STAMPS.length} · 받은 때 ${stamp.from}, 넘긴 때 ${stamp.to}`,
+      hint: settled.length ? `지금까지: ${settled.join(' → ')}` : '어느 책상에서 찍은 도장일까? 앞서 끝나야 하는 일을 생각한다',
+      options: DESKS.filter(d => stamps.open.includes(d.id)).map(({ id, name }) => ({ label: name, choose: () => {
+        if (!stamps.place(id)) {
+          this.stampNudge.miss();
+          return { lines: this.stampNudge.due(0) ? [...DESK_WRONG, ...DESK_ORDER] : DESK_WRONG };
+        }
+        if (stamps.done) return { lines: DESK_DONE, records: 'three-days-road' as const };
+        return { lines: [{ speaker: '늦은 명령서', text: `${name}. ${stamp.from}에 받아 ${stamp.to}에 넘겼다. 꼭 반나절이다.` }] };
+      } })),
+    };
+  }
+
   hint(quests: QuestState): string | undefined {
     switch (letterStep(quests)) {
       case 0: case 2: return '해 질 녘 종탑 거리 · 분수 아래쪽에서 라젠이 기다린다';
@@ -218,6 +242,11 @@ class GrabenStreetStage implements MapStage {
       case 4: return '종탑 거리의 밤 · 북쪽 종탑에 오르자';
       case 5: return '종탑 거리의 밤 · 이리스가 벽 그늘을 보고 있다';
     }
+    if (chapterFifteenDone(quests)) return '종탑 거리 · 서기관 청사의 불이 요즘은 일찍 꺼진다';
+    if (daysStep(quests) === 2) return '종탑 거리 · 서기관이 늦은 명령서를 찾아 두었다';
+    if (daysStep(quests) === 3) return '종탑 거리 · 서기관 곁에 펴 놓은 명령서의 도장을 맞춰 보자';
+    if (daysStep(quests) === 4) return '종탑 거리 · 기록을 숙소의 카이렌에게 전하자';
+    if (chapterFifteenStarted(quests)) return '종탑 거리의 새벽 · 카이렌과 이리스는 숙소에 있다';
     if (chapterFourteenDone(quests)) return '종탑 거리 · 다들 남서쪽 벽 그늘을 한 번씩 돌아본다';
     if (vouching(quests)) return '종탑 거리 · 라젠을 아는 사람이 있는지 물어보자';
     if (chapterTwelveDone(quests)) return '종탑 거리 · 낮의 일상이 이어지고, 현상금 게시판도 열려 있다';
