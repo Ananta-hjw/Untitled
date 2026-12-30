@@ -54,6 +54,9 @@ const PROPS: VillageProp[] = [
   // 갈림길 어귀와 야영지 쪽 이정표
   { frame: 'sign', x: 420, y: 300, width: 80, label: '연못골', footprint: { rx: 14, ry: 10 } },
   { frame: 'sign', x: 3060, y: 1880, width: 80, label: '피난민 야영지', footprint: { rx: 14, ry: 10 } },
+  // 13장 파쇄 일격으로 여는 숨은 보스 굴(서리 바위 굴)
+  { id: 'ridge-cracked-boulder', frame: 'cracked-wall', texture: 'ridge-cracked-boulder-closed', x: 1620, y: 265, width: 280,
+    footprint: { rx: 112, ry: 38, offsetY: -18, shape: 'rect' } },
 ];
 
 export const FROST_RIDGE_ROAD: GameMap = {

@@ -69,8 +69,11 @@ export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
     }
   }
   for (const prop of map.props) {
-    if (prop.frame === 'cracked-wall' && prop.texture && !scene.textures.exists(prop.texture)) {
-      scene.load.image(prop.texture, crackedWallUrls[`../assets/maps/cracked-walls/${prop.texture}.webp`]);
+    if (prop.frame !== 'cracked-wall') continue;
+    const keys = prop.id ? [`${prop.id}-closed`, `${prop.id}-open`] : prop.texture ? [prop.texture] : [];
+    for (const key of keys) {
+      const url = crackedWallUrls[`../assets/maps/cracked-walls/${key}.webp`];
+      if (url && !scene.textures.exists(key)) scene.load.image(key, url);
     }
   }
   // 다른 맵의 그림을 빌려 쓰는 맵(4장 재너미 역참, 9장 순례 협곡)도 소품의 텍스처 이름으로 알아본다.

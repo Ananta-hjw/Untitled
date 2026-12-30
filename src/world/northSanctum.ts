@@ -109,7 +109,10 @@ export const NORTH_RUINS_SANCTUM: GameMap = {
   hint: '안쪽 성소 · 차고 마른 공기가 고여 있습니다',
   bounds: { left: R.weight.left, top: R.sanctum.top, right: R.fire.right, bottom: 3000 },
   artBounds: { left: 0, top: 0, right: 3432, bottom: 3000 },
-  props: [],
+  props: [{
+    id: 'sanctum-void-door', frame: 'cracked-wall', texture: 'sanctum-void-door-closed',
+    x: 900, y: 310, width: 230, footprint: { rx: 88, ry: 30, offsetY: -16, shape: 'rect' },
+  }],
   buildings: [],
   obstacles: [
     ...wallObstacles(SANCTUM_HORIZONTAL, SANCTUM_VERTICAL),
@@ -123,5 +126,8 @@ export const NORTH_RUINS_SANCTUM: GameMap = {
     { to: NORTH_RUINS, zone: { left: STAIR_GAP.left, top: 2920, right: STAIR_GAP.right, bottom: 3000 }, arrive: { x: STONE_DOOR.x, y: STONE_DOOR.y + 150 },
       label: '▼ 외곽 회랑', labelAt: { x: MIDDLE, y: 2905 } },
   ],
-  interactables: [],
+  interactables: [{
+    id: 'sanctum-void-door', x: 900, y: 375, radius: 95, markerHeight: 110,
+    inspect: { label: '봉인된 심층 결계 문', text: '성소 한쪽에 검붉은 기운이 얽힌 오래된 문이 닫혀 있다. 이음새를 끊을 힘이 필요하다.' },
+  }],
 };

@@ -59,6 +59,9 @@ const PROPS: VillageProp[] = [
   { frame: 'dead-tree', texture: 'east-pass-dead-tree', x: 430, y: 1370, width: 200, footprint: { rx: 44, ry: 24 } },
   pine(170, 1180), pine(860, 2160), pine(2020, 2190), pine(2700, 2180), pine(3290, 1420), pine(200, 2140),
   { frame: 'sign', x: 360, y: 1580, width: 90, label: '채석장', footprint: { rx: 16, ry: 12 } },
+  // 29장 허무로 여는 채석장 끝 잿빛 균열
+  { id: 'gorge-void-rift', frame: 'cracked-wall', texture: 'gorge-void-rift-closed', x: 2700, y: 525, width: 240,
+    footprint: { rx: 94, ry: 32, offsetY: -16, shape: 'rect' } },
 ];
 
 export const STONE_GORGE_MAP: GameMap = {
@@ -82,7 +85,10 @@ export const STONE_GORGE_MAP: GameMap = {
     { to: GRABEN_CAMP, zone: { left: 0, top: 1600, right: 110, bottom: 1900 }, arrive: CAMP_FROM_GORGE,
       label: '◀ 성벽 밖 야영지', labelAt: { x: 250, y: 1930 } },
   ],
-  interactables: [],
+  interactables: [{
+    id: 'gorge-void-rift', x: 2700, y: 580, radius: 95, markerHeight: 110,
+    inspect: { label: '채석장 끝 잿빛 균열', text: '절벽 끝에 검붉게 일렁이는 틈이 갈라져 있다. 보통 힘으로는 열 수 없는 낯선 결계다.' },
+  }],
 };
 
 /** 금 간 벽을 깬 뒤 옛 갱도로 들어가는 자리 (13장이 열리면 world/stages/stoneGorge.ts가 내놓는다) */

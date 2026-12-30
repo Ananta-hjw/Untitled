@@ -2236,11 +2236,9 @@ export class GameScene extends Phaser.Scene {
       spawn: (at, now, home) => {
         const enemy = new Enemy(this, at.key, at.x, at.y, at.level, !!at.boss && !at.midBoss, at.midBoss);
         this.enemies.push(enemy);
-        // 중간 보스는 이야기 속 적: 다시 나타나지 않고, 처치는 그 싸움(encounter)으로 센다.
-        if (at.midBoss) {
-          this.storyFoes.add(enemy);
-          enemy.startMidBoss(now, home);
-        }
+        // 중간 보스와 숨은 보스는 이야기 속 적: 다시 나타나지 않는다.
+        if (at.midBoss || at.story) this.storyFoes.add(enemy);
+        if (at.midBoss) enemy.startMidBoss(now, home);
         return enemy;
       },
       enter: (boss, line, now, barName, title) => {
@@ -4482,10 +4480,12 @@ export class GameScene extends Phaser.Scene {
     this.impacts.screenFlash(0x8c1010, 0.22, 420);
     this.impacts.impact(c.x, c.y - 90, 0, -1, 'finisher', now, c.y);
     this.impacts.dust(c.x, c.y, 14, now, 120);
-    this.hud.showCallout(`${enemy.stats.name}가 포효한다!`);
+    this.hud.showCallout(`${this.bossFight.barName ?? enemy.stats.name}가 포효한다!`);
   }
 
   private onBossDefeated(enemy: Enemy): void {
+    const barName = this.bossFight.barName ?? enemy.stats.name;
+    const title = this.bossFight.title ?? bossTitle(enemy.kind, enemy.midBoss);
     this.bossFight.defeated();
     this.bossHud?.hideBar();
     this.bossRoarUntil = 0;
@@ -4504,13 +4504,12 @@ export class GameScene extends Phaser.Scene {
     this.feedback.zoom(1.1, 160, 640);
     this.timeFeel.hitStop(110);
     // 칭호가 있는 보스는 느린 화면과 위아래 띠 속에 「격파」와 이름, 칭호를 띄운다 (combat/bossTitles.ts).
-    const title = bossTitle(enemy.kind, enemy.midBoss);
     if (title && this.bossHud) {
-      this.bossHud.showFinale(enemy.stats.name, title, this.now);
+      this.bossHud.showFinale(barName, title, this.now);
       this.timeFeel.slowOut(Math.min(BOSS_FINALE.slowScale, 0.18), Math.max(BOSS_FINALE.slowMs, 420));
     } else {
       this.timeFeel.slowOut(0.18, 380);
-      this.hud.showCallout(`${enemy.stats.name}를 쓰러뜨렸다!`);
+      this.hud.showCallout(`${barName}를 쓰러뜨렸다!`);
     }
   }
 

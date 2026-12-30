@@ -12548,9 +12548,9 @@ test('13장 서브와 숨은 굴: 돌탑 일곱 개를 쌓고, 예전 금 간 �
     const towerArt = s.children.getByName('tower-stone-7').texture.key;
     talk('npc-old-mason'); flush();
     const plumb = JSON.stringify(s.character).includes('mason-plumb');
-    s.scene.restart({ map: 'west-forest', at: { x: 400, y: 1100 } }); await ready('west-forest');
     s.learnSkill('shatter'); step(3);
-    const gate = HIDDEN_GATES.length === 3, wall = s.interactables.find(p => p.needs === 'shatter');
+    s.scene.restart({ map: 'west-forest', at: { x: 400, y: 1100 } }); await ready('west-forest');
+    const gate = HIDDEN_GATES.filter(g => g.needs === 'shatter').length === 5, wall = s.interactables.find(p => p.needs === 'shatter');
     for (const e of [...s.enemies]) if (e.character.alive) e.kill();
     let broke = false;
     for (const [x, y] of [[90, 0], [0, 90], [-90, 0], [0, -90]]) { if (broke || !s.walkArea.contains(wall.x + x, wall.y + y)) continue; shatter(wall.x + x, wall.y + y, -Math.sign(x), -Math.sign(y)); flush(); step(5); broke = !s.interactables.some(p => p.needs === 'shatter'); }

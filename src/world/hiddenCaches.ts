@@ -1,5 +1,6 @@
 /**
- * 숨은 자리의 오래된 상자 (13장). 한 번 열면 다시 채워지지 않는다. 그림과 여는 일은 world/stages/hiddenCaches.ts.
+ * 숨은 굴 14곳과 옛 갱도의 오래된 상자. 한 번 열면 다시 채워지지 않는다. 그림과 여는 일은 world/stages/hiddenCaches.ts.
+ * 능력 잠금 숨은 구역 및 숨은 보스 방의 보상에는 골드·고유 장신구·무기/방어구 승급 재료가 포함된다(docs/metroidvania-design.md).
  * Phaser를 쓰지 않아 tools/hidden-caves.test.mjs가 직접 불러 검사한다.
  */
 import type { GearId } from '../items/equipment.ts';
@@ -17,12 +18,98 @@ export interface HiddenCache {
   /** 열 때 시온의 말 */
   readonly line: string;
 }
+
 export const HIDDEN_CACHES: readonly HiddenCache[] = [
-  { map: 'forest-cave', at: CAVE_CACHE_AT, gold: 800, line: '(상자 뚜껑 안쪽에 아이 글씨가 있다. "우리 비밀 금고. 어른 출입 금지.")' },
-  { map: 'pass-cave', at: CAVE_CACHE_AT, gold: 300, gear: ['ice-bead-necklace'], line: '(얼음처럼 차가운 구슬 목걸이. 손에 쥐어도 따뜻해지지 않는다.)' },
-  { map: 'foundry-cave', at: CAVE_CACHE_AT, gold: 900, items: [{ id: 'antidote-herb', count: 2 }], line: '(종을 팔고 받은 돈 같다. 꾸러미마다 마을 이름이 적혀 있다.)' },
-  { map: 'old-mine', at: { x: 480, y: 330 }, gold: 500, items: [{ id: 'antidote-herb', count: 2 }], line: '(석공들이 숨겨 둔 비상 주머니다. 쪽지가 있다. "꺼내 쓰고 채워 놓을 것. 안 채우면 밥 없음.")' },
+  // ① 파쇄 일격 숨은 굴 5곳 (13장부터 즉시 진입 가능)
+  {
+    map: 'forest-cave', at: CAVE_CACHE_AT, gold: 800,
+    items: [{ id: 'tanned-leather', count: 1 }],
+    line: '(상자 뚜껑 안쪽에 아이 글씨가 있다. "우리 비밀 금고. 어른 출입 금지.")',
+  },
+  {
+    map: 'pass-cave', at: CAVE_CACHE_AT, gold: 300,
+    gear: ['ice-bead-necklace'],
+    items: [{ id: 'bronze-ingot', count: 1 }],
+    line: '(얼음처럼 차가운 구슬 목걸이와 잘 다듬어진 청동 주괴가 들어 있다.)',
+  },
+  {
+    map: 'foundry-cave', at: CAVE_CACHE_AT, gold: 900,
+    items: [{ id: 'iron-shard', count: 1 }, { id: 'antidote-herb', count: 2 }],
+    line: '(종을 팔고 받은 돈과 단단한 철광석 조각이다. 꾸러미마다 마을 이름이 적혀 있다.)',
+  },
+  {
+    map: 'ridge-cave', at: CAVE_CACHE_AT, gold: 1200,
+    items: [{ id: 'iron-shard', count: 1 }, { id: 'bronze-ingot', count: 1 }],
+    line: '(설벽 안쪽에 숨겨 둔 대장간 보급 상자다. 쓸 만한 승급 재료가 고스란히 남았다.)',
+  },
+  {
+    map: 'gorge-cave', at: CAVE_CACHE_AT, gold: 1000,
+    items: [{ id: 'tanned-leather', count: 1 }, { id: 'resonance-ore', count: 1 }],
+    line: '(화산재 밑에서 은은하게 울리는 광석과 질긴 가죽 묶음을 찾아냈다.)',
+  },
+
+  // ② 도약 점프 숨은 구역 3곳 (18장 해금)
+  {
+    map: 'stream-island', at: CAVE_CACHE_AT, gold: 1000,
+    gear: ['stream-pebble-charm'],
+    items: [{ id: 'tanned-leather', count: 1 }],
+    line: '(급류 너머 작은 돌무덤 곁에 매끈한 조약돌 부적과 꾸러미가 놓여 있다.)',
+  },
+  {
+    map: 'swamp-isle', at: CAVE_CACHE_AT, gold: 1400,
+    items: [{ id: 'bronze-ingot', count: 1 }, { id: 'resonance-ore', count: 1 }],
+    line: '(오래된 수로지기가 지키던 상자다. 젖지 않은 기름종이에 귀한 광석이 싸여 있다.)',
+  },
+  {
+    map: 'river-ruin', at: CAVE_CACHE_AT, gold: 1100,
+    gear: ['old-ferry-seal'],
+    items: [{ id: 'iron-shard', count: 1 }],
+    line: '(끊어진 다리 너머 낡은 나루터 인장과 단단한 철광석 조각이 남아 있다.)',
+  },
+
+  // ③ 희미한 빛 숨은 구역 3곳 (23장 해금)
+  {
+    map: 'field-vault', at: CAVE_CACHE_AT, gold: 1200,
+    items: [{ id: 'resonance-ore', count: 1 }],
+    line: '(돌판에 옛 글이 새겨져 있다. "빛은 숨은 길을 비출 뿐, 무엇을 고를지는 네 몫이다.")',
+  },
+  {
+    map: 'island-shrine-vault', at: CAVE_CACHE_AT, gold: 1600,
+    items: [{ id: 'iron-shard', count: 1 }, { id: 'resonance-ore', count: 1 }],
+    line: '(짙은 안개가 걷힌 제단 아래에 빛을 머금은 광석과 철광석 조각이 놓여 있다.)',
+  },
+  {
+    map: 'backwood-vault', at: CAVE_CACHE_AT, gold: 1300,
+    items: [{ id: 'bronze-ingot', count: 1 }, { id: 'tanned-leather', count: 1 }],
+    line: '(맑은 샘물이 감싸고 있던 옛 제실 상자다. 청동 주괴와 질긴 가죽이 고스란히 있다.)',
+  },
+
+  // ④ 허무 숨은 구역 3곳 (29장 해금)
+  {
+    map: 'forest-void-nest', at: CAVE_CACHE_AT, gold: 2200,
+    gear: ['void-iron-ring'],
+    items: [{ id: 'resonance-ore', count: 2 }],
+    line: '(결계 안쪽의 낡은 궤짝이다. 검붉은 쇠반지와 묵직한 공명 광석 두 점이 들어 있다.)',
+  },
+  {
+    map: 'sanctum-archive', at: CAVE_CACHE_AT, gold: 2000,
+    items: [{ id: 'resonance-ore', count: 2 }],
+    line: '(오르웬의 기록판이다. "역상쇄는 겉의 균형만 부술 뿐, 닫히지 않은 통로는 남는다.")',
+  },
+  {
+    map: 'gorge-rift-chamber', at: CAVE_CACHE_AT, gold: 2500,
+    items: [{ id: 'iron-shard', count: 1 }, { id: 'bronze-ingot', count: 1 }, { id: 'resonance-ore', count: 1 }],
+    line: '(균열 안쪽의 오래된 무기고 상자다. 장비 승급 재료가 한 꾸러미 가득 들어 있다.)',
+  },
+
+  // 13장 옛 갱도 비상 상자
+  {
+    map: 'old-mine', at: { x: 480, y: 330 }, gold: 500,
+    items: [{ id: 'antidote-herb', count: 2 }],
+    line: '(석공들이 숨겨 둔 비상 주머니다. 쪽지가 있다. "꺼내 쓰고 채워 놓을 것. 안 채우면 밥 없음.")',
+  },
 ];
+
 export const cacheOn = (map: MapId): HiddenCache | undefined => HIDDEN_CACHES.find(cache => cache.map === map);
 export const cacheLines = (cache: HiddenCache): DialogueLine[] => [{ speaker: HERO_NAME, text: cache.line, portrait: 'hero-neutral' }];
 

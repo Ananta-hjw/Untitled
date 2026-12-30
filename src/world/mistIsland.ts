@@ -84,6 +84,9 @@ const props: VillageProp[] = [
   { frame: 'boulders', x: 2560, y: 760, width: 170, footprint: { rx: 70, ry: 28 } },
   { frame: 'shrub', x: 980, y: 1500, width: 110, footprint: { rx: 40, ry: 18 } },
   { frame: 'shrub', x: 2250, y: 1520, width: 120, footprint: { rx: 42, ry: 18 } },
+  // 23장 희미한 빛으로 여는 사당 뒤편 봉인석
+  { id: 'island-light-seal', frame: 'cracked-wall', texture: 'island-light-seal-closed', x: 850, y: 405, width: 230,
+    footprint: { rx: 88, ry: 30, offsetY: -16, shape: 'rect' } },
 ];
 
 /** 들보의 두 기둥 밑동. 기둥 사이(종이 매달리는 자리)는 지나갈 수 있다. */
@@ -127,5 +130,8 @@ export const MIST_ISLAND: GameMap = {
     { key: 'mist-phantom', x: 2470, y: 1230 },
   ],
   exits: [],
-  interactables: [ISLAND_BOAT_SPOT],
+  interactables: [ISLAND_BOAT_SPOT, {
+    id: 'island-light-seal', x: 850, y: 460, radius: 95, markerHeight: 110,
+    inspect: { label: '사당 뒤편 봉인석', text: '안개가 유독 짙게 감도는 오래된 돌기둥이다. 안쪽에서 희미한 빛결이 스치는 듯하다.' },
+  }],
 };
