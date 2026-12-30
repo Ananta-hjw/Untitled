@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ARENA, arenaOpenness, bossLanding, chooseArena, entryPoint, insideArena, pushTowardArena } from '../src/combat/bossArena.ts';
+import { ARENA, arenaOpenness, arenaSamples, bossLanding, chooseArena, entryPoint, insideArena, pushTowardArena } from '../src/combat/bossArena.ts';
 import { MAPS, findExit, mapObstacles, walkable } from '../src/world/maps.ts';
 
 const bounds = { left: 0, top: 0, right: 3400, bottom: 2200 };
@@ -66,4 +66,42 @@ test('닫힐 때 아직 밖이면 고리 안쪽 첫 열린 자리로, 보스는 
   const boss = bossLanding(arena, { x: 1300, y: 1300 }, open);
   assert.ok(boss.x > arena.x, '주인공 반대편');
   assert.ok(insideArena(arena, boss.x, boss.y) && open(boss.x, boss.y));
+});
+
+test('자리 찾기는 맵 전체를 다 짚은 것과 같은 자리를 고르면서, 바닥은 훨씬 적게 짚는다', () => {
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  /** 모든 후보를 재는 기준 답: 다 트인 곳(주인공이 드는 자리 먼저, 큰 고리부터) → 제 크기에서 90% 트인 곳 */
+  const slow = (hero, b, open) => {
+    const pick = (scale, enough, inner) => {
+      const rx = ARENA.rx * scale, ry = ARENA.ry * scale, points = arenaSamples(rx, ry);
+      const mx = b.right - b.left >= rx * 2 ? rx : rx / 2, my = b.bottom - b.top >= ry * 2 ? ry : ry / 2;
+      let best;
+      for (let y = b.top + my; y <= b.bottom - my; y += ARENA.gridStep) for (let x = b.left + mx; x <= b.right - mx; x += ARENA.gridStep) {
+        const d = Math.hypot((hero.x - x) / rx, (hero.y - y) / ry);
+        if ((inner && d > ARENA.heroInner) || (best && d >= best.d) || !open(x, y)) continue;
+        if (points.filter(p => open(x + p.x, y + p.y)).length / points.length >= enough) best = { x, y, rx, ry, d };
+      }
+      return best;
+    };
+    const sizes = ARENA.fitScales;
+    for (const [list, enough, inner] of [[sizes, 1, true], [sizes, 1, false], [[1], ARENA.minOpen, true], [[1], ARENA.minOpen, false]]) {
+      for (const scale of list) { const found = pick(scale, enough, inner); if (found) { const { d, ...arena } = found; return arena; } }
+    }
+    return { ...hero, rx: ARENA.rx, ry: ARENA.ry };
+  };
+  let clean = 0, part = 0;
+  for (let i = 0; i < 24; i++) {
+    const b = { left: 100, top: 80, right: 1500 + rnd() * 1800, bottom: 900 + rnd() * 1000 };
+    const at = () => ({ x: b.left + rnd() * (b.right - b.left), y: b.top + rnd() * (b.bottom - b.top) });
+    const blocks = Array.from({ length: Math.floor(rnd() * (i % 3 ? 5 : 24)) }, () => ({ ...at(), r: 20 + rnd() * 80 }));
+    const open = (x, y) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom && !blocks.some(o => (x - o.x) ** 2 + (y - o.y) ** 2 < o.r ** 2);
+    const hero = at(), arena = chooseArena(hero, b, open);
+    assert.deepEqual(arena, slow(hero, b, open));
+    if (arenaOpenness(arena.x, arena.y, open, arena.rx, arena.ry) === 1) clean++; else part++;
+  }
+  assert.ok(clean && part, '다 트인 곳과 덜 트인 곳을 모두 겪어 본다');
+  let asked = 0;
+  chooseArena({ x: 2000, y: 1500 }, { left: 0, top: 0, right: 4000, bottom: 3000 }, () => ++asked > 0);
+  assert.ok(asked < 1000, `트인 곳에서는 한 자리만 본다 (${asked})`);
 });

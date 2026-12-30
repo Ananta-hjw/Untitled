@@ -842,7 +842,7 @@ export class GameScene extends Phaser.Scene {
     this.stages.choose(this.mapId, this.quests);
     this.stages.preload(this, this.quests, this.mapId);
     this.encounters.choose(this.mapId, this.quests);
-    preloadHeroSprite(this);
+    preloadHeroSprite(this, weaponVisualForRank(this.character.gear.rank.weapon), armorAppearanceStage(this.character.gear));
     preloadMineRescue(this);
     preloadImpactEffects(this);
     preloadRestArt(this, this.mapId);
@@ -2203,10 +2203,12 @@ export class GameScene extends Phaser.Scene {
   private bossFightHost(): BossFightHost<Enemy> {
     return {
       showWarning: (name, now, epithet, title) => this.bossHud?.showWarning(name, now, epithet, title),
-      readyBoss: ({ key, level, boss, midBoss }, barName) => {
+      readyBoss: ({ key, level, boss, midBoss }, barName, arena) => {
         const kind = key as keyof typeof MONSTERS;
         this.bossHud?.readyBar(barName ?? MONSTERS[kind].name, level);
-        sceneTurns(this).put('boss-art', ...bossArt(this, skilledBossId(!!boss, midBoss, kind)).map(bake => () => { bake(); return true; }));
+        sceneTurns(this).put('boss-art', ...bossArt(this, skilledBossId(!!boss, midBoss, kind), arena).map(bake => () => { bake(); return true; }));
+        // 적이 없던 맵은 싸우다 처음 쫓아올 때 길 찾기 지도를 만들어 멈칫했다.
+        sceneTurns(this).put('boss-nav', () => { if (this.nav) return false; this.rebuildNavigation(); return true; });
       },
       updateWarning: now => this.bossHud?.updateWarning(now),
       hideWarning: () => this.bossHud?.hideWarning(),

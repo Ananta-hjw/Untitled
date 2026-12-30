@@ -40,8 +40,8 @@ export interface BossWarnOptions<E> {
 
 export interface BossFightHost<E> {
   showWarning(name: string, now: number, epithet?: string, title?: BossTitle): void;
-  /** 경고가 떠 있는 동안 보스의 글자와 그림을 미리 만들어 둔다 (나타나는 프레임에 일이 몰리지 않게) */
-  readyBoss(lead: BossSpawn, barName?: string): void;
+  /** 경고가 떠 있는 동안 보스의 글자와 그림, 길 찾기 지도를 미리 만들어 둔다 (나타나는 프레임에 일이 몰리지 않게) */
+  readyBoss(lead: BossSpawn, barName?: string, arena?: Arena): void;
   updateWarning(now: number): void;
   hideWarning(): void;
   shake(ms: number, intensity: number): void;
@@ -100,7 +100,7 @@ export class BossFight<E> {
     const lead = spawns.find(spawn => spawn.boss);
     const title = lead && !options.nameless ? bossTitle(lead.key, lead.midBoss) : undefined;
     this.host.showWarning(name, now, title?.epithet, title);
-    if (lead) this.host.readyBoss(lead, options.barName);
+    if (lead) this.host.readyBoss(lead, options.barName, options.arena);
     this.host.clearArena();
     this.host.shake(this.warningMs * 0.3, 0.003);
   }

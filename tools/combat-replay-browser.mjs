@@ -548,7 +548,11 @@ const SCENARIOS = [
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(1400, 1210); },
     api => { tough(api, 'bram-duel'); sturdy(api, 'bram-duel', { x: 1500, y: 1210, reach: 380 }); }],
   ['루안과의 친선 대련', 'village', '', storage({ ...mainsThrough('return-square'), 'returned-sword': { status: 'active', step: 1, count: 0 } }, 22), 2600,
-    api => { api.p.hp = api.p.maxHp; api.s.talkHost().startRuanDuel(); },
+    // 실제로는 루안에게 말을 걸어 시작하므로 그 앞에 서서 겨룬다.
+    api => {
+      const ruan = api.s.npcs.find(npc => npc.def.id === 'ruan');
+      api.p.hp = api.p.maxHp; api.p.placeAt(ruan.x, ruan.y + 90); api.s.talkHost().startRuanDuel();
+    },
     api => { tough(api, 'ruan-duel'); sturdy(api, 'ruan-duel'); }],
   ['보스 집행자의 장막과 3연발', 'village-north', '', storage(mainAt('village-raid', 4, 6), 16), 4500,
     api => { api.p.hp = api.p.maxHp; },
