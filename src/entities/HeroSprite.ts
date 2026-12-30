@@ -21,6 +21,7 @@ import potionData from '../assets/hero/academy/potion/frames.json';
 import potionSheet from '../assets/hero/academy/potion/drink.webp?url';
 import attackSideData from '../assets/hero/academy/attack-six/attack-side_frames.json';
 import attackSideSheet from '../assets/hero/academy/attack-six/attack-side.webp?url';
+import attackSideTransition from '../assets/hero/academy/attack-six/attack-side-transition.webp?url';
 import attack2SideData from '../assets/hero/academy/attack-six/attack2-side_frames.json';
 import attack2SideSheet from '../assets/hero/academy/attack-six/attack2-side.webp?url';
 import attack3SideData from '../assets/hero/academy/attack-six/attack3-side_frames.json';
@@ -117,7 +118,7 @@ const PAINT_LAST = ['hero-academy-iaido', 'hero-academy-potion', 'hero-academy-d
 const PAINT_FIRST = [
   'hero-academy-walk', 'hero-academy-run', 'hero-academy-guard-baked', 'hero-academy-parry-deflect',
   'hero-academy-dodge-cardinal',
-  'hero-academy-attack-side6', 'hero-academy-attack2-side6', 'hero-academy-attack3-side6',
+  'hero-academy-attack-side6', 'hero-academy-attack-side-transition', 'hero-academy-attack2-side6', 'hero-academy-attack3-side6',
   'hero-academy-attack-front6', 'hero-academy-attack2-front6', 'hero-academy-attack3-front6',
   'hero-academy-diagonal',
 ];
@@ -129,6 +130,7 @@ const SHEET_URLS: Record<string, string> = {
   'hero-academy-death': deathSheet,
   'hero-academy-dodge-cardinal': dodgeSheet,
   'hero-academy-attack-side6': attackSideSheet,
+  'hero-academy-attack-side-transition': attackSideTransition,
   'hero-academy-attack2-side6': attack2SideSheet,
   'hero-academy-attack3-side6': attack3SideSheet,
   'hero-academy-attack-front6': attack1FrontSheet,
