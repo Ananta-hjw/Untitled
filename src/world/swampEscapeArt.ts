@@ -4,7 +4,8 @@ import Phaser from 'phaser';
 import emergeUrl from '../assets/monsters/mud-maw/emerge.webp?url';
 import emergeAtlas from '../assets/monsters/mud-maw/emerge-frames.json';
 import clapperUrl from '../assets/chapter2/warehouse-quest/clapper.webp?url';
-import { MUD_EMERGE_ART, preloadBossEffect, registerBossEffect } from '../combat/bossEffectArt';
+import tussockUrl from '../assets/chapter2/warehouse-quest/escape-tussocks.webp?url';
+import { MUD_EMERGE_ART, MUD_WAVE_ART, preloadBossEffect, registerBossEffect } from '../combat/bossEffectArt';
 import { DEEP_MUD, FIRM_GROUND, SWAMP_ESCAPE } from '../story/swampEscape';
 import { BRONZE_ART, MUD_ART, PUDDLE_FRAMES, RIPPLE_FRAMES } from './bronzeArt';
 import { ferryTexture } from './ferryVillage';
@@ -12,19 +13,25 @@ import type { SwampEscapeView } from './swampPainter';
 
 const MAW_ART = 'swamp-maw-emerge';
 const CLAPPER_ART = 'swamp-carried-clapper';
+const TUSSOCK_ART = 'swamp-escape-tussocks';
+const TUSSOCK_FRAMES = ['firm', 'pressed', 'sunk'] as const;
+const TUSSOCK_CELL = { width: 256, height: 160 };
+const PRESS_WARNING = 0.55;
 /** 다 드러난 몸의 키(그림 px)와 화면에 그릴 키 */
 const MAW_BODY = 344, MAW_HEIGHT = 205;
 /** 튀어 올랐다가 다시 가라앉는 몸 (emerge 그림의 칸) */
 const MAW_LEAP = [1, 2, 3, 3, 2, 1, 0] as const;
 const BURST = ['emerge-burst', 'emerge-fall', 'emerge-splash', 'emerge-ripple'] as const;
+const CHASE_WAVE = ['wave-gather', 'wave-rise', 'wave-crest', 'wave-low'] as const;
 const GROUND = -46;
 const WARN = 0xffb04a;
-const BLADES = [0x5d6426, 0xa79a46, 0x868038, 0xc2b05c, 0x4c5320] as const;
 
 export function preloadSwampEscapeArt(scene: Phaser.Scene): void {
   if (!scene.textures.exists(MAW_ART)) scene.load.image(MAW_ART, emergeUrl);
   if (!scene.textures.exists(CLAPPER_ART)) scene.load.image(CLAPPER_ART, clapperUrl);
+  if (!scene.textures.exists(TUSSOCK_ART)) scene.load.image(TUSSOCK_ART, tussockUrl);
   preloadBossEffect(scene, MUD_EMERGE_ART);
+  preloadBossEffect(scene, MUD_WAVE_ART);
 }
 
 export class SwampEscapeArt {
@@ -32,8 +39,13 @@ export class SwampEscapeArt {
   private readonly pool: Phaser.GameObjects.Graphics;
   private readonly ground: Phaser.GameObjects.Graphics;
   private readonly reeds: Phaser.GameObjects.Image[][];
+  private readonly tussocks: Phaser.GameObjects.Image[];
+  private readonly sunkRipples: Phaser.GameObjects.Image[];
   private readonly mark: Phaser.GameObjects.Graphics;
   private readonly ripple: Phaser.GameObjects.Image;
+  private readonly wave?: Phaser.GameObjects.Image;
+  private waveStartedAt?: number;
+  private previousMaw = { x: 0, y: 0 };
   private readonly splash: Phaser.GameObjects.Image;
   private readonly maw: Phaser.GameObjects.Image;
   private readonly clapper: Phaser.GameObjects.Image;
@@ -48,11 +60,24 @@ export class SwampEscapeArt {
       .setScale(p.rx * 2.1 / MUD_ART.puddle.w, p.ry * 2.1 / MUD_ART.puddle.h));
     this.pool = scene.add.graphics().setDepth(GROUND - 3).setVisible(false).setName('swamp-deep-mud-pool');
     this.fillPool();
-    this.ground = scene.add.graphics().setDepth(GROUND - 2).setName('swamp-firm-ground');
+    this.ground = scene.add.graphics().setDepth(GROUND + 1).setName('swamp-firm-ground');
+    const tussock = scene.textures.get(TUSSOCK_ART);
+    const { width, height } = TUSSOCK_CELL;
+    TUSSOCK_FRAMES.forEach((frame, i) => {
+      if (!tussock.has(frame)) tussock.add(frame, 0, i * width, 0, width, height);
+    });
+    this.tussocks = FIRM_GROUND.map(p => scene.add.image(p.x, p.y, TUSSOCK_ART, 'firm')
+      .setDisplaySize(p.rx * 2.2, p.ry * 3).setDepth(GROUND - 1).setVisible(false).setName('swamp-tussock'));
+    this.sunkRipples = FIRM_GROUND.map(p => scene.add.image(p.x, p.y, BRONZE_ART.ripple, RIPPLE_FRAMES[1])
+      .setTint(0xbbaa79).setDepth(GROUND).setVisible(false).setName('swamp-tussock-ripple'));
     this.reeds = FIRM_GROUND.map(p => [-1, 1].map(side => scene.add.image(p.x + side * p.rx * 0.62, p.y - p.ry * 0.3, ferryTexture('reeds'))
       .setOrigin(0.5, 0.96).setDisplaySize(58, 74).setFlipX(side > 0).setDepth(p.y - p.ry * 0.3).setVisible(false).setName('swamp-firm-reeds')));
     this.mark = scene.add.graphics().setDepth(GROUND + 2).setName('swamp-maw-mark');
     this.ripple = scene.add.image(0, 0, BRONZE_ART.ripple, RIPPLE_FRAMES[0]).setDepth(GROUND + 1).setVisible(false).setName('swamp-maw-ripple');
+    if (registerBossEffect(scene, MUD_WAVE_ART)) {
+      this.wave = scene.add.image(0, 0, MUD_WAVE_ART, CHASE_WAVE[0]).setDepth(GROUND + 1)
+        .setOrigin(0.5, 0.82).setVisible(false).setName('swamp-maw-chase-wave');
+    }
     this.splash = scene.add.image(0, 0, MUD_EMERGE_ART, 'emerge-swell').setOrigin(0.5, 0.84).setVisible(false).setName('swamp-maw-splash');
     const { originX, originY } = emergeAtlas.frames[0]!;
     this.maw = scene.add.image(0, 0, MAW_ART, emergeAtlas.frames[0]!.name).setOrigin(originX, originY)
@@ -65,14 +90,21 @@ export class SwampEscapeArt {
     this.mark.clear();
     this.ground.clear();
     for (const part of [this.ripple, this.splash, this.maw]) part.setVisible(false);
+    this.wave?.setVisible(false);
+    if (view?.maw?.phase !== 'swim') this.waveStartedAt = undefined;
     const chased = view?.maw !== undefined;
-    for (const image of [...this.mud, ...this.reeds.flat()]) image.setVisible(chased);
+    for (const image of this.mud) image.setVisible(chased);
+    for (const reeds of this.reeds) for (const image of reeds) image.setVisible(chased);
+    for (const image of this.tussocks) image.setVisible(chased);
+    if (!chased) for (const image of this.sunkRipples) image.setVisible(false);
     this.pool.setVisible(chased);
     this.clapper.setVisible(!!view?.carrier);
     if (view?.carrier) this.carry(view.carrier);
     if (!view?.maw) return;
     this.drawGround(view);
     this.drawMaw(view.maw, view.now);
+    this.previousMaw.x = view.maw.at.x;
+    this.previousMaw.y = view.maw.at.y;
   }
 
   /** 등에 멘 추: 걸어가는 쪽의 반대편에 매달리고, 위로 걸을 때만 몸 앞에 그려진다 */
@@ -101,25 +133,18 @@ export class SwampEscapeArt {
     const g = this.ground;
     FIRM_GROUND.forEach((p, i) => {
       const load = ground[i] ?? 0, sunk = load >= 1;
-      const x = p.x + (load > 0.55 && !sunk ? Math.sin(now / 38) * 2.4 : 0);
+      const pressed = load >= PRESS_WARNING;
+      const x = p.x + (pressed && !sunk ? Math.sin(now / 38) * 2.4 : 0);
       this.reeds[i]!.forEach(image => image.setY(p.y - p.ry * 0.3 + 26 * load).setAlpha(sunk ? 0.25 : 1));
+      this.tussocks[i]!.setX(x).setFrame(sunk ? 'sunk' : pressed ? 'pressed' : 'firm');
+      const ripple = this.sunkRipples[i]!.setVisible(sunk);
       if (sunk) {
-        const t = now / 900 % 1;
-        g.fillStyle(0x463922, 0.55).fillEllipse(x, p.y, p.rx * 1.9, p.ry * 1.9);
-        g.lineStyle(2, 0x8d7850, 0.5 * (1 - t)).strokeEllipse(x, p.y, p.rx * 2 * (0.4 + 0.6 * t), p.ry * 2 * (0.4 + 0.6 * t));
+        const t = (now / 900 + i * 0.25) % 1;
+        const size = 0.55 + 0.5 * t;
+        ripple.setDisplaySize(p.rx * 2 * size, p.ry * 2 * size).setAlpha(0.64 * (1 - t));
         return;
       }
-      const lift = 9 * (1 - load);
-      this.tussock(x, p.y + 5, p.rx * 1.05, p.ry * 1.1, i, 0x2f2616);
-      this.tussock(x, p.y - lift * 0.4, p.rx * 0.98, p.ry * 0.98, i, 0x5c4d25);
-      this.tussock(x, p.y - lift, p.rx * 0.93, p.ry * 0.9, i, 0x76722f);
-      for (let k = 0; k < 46; k++) {
-        const a = k * 2.399, r = 0.9 * Math.sqrt((k + 0.5) / 46);
-        const bx = x + Math.cos(a) * p.rx * r, by = p.y - lift + Math.sin(a) * p.ry * r;
-        const lean = Math.sin(now / 700 + k) * 2 + (k * 7 % 5 - 2) * 2.6;
-        g.lineStyle(1.8, BLADES[k % BLADES.length]!, 0.9).lineBetween(bx, by, bx + lean, by - 8 - k % 4 * 3);
-      }
-      if (load > 0) g.lineStyle(3, load > 0.55 ? 0xff9a4a : 0xd9c98a, 0.35 + 0.5 * load).strokeEllipse(x, p.y + 2, p.rx * 2.02, p.ry * 2.04);
+      if (load > 0) g.lineStyle(3, pressed ? 0xff9a4a : 0xd9c98a, 0.35 + 0.5 * load).strokeEllipse(x, p.y + 2, p.rx * 2.02, p.ry * 2.04);
     });
     const { dryX } = SWAMP_ESCAPE;
     for (let y = 500; y < 1300; y += 54) {
@@ -128,22 +153,16 @@ export class SwampEscapeArt {
     }
   }
 
-  /** 울퉁불퉁한 흙더미 한 겹 */
-  private tussock(x: number, y: number, rx: number, ry: number, seed: number, color: number): void {
-    const g = this.ground.fillStyle(color, 1).beginPath();
-    for (let k = 0; k < 26; k++) {
-      const a = k / 26 * Math.PI * 2, r = 1 + 0.07 * Math.sin(a * 3 + seed * 1.7) + 0.05 * Math.sin(a * 7 + seed);
-      if (k === 0) g.moveTo(x + Math.cos(a) * rx * r, y + Math.sin(a) * ry * r);
-      else g.lineTo(x + Math.cos(a) * rx * r, y + Math.sin(a) * ry * r);
-    }
-    g.closePath().fillPath();
-  }
-
   private drawMaw({ at, phase, progress }: NonNullable<SwampEscapeView['maw']>, now: number): void {
     const { rx, ry } = SWAMP_ESCAPE.maw;
     switch (phase) {
-      case 'lurk':
       case 'swim':
+        if (this.wave) {
+          this.showChaseWave(at.x, at.y, now);
+          break;
+        }
+        // Use the existing ripple when the wave texture could not be loaded.
+      case 'lurk':
         this.showRipple(at.x, at.y, 0, 0.62 + 0.06 * Math.sin(now / 90));
         break;
       case 'mark': {
@@ -167,6 +186,21 @@ export class SwampEscapeArt {
         this.showRipple(at.x, at.y, 1, 0.8 - 0.3 * progress);
         break;
     }
+  }
+
+  private showChaseWave(x: number, y: number, now: number): void {
+    const wave = this.wave!;
+    if (this.waveStartedAt === undefined) {
+      this.waveStartedAt = now;
+      wave.setFlipX(false).setRotation(0);
+    }
+    const dx = x - this.previousMaw.x, dy = y - this.previousMaw.y;
+    if (Math.abs(dx) > 0.35) wave.setFlipX(dx < 0);
+    if (Math.hypot(dx, dy) > 0.35) {
+      wave.setRotation(Math.atan2(dy, Math.abs(dx)) * (wave.flipX ? -0.22 : 0.22));
+    }
+    const frame = CHASE_WAVE[Math.floor((now - this.waveStartedAt) / 85) % CHASE_WAVE.length]!;
+    wave.setFrame(frame).setPosition(x, y).setScale(SWAMP_ESCAPE.maw.rx * 2.25 / 376).setVisible(true);
   }
 
   private showRipple(x: number, y: number, frame: number, size: number): void {

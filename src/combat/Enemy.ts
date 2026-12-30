@@ -1846,7 +1846,7 @@ export class Enemy {
       const jet = this.jet;
       if (jet) {
         if (elapsed < windupMs) jet.warn(elapsed / windupMs);
-        else if (elapsed >= strikeAt) jet.fade(elapsed - strikeAt, returnMs);
+        else if (elapsed >= strikeAt) jet.fade(elapsed - strikeAt, returnMs, strikeMs);
         else {
           const hit = jet.strike(elapsed - windupMs, strikeMs);
           if (hit && !this.strikeLanded) {
