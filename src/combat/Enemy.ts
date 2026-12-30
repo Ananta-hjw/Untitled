@@ -1560,7 +1560,11 @@ export class Enemy {
     this.state = 'dead';
     this.cancelStrike();
     this.clearProjectile();
-    if (this.character.sprite instanceof MonsterSprite) this.character.sprite.showRiverDefeat();
+    const { sprite } = this.character;
+    if (sprite instanceof MonsterSprite) {
+      if (this.kind === 'wall-descender') sprite.setPosition(0, 0).setScale(1).showSpecial('descender-fallen');
+      else sprite.showRiverDefeat();
+    }
     this.character.playDeath();
   }
 

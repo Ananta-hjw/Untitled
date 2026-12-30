@@ -11,6 +11,7 @@ import sunVillagerBPortrait from '../assets/characters/sun-villager-b/dialogue-7
 import parcelStrangerPortrait from '../assets/characters/parcel-stranger/dialogue-768.webp?url';
 import clawMarksUrl from '../assets/chapter13/effects/claw-marks.webp?url';
 import { GRABEN_ILLUSTRATIONS, preloadGrabenIllustrations } from '../world/grabenDetailArt';
+import { SIGNED_RULES, STAMPED_ORDER } from '../world/stages/chapterFifteenArt';
 import rickPortrait from '../assets/characters/rick/dialogue-768.webp?url';
 import { iconKey } from './icons';
 import orsaPortrait from '../assets/characters/orsa/dialogue-768.webp?url';
@@ -275,6 +276,8 @@ const QUEST_ILLUSTRATIONS = {
   ...GRABEN_ILLUSTRATIONS,
   ...PARCEL_ART,
   ...CHAPTER_FOURTEEN_DOCUMENTS,
+  'chapter15-stamped-order': STAMPED_ORDER,
+  'chapter15-signed-rules': SIGNED_RULES,
   'pilgrim-cart-pass': { key: iconKey('items', 'pilgrim-cart-pass') },
 };
 const PANEL_HEIGHT = 168;
@@ -590,6 +593,7 @@ export class DialogueBox {
       const illustration = this.lines[this.index].illustration;
       const largeDocument = illustration === 'ren-road-map-open' || illustration === 'linea-symptom-journal' || illustration === 'ancient-letter-copy' || illustration?.startsWith('ruins-tablet-') || illustration === 'graben-rules'
         || illustration === 'graben-roster' || illustration === 'graben-notes' || illustration === 'stone-clad-claw-marks'
+        || illustration === 'chapter15-stamped-order' || illustration === 'chapter15-signed-rules'
         || (illustration !== undefined && Object.hasOwn(CHAPTER_FOURTEEN_DOCUMENTS, illustration));
       const rulesBoard = illustration === 'graben-rules';
       const panorama = illustration === 'rowen-homecoming' || illustration === 'graben-overlook' || illustration === 'graben-tower-view';

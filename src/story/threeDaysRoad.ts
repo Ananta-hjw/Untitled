@@ -36,7 +36,7 @@ export const DESK_WRONG: readonly DialogueLine[] = [
   hero('(그 책상 일을 하려면 먼저 끝나야 하는 일이 있었는데….)'),
 ];
 export const DESK_DONE: readonly DialogueLine[] = [
-  scene('늦은 명령서', '도장 여섯이 제자리에 놓였다. 받은 시각과 넘긴 시각이 한 칸도 비지 않고 이어진다.'),
+  { ...scene('늦은 명령서', '도장 여섯이 제자리에 놓였다. 받은 시각과 넘긴 시각이 한 칸도 비지 않고 이어진다.'), illustration: 'chapter15-stamped-order' },
   hero('…반나절. 반나절. 반나절. 여섯 곳이 다 똑같아요.'),
   clerk('책상마다 반나절이 법에 정한 기한입니다. 어긴 곳은 없습니다.'),
   hero('다들 이만한 종이 한 장 보는 데 꼭 반나절이 걸렸다고요? 한 시간이면 될 것 같은데요.'),

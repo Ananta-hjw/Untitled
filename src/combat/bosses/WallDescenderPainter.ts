@@ -55,6 +55,8 @@ export class WallDescenderPainter {
   private readonly rings: ArtPool;
   private readonly discs: ArtPool;
   private readonly stoneArt: ArtPool;
+  private readonly scratchArt: Phaser.GameObjects.Image;
+  private readonly wake: Phaser.GameObjects.Image;
   /** 아지랑이의 가짜 몸 */
   private readonly ghosts: Phaser.GameObjects.Image[] = [];
   /** 벽에 붙은 몸이 화면 위로 벗어났을 때 어디 있는지 가리키는 표시 */
@@ -74,6 +76,10 @@ export class WallDescenderPainter {
     this.discs = new ArtPool(() => scene.add.image(0, 0, WARN_DISC).setDepth(GROUND).setName('descender-disc').setVisible(false));
     this.pointer = drawPointer(scene.add.graphics()).setDepth(DEPTH_LIGHTING + 4).setName('descender-pointer').setVisible(false);
     this.stoneArt = new ArtPool(() => scene.add.image(0, 0, HAWK_STONE_ART.key).setName('descender-stone').setVisible(false));
+    this.scratchArt = scene.add.image(0, 0, DESCENDER_EFFECT, 'warn-scratch').setDepth(GROUND + 1)
+      .setName('descender-scratch-warning').setVisible(false);
+    this.wake = scene.add.image(0, 0, DESCENDER_EFFECT, 'lunge-wake').setDepth(GROUND + 1)
+      .setName('descender-rush-wake').setVisible(false);
   }
 
   burst(kind: WallBurst, { x, y }: Vec, now: number): void {
@@ -102,6 +108,8 @@ export class WallDescenderPainter {
     for (const ghost of this.ghosts) if (ghost.visible) ghost.setVisible(false);
     this.rings.clear();
     this.discs.clear();
+    this.scratchArt.setVisible(false);
+    this.wake.setVisible(false);
   }
 
   clear(): void {
@@ -119,6 +127,8 @@ export class WallDescenderPainter {
     this.poseBody(view, now);
     this.pointUp(view, now);
     this.drawStones(view.stones, now);
+    this.scratchArt.setVisible(false);
+    this.wake.setVisible(false);
     if (view.cast) this.drawCast(view, view.cast, now);
     this.drawGhosts(view, now);
     this.rings.end();
@@ -135,6 +145,8 @@ export class WallDescenderPainter {
     this.rings.destroy();
     this.discs.destroy();
     this.stoneArt.destroy();
+    this.scratchArt.destroy();
+    this.wake.destroy();
     this.pointer.destroy();
     for (const ghost of this.ghosts) ghost.destroy();
     this.ghosts.length = 0;
@@ -200,6 +212,9 @@ export class WallDescenderPainter {
       this.crumbsAt = now;
       this.burst('crumbs', { x: body.x + Math.sin(now) * 40, y: body.y - up * 0.35 }, now);
     }
+    if (cast.step === 'strike' && (beat?.kind === 'rush' || beat?.kind === 'haze' && cast.order?.[cast.round] === cast.real)) {
+      this.rushWake(body, aim, up);
+    }
     if (cast.step !== 'windup' || !beat) return;
     const p = clamp(elapsed / beat.windupMs), blink = 0.5 + 0.5 * Math.sin(now / 60);
     if (beat.kind === 'claw') this.scratch(body, aim, p);
@@ -213,7 +228,19 @@ export class WallDescenderPainter {
 
   private scratch({ x, y }: Vec, aim: Vec, p: number): void {
     const { reach, rx, ry } = WALL_DESCENDER.claw;
-    this.discs.next().setPosition(x + aim.x * reach * 0.7, y + aim.y * reach * 0.5).setDisplaySize(rx * 2 * p, ry * 2 * p).setTint(0xffdf8a).setAlpha(0.07 + 0.1 * p);
+    const centerX = x + aim.x * reach * 0.7, centerY = y + aim.y * reach * 0.5;
+    this.discs.next().setPosition(centerX, centerY).setDisplaySize(rx * 2 * p, ry * 2 * p).setTint(0xffdf8a).setAlpha(0.07 + 0.1 * p);
+    this.scratchArt.setPosition(centerX, centerY).setRotation(Math.atan2(aim.y * 0.7, aim.x))
+      .setDisplaySize(rx * (1.2 + 0.8 * p), ry * 2).setAlpha(p * 0.8).setVisible(true);
+  }
+
+  private rushWake({ x, y }: Vec, aim: Vec, up: number): void {
+    const alpha = 0.8 * clamp(1 - up / 120);
+    if (alpha <= 0) return;
+    // 원화에서 돌가루는 오른쪽 위로 향한다. 몸 뒤에 놓고 돌진 각도에 맞춘다.
+    this.wake.setPosition(x - aim.x * 110, y - aim.y * 110)
+      .setRotation(Math.atan2(aim.y, aim.x) + Math.PI / 6)
+      .setDisplaySize(270, 145).setAlpha(alpha).setVisible(true);
   }
 
   /** 박차고 가로지를 길: 붉은 띠가 끝까지 차오르면 달려든다 */

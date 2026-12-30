@@ -17,6 +17,9 @@ export interface Spot { x: number; y: number }
 /** 왜 무너졌는지: 앞발을 모두 받아 냄, 돌을 되돌려 맞힘, 돌진을 세움, 땅에 처박힘, 불빛에 눈이 부심 */
 export type WallFall = 'parried' | 'returned' | 'stopped' | 'buried' | 'dazzled';
 
+/** 중력 바닥 효과와 카이렌의 손이 함께 풀리는 시간 (ms) */
+export const GRAVITY_RELEASE_MS = 260;
+
 export const WALL_DESCENDER = {
   name: '벽을 내려온 자',
   level: 33,

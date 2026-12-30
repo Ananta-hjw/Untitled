@@ -5,6 +5,7 @@ import effectFrames from '../assets/chapter15/effects/boss-combat-frames.json';
 import gravityUrl from '../assets/chapter15/effects/gravity.webp?url';
 import gravityFrames from '../assets/chapter15/effects/gravity-frames.json';
 import { HAWK_STONE_ART } from './cliffHawkArt';
+import { GRAVITY_RELEASE_MS } from './wallDescender';
 
 export const DESCENDER_EFFECT = 'wall-descender-effects';
 export const GRAVITY_EFFECT = 'kairen-gravity-effects';
@@ -32,7 +33,6 @@ export function registerWallDescender(scene: Phaser.Scene): void {
   }
 }
 
-const HOLD_OUT_MS = 260;
 /** 중력 원 하나: 모이고 눌렀다가 정한 때에 풀린다 */
 export class GravityPress {
   readonly image: Phaser.GameObjects.Image;
@@ -56,10 +56,10 @@ export class GravityPress {
     if (!image.visible) return;
     const elapsed = now - this.from, left = this.ms - elapsed;
     if (left <= 0) { image.setVisible(false); return; }
-    const frame = left < HOLD_OUT_MS / 2 ? 'fade' : left < HOLD_OUT_MS ? 'release'
+    const frame = left < GRAVITY_RELEASE_MS / 2 ? 'fade' : left < GRAVITY_RELEASE_MS ? 'release'
       : elapsed < 90 ? 'gather-ripple' : elapsed < 180 ? 'gather-stones' : elapsed < 300 ? 'compress' : 'hold';
     if (image.frame.name !== frame) image.setFrame(frame);
-    const swell = elapsed < 300 ? 1.25 - 0.25 * (elapsed / 300) : left < HOLD_OUT_MS ? 1 + 0.2 * (1 - left / HOLD_OUT_MS) : 1 + 0.015 * Math.sin(now / 90);
+    const swell = elapsed < 300 ? 1.25 - 0.25 * (elapsed / 300) : left < GRAVITY_RELEASE_MS ? 1 + 0.2 * (1 - left / GRAVITY_RELEASE_MS) : 1 + 0.015 * Math.sin(now / 90);
     image.setScale((this.width / image.frame.width) * swell).setAlpha(Math.min(0.92, left / 160));
   }
 

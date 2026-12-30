@@ -12,7 +12,7 @@ import type { StageContext } from '../../scenes/game/GameContext';
 import { CHAPTER_FOURTEEN_FOLK, JORN_AT_MIRROR, chapterFourteenNpcs } from '../../story/chapterFourteen';
 import { sunStep, villageNight } from '../../story/chapterFourteenSteps';
 import { CHAPTER_FIFTEEN_FOLK, NORA_BY_LAMP, chapterFifteenNpcs } from '../../story/chapterFifteen';
-import { mirrorBent, reliefNight, signalerStep, villageRescue } from '../../story/chapterFifteenSteps';
+import { beaconStep, mirrorBent, reliefNight, signalerStep, villageRescue } from '../../story/chapterFifteenSteps';
 import { scene as narrate } from '../../story/chapterSixParts';
 import { LIGHT_LINES, LIGHT_REPLY, LIGHT_WORDS, LIGHT_WORDS_SPOT_ID, LightWordsRun, TOWER_MESSAGE, beatText, lightWord, type Beat, type LightWordId } from '../../story/lightWords';
 import { OLD_LETTERS } from '../../story/oldLetters';
@@ -288,6 +288,8 @@ class SunlitVillage implements SunlitVillageStage {
 
   private show(quests: QuestState): void {
     const step = sunStep(quests), night = villageNight(quests), dusk = step === 2 || reliefNight(quests);
+    const beacon = beaconStep(quests);
+    this.lantern.setVisible(!(beacon === 1 || beacon === 2 || beacon === 3));
     // 15장: 마을을 구하는 날에는 거울이 덮여 있고, 셋째 거울은 펴기 전까지 볕을 모으지 못한다.
     const dark = night || dusk || villageRescue(quests), bent = mirrorBent(quests);
     this.sunbeams.forEach((part, i) => part.setVisible(!dark && !(bent && i >= 4)));

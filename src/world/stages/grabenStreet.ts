@@ -36,6 +36,7 @@ import { GrabenCurfewLights } from './grabenCurfewLights';
 import type { MapStage, StageChoice, StageDefinition, StageTalk } from './MapStage';
 import { LETTER_PAPER, LetterCard, drawLetter, preloadLetterPaper } from './oldLetterArt';
 import { syncPeople } from './syncPeople';
+import { STAMPED_ORDER } from './chapterFifteenArt';
 
 const STREET_FOLK_IDS: ReadonlySet<string> = new Set([
   'graben-clerk', 'graben-merchant', 'graben-smith', 'graben-medic', 'iris', 'razen',
@@ -56,6 +57,8 @@ export const GRABEN_STREET_STAGE: StageDefinition = {
     preloadCurfewLights(scene);
     preloadLetterPaper(scene);
     loadStageImage(scene, ANVIL, anvilUrl);
+    const days = daysStep(quests);
+    if (days === 2 || days === 3) loadStageImage(scene, STAMPED_ORDER.key, STAMPED_ORDER.url);
     preloadNpcs(scene, [
       ...CHAPTER_TWELVE_FOLK.filter(n => STREET_FOLK_IDS.has(n.id)),
       ...CHAPTER_ELEVEN_FOLK.filter(n => n.id === 'iris'),
@@ -221,7 +224,8 @@ class GrabenStreetStage implements MapStage {
     if (!stamp || daysStep(this.ctx.quests) !== 3) return undefined;
     const settled = stamps.settled.map(s => desk(s.answer).name);
     return {
-      title: `도장 ${stamps.settled.length + 1}/${STAMPS.length} · 받은 때 ${stamp.from}, 넘긴 때 ${stamp.to}`,
+      title: `도장 ${stamps.settled.length + 1}/${STAMPS.length} · ${stamp.from} → ${stamp.to}`,
+      art: STAMPED_ORDER.key,
       hint: settled.length ? `지금까지: ${settled.join(' → ')}` : '어느 책상에서 찍은 도장일까? 앞서 끝나야 하는 일을 생각한다',
       options: DESKS.filter(d => stamps.open.includes(d.id)).map(({ id, name }) => ({ label: name, choose: () => {
         if (!stamps.place(id)) {

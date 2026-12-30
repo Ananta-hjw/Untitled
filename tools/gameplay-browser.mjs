@@ -12991,6 +12991,10 @@ test('15장 메인 1: 흔적 넷의 차례를 맞추고, 카이렌이 누른 자
     talk('npc-kairen'); flush(); await ready('sunlit-village', () => at() === 1);
     step(6); flush();
     const traces = TRACES.map(t => t.spotId).every(id => s.stages.liveSpots.some(p => p.id === id));
+    const clueArt = ['covered-signal-lantern', 'cellar-footprints'].map(name => {
+      const image = s.children.getByName(name);
+      return image.visible && image.texture.key;
+    });
     for (const t of TRACES) { s.stages.use(t.spotId); step(2); flush(); step(3); }
     chosen('story-dark-signal', event('covered-lamp')); const wrong = at();
     for (const id of ['fallen-stones', 'covered-lamp', 'barred-door', 'bent-mirror']) chosen('story-dark-signal', event(id));
@@ -13020,13 +13024,23 @@ test('15장 메인 1: 흔적 넷의 차례를 맞추고, 카이렌이 누른 자
     }
     flush(); step(4);
     const cleared = { step: at(), floor: s.player.hpFloor };
-    talk('story-cellar-knock'); flush();
+    talk('story-cellar-knock');
+    for (let i = 0; i < 16 && s.dialogue.index < 5; i++) s.dialogue.advance();
+    const glow = s.children.getByName('cellar-signal-glow'), flashes = [glow.visible];
+    for (const ms of [160, 110, 160, 110, 160, 110]) {
+      s.stages.dialogueUpdate(ms);
+      flashes.push(glow.visible);
+    }
+    flush();
+    const hiddenClues = !s.children.getByName('covered-signal-lantern').visible && !s.children.getByName('cellar-footprints').visible;
     const opened = at(), door = s.children.list.some(c => c.texture?.key === 'sunlit-cellar-open');
     talk('npc-iris'); flush(); await ready('in-sunlit-cellar');
-    return { packed, traces, wrong, read, started, floor, loose, leapt, marks: marks > 2, pinned: pinned >= 8, poses: [...poses].filter(Boolean).sort(), cleared, opened, door, people: s.npcs.map(n => n.def.id).sort(), end: at(), next: stepOf('cellar-people') };
+    return { packed, traces, clueArt, flashes, hiddenClues, wrong, read, started, floor, loose, leapt, marks: marks > 2, pinned: pinned >= 8, poses: [...poses].filter(Boolean).sort(), cleared, opened, door, people: s.npcs.map(n => n.def.id).sort(), end: at(), next: stepOf('cellar-people') };
   })()`, 155000);
-  assert.deepEqual(result, { packed: true, traces: true, wrong: 1, read: 2, started: true, floor: 1, loose: true, leapt: true, marks: true, pinned: true,
-    poses: ['gravity-gather-left', 'gravity-hold-left', 'gravity-ready-left'], cleared: { step: 3, floor: 0 }, opened: 4, door: true,
+  assert.deepEqual(result, { packed: true, traces: true, clueArt: ['sunlit-covered-lantern', 'sunlit-cellar-footprints'],
+    flashes: [true, false, true, false, true, false, false], hiddenClues: true, wrong: 1, read: 2, started: true, floor: 1, loose: true, leapt: true, marks: true, pinned: true,
+    poses: ['gravity-gather-left', 'gravity-hold-left', 'gravity-press-left', 'gravity-ready-left', 'gravity-recover-left', 'gravity-release-left'],
+    cleared: { step: 3, floor: 0 }, opened: 4, door: true,
     people: ['iris', 'jorn', 'nora', 'sun-villager-a', 'sun-villager-b'], end: 'done', next: 0 });
 });
 
@@ -13036,11 +13050,12 @@ test('15장 메인 2: 거울을 이어 벗겨 놈의 눈을 돌리면 아이들�
     ${WHITE_CART_KIT}${PICK_KIT}${RESCUE_KIT}
     const at = () => stepOf('cellar-people');
     await open('in-sunlit-cellar', 'cellar-people', { x: 768, y: 760, step: 0 });
-    const crack = !!s.children.getByName('cellar-crack');
+    const crack = s.children.getByName('cellar-crack')?.texture?.key;
     talk('npc-jorn'); flush(); talk('npc-nora'); flush(); await ready('sunlit-village', () => at() === 2);
     step(6); flush(); step(3);
     const eyes = s.stages.get((await import('/src/world/stages/sunlitRescue.ts')).SUNLIT_RESCUE_STAGE).eyes, run = eyes.run;
     const watcher = s.children.getByName('cliff-watcher').visible;
+    const coverArt = [1, 2, 3].every(i => s.children.getByName('mirror-cover-' + i).texture.key === 'sunlit-mirror-cover');
     // 한 거울만 벗기면 눈이 돌아온다
     s.stages.use('eye-mirror-0'); step(1);
     const beam = s.children.getByName('eye-beam').visible, covered = !s.children.getByName('mirror-cover-1').visible;
@@ -13054,9 +13069,9 @@ test('15장 메인 2: 거울을 이어 벗겨 놈의 눈을 돌리면 아이들�
     step(3); flush(); step(3);
     const crossed = at(), caught = run.caught, gate = s.npcById('jorn').y < 1700;
     talk('npc-jorn'); flush(); await ready('sunlit-village', () => stepOf('cellar-people') === 'done');
-    return { crack, watcher, beam, covered, moved: moved > 900, crossed, caught, gate, next: stepOf('three-days') };
+    return { crack, coverArt, watcher, beam, covered, moved: moved > 900, crossed, caught, gate, next: stepOf('three-days') };
   })()`, 155000);
-  assert.deepEqual(result, { crack: true, watcher: true, beam: true, covered: true, moved: true, crossed: 3, caught: 0, gate: true, next: 0 });
+  assert.deepEqual(result, { crack: 'sunlit-cellar-ceiling-crack', coverArt: true, watcher: true, beam: true, covered: true, moved: true, crossed: 3, caught: 0, gate: true, next: 0 });
 });
 
 test('15장 메인 3: 벽을 내려온 자를 떨어뜨려 쓰러뜨리고, 도장 여섯의 차례를 맞추면 3부가 끝난다', { timeout: 170000 }, async () => {
@@ -13072,7 +13087,7 @@ test('15장 메인 3: 벽을 내려온 자를 떨어뜨려 쓰러뜨리고, 도�
     for (let i = 0; i < 700 && !s.boss; i++) { guard(); step(1); }
     const boss = s.boss, skills = boss.skillsOf('wall-descender'), kept = s.npcById('kairen').visible;
     const seen = new Set(), glints = new Set(), stand = s.children.getByName('signal-stand');
-    let high = 0, hold = false, lit = false, dazzled = false, dropped = 0;
+    let high = 0, hold = false, lit = false, dazzled = false, dropped = 0, scratch = false, wake = false;
     const glint = s.impacts.glint.bind(s.impacts); s.impacts.glint = (...a) => { glints.add(a[3] === true ? 'charge' : a[3] || 'parry'); return glint(...a); };
     for (let i = 0; i < 9000 && !(seen.size >= 6 && hold && dazzled); i++) {
       guard();
@@ -13080,7 +13095,9 @@ test('15장 메인 3: 벽을 내려온 자를 떨어뜨려 쓰러뜨리고, 도�
       if (cast && cast.skill !== 'open') seen.add(cast.skill);
       high = Math.max(high, skills.up);
       if (i === 2200) boss.character.hp = boss.character.maxHp * 0.49;
-      if (cast?.skill === 'rush' && cast.step === 'strike') { skills.unbound(s.now); dropped++; }
+      scratch ||= s.children.getByName('descender-scratch-warning').visible;
+      wake ||= s.children.getByName('descender-rush-wake').visible;
+      if (cast?.skill === 'rush' && cast.step === 'strike' && wake) { skills.unbound(s.now); dropped++; }
       hold ||= s.npcById('kairen').currentStoryAction === 'gravity-hold' && s.children.list.some(c => c.visible && c.texture?.key?.startsWith('kairen-gravity'));
       lit ||= skills.lampLit;
       dazzled ||= cast?.why === 'dazzled' && Math.hypot(boss.character.x - LAMP_LURE.x, boss.character.y - LAMP_LURE.y) < 60;
@@ -13088,21 +13105,35 @@ test('15장 메인 3: 벽을 내려온 자를 떨어뜨려 쓰러뜨리고, 도�
     }
     s.player.invulnerableUntil = s.now + 1e6;
     s.resolveEnemyHit(boss, boss.character.hurt(1e7), 1, 0, 0);
+    const fallen = boss.character.sprite.image.frame.name;
     for (let i = 0; i < 500 && !s.dialogue.isOpen; i++) step(1);
     const felled = at(); flush(); await ready('sunlit-village', () => !s.boss);
-    const night = { feast: s.npcs.map(n => n.def.id).sort(), others: s.children.getByName('rescued-1').visible };
+    const pot = s.children.getByName('relief-soup-pot');
+    const night = { feast: s.npcs.map(n => n.def.id).sort(), others: s.children.getByName('rescued-1').visible, pot: pot.visible && pot.texture.key };
     talk('story-supper-again'); flush(); await ready('graben-street');
     talk('npc-graben-clerk'); flush();
+    s.openDialogue(s.interactables.find(p => p.id === 'story-three-days-road'));
+    const card = s.children.getByName('story-choice-art'), order = card.visible && card.texture.key;
+    s.storyChoice.cancel();
+    const paperClosed = !card.visible;
     chosen('story-three-days-road', desk('seal')); const wrong = at();
     for (const stamp of STAMPS) chosen('story-three-days-road', desk(stamp.answer));
     const stamped = at();
     s.scene.restart({ map: 'in-graben-barracks' }); await ready('in-graben-barracks');
-    talk('npc-kairen'); flush(); await ready('graben-street', () => at() === 'done').catch(() => ready(s.mapId));
-    return { posts, ready15, kept, skills: [...seen].sort(), glints: [...glints].sort(), high: high > 300, hold, lit, dazzled, dropped: dropped > 0, felled, night, wrong, stamped, end: at(), shard: JSON.stringify(s.character).includes('sunlit-shard') || !!s.inventory.items['jorn-signal-cord'], map: s.mapId };
+    talk('npc-kairen');
+    let signed = false;
+    for (let i = 0; i < 80 && s.dialogue.isOpen; i++) {
+      signed ||= s.dialogue.illustration.visible && s.dialogue.illustration.texture.key === 'chapter15-signed-rules';
+      s.dialogue.advance(); step(4);
+    }
+    await ready('graben-street', () => at() === 'done').catch(() => ready(s.mapId));
+    return { posts, ready15, kept, skills: [...seen].sort(), glints: [...glints].sort(), high: high > 300, hold, lit, dazzled, dropped: dropped > 0, scratch, wake, fallen, felled, night, order, paperClosed, signed, wrong, stamped, end: at(), shard: JSON.stringify(s.character).includes('sunlit-shard') || !!s.inventory.items['jorn-signal-cord'], map: s.mapId };
   })()`, 155000);
   assert.deepEqual(result, { posts: true, ready15: 'gravity-ready', kept: true, skills: ['claws', 'gravel', 'haze', 'lamp', 'plunge', 'rush'], glints: ['charge', 'dodge', 'parry'], high: true, hold: true, lit: true, dazzled: true,
-    dropped: true, felled: 1, night: result.night, wrong: 3, stamped: 4, end: 'done', shard: result.shard, map: result.map });
-  assert.deepEqual(result.night, { feast: ['iris', 'jorn', 'kairen', 'nora', 'sun-villager-a', 'sun-villager-b'], others: true });
+    dropped: true, scratch: true, wake: true, fallen: 'descender-fallen-down-left-0',
+    felled: 1, night: result.night, order: 'chapter15-stamped-order', paperClosed: true, signed: true,
+    wrong: 3, stamped: 4, end: 'done', shard: result.shard, map: result.map });
+  assert.deepEqual(result.night, { feast: ['iris', 'jorn', 'kairen', 'nora', 'sun-villager-a', 'sun-villager-b'], others: true, pot: 'sunlit-supper-pot' });
 });
 
 test('15장 서브: 휜 거울의 흠을 두드려 펴고, 노라의 박자를 똑같이 따라 하면 요른과 노라가 나란히 신호대를 지킨다', { timeout: 120000 }, async () => {

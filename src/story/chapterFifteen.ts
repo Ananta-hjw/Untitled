@@ -51,7 +51,9 @@ export const STREET_NEXT_DAY: Point = { x: 1144, y: 1880 };
 export const KAIREN_ON_WATCH: Point = { x: 1500, y: 1500 };
 /** 「지붕 위의 떼」: 싸움터 가장자리에서 셋을 세는 카이렌, 창고 문을 지키는 이리스 */
 export const KAIREN_COUNTS: Point = { x: SWARM_ARENA.x + 425, y: SWARM_ARENA.y - 262 };
-const IRIS_AT_DOOR: Point = { x: 1690, y: 2030 };
+export const IRIS_AT_DOOR: Point = { x: 1690, y: 2030 };
+/** 창고 조사에서 이리스가 문틈에 거울빛을 보내는 줄 */
+export const CELLAR_SIGNAL_LINE = 5;
 const KAIREN_AT_DOOR: Point = { x: 1360, y: 2090 };
 const IRIS_AT_HOUSE: Point = { x: 2060, y: 1980 };
 /** 보스전: 카이렌은 결계 남서쪽 바깥, 이리스와 요른은 남동쪽 바깥에서 덧문 끈을 잡는다 */

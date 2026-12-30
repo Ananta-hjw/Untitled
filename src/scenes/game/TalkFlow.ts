@@ -63,7 +63,7 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   readonly knowsMindTraining: boolean;
   openMindTraining(): void;
   /** 고르기 창(최대 여섯, 취소하면 아무것도 하지 않는다) */
-  pick(options: readonly { label: string; onPick: () => void }[], title: string, hint: string): void;
+  pick(options: readonly { label: string; onPick: () => void }[], title: string, hint: string, art?: string): void;
   callout(text: string): void;
   clearAttackInput(): void;
   clearHoldInputs(): void;
@@ -191,7 +191,7 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
         cue?.();
         host.clearAfterTalk();
       }, cue);
-    } })), choice.title, choice.hint);
+    } })), choice.title, choice.hint, choice.art);
   }
 
   /**

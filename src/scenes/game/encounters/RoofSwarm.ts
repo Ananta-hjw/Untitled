@@ -10,6 +10,7 @@ import type { Point } from '../../../world/maps.ts';
 import { CLIMBER_DESCENT_MS } from '../../../world/shutterPainter.ts';
 import { SUNLIT_VILLAGE, SWARM_ARENA, SWARM_LANDINGS, SWARM_MARKS } from '../../../world/sunlitVillage.ts';
 import type { Encounter, EncounterDefinition, EncounterHost } from './Encounter';
+import { KairenGravityPose } from './KairenGravityPose.ts';
 
 const CLIMBER = 'wall-climber' as const;
 const HERO_FLOOR = 1;
@@ -22,6 +23,7 @@ interface Incoming { readonly at: Point; readonly landAt: number; readonly hp?: 
 export class RoofSwarm implements Encounter<Enemy> {
   run?: RoofSwarmRun;
   private readonly host: EncounterHost<Enemy>;
+  private readonly gravityPose: KairenGravityPose;
   private readonly foes: SwarmFoe[] = [];
   private readonly incoming: Incoming[] = [];
   private seq = 0;
@@ -32,7 +34,10 @@ export class RoofSwarm implements Encounter<Enemy> {
   private count = '하나';
   private over = false;
 
-  constructor(host: EncounterHost<Enemy>) { this.host = host; }
+  constructor(host: EncounterHost<Enemy>) {
+    this.host = host;
+    this.gravityPose = new KairenGravityPose(action => host.poseNpc?.('kairen', action), '-left');
+  }
 
   private get active(): boolean { return !this.over && swarmActive(this.host.quests()); }
 
@@ -53,6 +58,7 @@ export class RoofSwarm implements Encounter<Enemy> {
     for (const event of this.run!.step(now, hero)) this.play(event, now);
     const { run } = this;
     if (!run) return;
+    this.gravityPose.update(now);
     host.rescue()?.swarmMark(run.mark && { at: run.mark, share: run.share(now), held: run.phase === 'hold' });
     host.holdoutBar(run.progress, '지붕 위의 떼',
       run.phase === 'hold' ? '묶였다' : run.phase === 'mark' ? `카이렌: ${this.count}!` : '카이렌이 다음 자리를 고른다', RoofSwarmRun.marks);
@@ -82,10 +88,10 @@ export class RoofSwarm implements Encounter<Enemy> {
         this.wave = event.wave;
         host.callout(event.wave === 1 ? '지붕에서 더 온다!' : '마지막 떼다!');
         break;
-      case 'mark': host.poseNpc?.('kairen', 'gravity-gather-left'); break;
+      case 'mark': this.gravityPose.gather(); break;
       case 'count': this.count = COUNT[4 - event.left]!; break;
       case 'press': this.press(event.at, event.ms, now); break;
-      case 'release': host.poseNpc?.('kairen', 'gravity-ready-left'); break;
+      case 'release': this.gravityPose.ready(); break;
       case 'done': this.finish();
     }
   }
@@ -93,7 +99,7 @@ export class RoofSwarm implements Encounter<Enemy> {
   /** 셈이 끝났다: 짚은 자리 안에 있던 놈은 무게에 눌려 묶인다 */
   private press(at: Point, ms: number, now: number): void {
     const { host } = this;
-    host.poseNpc?.('kairen', 'gravity-hold-left');
+    this.gravityPose.press(now, ms);
     host.rescue()?.press(at, now, ms);
     host.shake(220, 0.006);
     host.sound?.('heavy');
@@ -176,7 +182,7 @@ export class RoofSwarm implements Encounter<Enemy> {
     const { host } = this;
     if (this.run) {
       host.setHeroFloor(0);
-      host.poseNpc?.('kairen', 'gravity-ready-left');
+      this.gravityPose.ready();
       host.hideBossBar();
       host.liftArena();
     }

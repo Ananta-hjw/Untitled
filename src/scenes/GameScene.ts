@@ -2020,7 +2020,7 @@ export class GameScene extends Phaser.Scene {
       get apparition() { return !!scene.fogApparition; },
       get choosing() { return !!scene.panels?.choice.made?.isOpen; },
       choose: (yes, prompt, no, extra) => this.storyChoice?.open(yes, prompt, no, extra),
-      pick: (options, title, hint) => this.storyChoice?.pick(options, title, hint),
+      pick: (options, title, hint, art) => this.storyChoice?.pick(options, title, hint, art),
       get knowsMindTraining() { return scene.mindTraining.met; },
       openMindTraining: () => this.mindTraining.open(),
       callout: text => this.hud.showCallout(text),
