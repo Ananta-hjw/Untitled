@@ -16,9 +16,6 @@ import { DUEL_ARENA } from '../../../world/frostRidgeRoad.ts';
 import type { Enemy } from '../../../combat/Enemy';
 import type { Encounter, EncounterDefinition, EncounterHost } from './Encounter';
 
-/** 브람이 나선 뒤, 그의 첫마디가 지나갈 때까지 */
-const ADVICE_DELAY_MS = 2600;
-
 export class BramDuel implements Encounter<Enemy> {
   private readonly host: EncounterHost<Enemy>;
   /** 야영지나 재너미 역참의 재대결인지 (고갯길이면 첫 싸움) */
@@ -26,11 +23,8 @@ export class BramDuel implements Encounter<Enemy> {
   /** 재대결에서 브람이 서 있던 자리 (야영지 모닥불 곁, 행렬이 옮긴 뒤로는 역참 마당) */
   private readonly home: Point;
   private bram?: Enemy;
-  /** 자세를 읽는 법을 혼잣말로 알려 줄 때 (한 번만) */
-  private adviceAt?: number;
   private heroFloor = 0;
   private bramFloor = 0;
-  private advised = false;
   /** 이 맵에서 결투를 한 번 끝냈다 (연출이 도는 동안 다시 걸지 않는다) */
   private done = false;
 
@@ -50,13 +44,8 @@ export class BramDuel implements Encounter<Enemy> {
     return enemy === this.bram;
   }
 
-  update(now: number): void {
+  update(): void {
     if (this.bram) {
-      this.adviceAt ??= now + ADVICE_DELAY_MS;
-      if (now >= this.adviceAt && !this.advised) {
-        this.advised = true;
-        this.host.callout('시온: 칼이 말을 한다. 치켜들면 막고, 눕히면 피하고, 내리면… 기다린다');
-      }
       this.watch();
       return;
     }

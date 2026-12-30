@@ -256,20 +256,7 @@ export class HoldoutGuide {
       g.lineBetween(bx + nx * sideHw, by + ny * sideHw, tx, ty)
         .lineBetween(bx - nx * sideHw, by - ny * sideHw, tx, ty);
     }
-    if (after <= 0) {
-      const midAlong = start + (length - start) * 0.44;
-      const mx = from.x + d.x * midAlong, my = from.y + d.y * midAlong;
-      const label = gust.aimed
-        ? blockingReady
-          ? '✓ 막을 위치 OK! 그대로 서 계세요'
-          : gust.playerInLine && gust.playerDodging
-            ? '구르지 말고 서서 막으세요!'
-            : '★ 여기 안으로 서서 몸으로 막기!'
-        : '옆으로 피하기!';
-      const textColor = blockingReady ? '#b8ffd6' : gust.aimed ? '#fff1b0' : '#ffc2b8';
-      restyle(this.bandLabel, label, { color: textColor });
-      this.bandLabel.setVisible(true).setPosition(mx, my - 18).setAlpha(Math.max(0.85, alpha));
-    } else if (this.bandLabel.visible) this.bandLabel.setVisible(false);
+    if (this.bandLabel.visible) this.bandLabel.setVisible(false);
   }
 
   /** 보스 머리 위에 현재 시전 중인 기술과 대처법, 시전 진행 막대를 표시한다. */

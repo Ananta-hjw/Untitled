@@ -4,28 +4,13 @@
 import { insideArena } from '../../../combat/bossArena.ts';
 import type { Enemy, HazardKind } from '../../../combat/Enemy';
 import type { OpenWhy } from '../../../combat/bosses/StoneCladSkills';
-import { STONE_CLAD, type CladSkill } from '../../../combat/stoneClad.ts';
+import { STONE_CLAD } from '../../../combat/stoneClad.ts';
 import { stoneCladActive, stoneCladFallen } from '../../../story/chapterThirteenSteps.ts';
 import { HILL, STONE_CLAD_ARENA, STONE_GORGE } from '../../../world/stoneGorge.ts';
 import type { Encounter, EncounterDefinition, EncounterHost } from './Encounter';
 
-/** 처음 겪는 기술의 안내 (기술마다 한 번) */
-const FIRST_SIGHT: Readonly<Record<CladSkill, string>> = {
-  slash: '금빛은 모두 받아칠 수 있다. 스쳐 간 뒤 돌아서서 한 번 더 온다!',
-  dive: '그림자가 굳으면 떨어진다. 막을 수 없다, 비켜라',
-  shards: '날아오는 돌조각을 받아치면 되돌아간다. 박자를 맞춰라!',
-  spikes: '보랏빛 띠에서 돌이 솟는다. 빈 띠로 옮겨 서라',
-  chase: '발밑을 쫓아 돌이 솟는다. 멈추지 말고 걸어라!',
-  storm: '시온: 통째로 걸쳤네. 결이 빛나는 쪽에서 파쇄 일격!',
-};
 const OPENED: Partial<Record<OpenWhy, string>> = {
   bare: '돌을 껴입는 자: …보지 마라. 보지 말란 말이다!',
-  shatter: '결을 깼다! 큰 돌이 한꺼번에 쏟아진다',
-  worn: '돌옷이 닳아 떨어졌다! 몰아쳐라',
-  tail: '꼬리를 세웠다! 지금이다',
-  parried: '모두 받아 냈다! 놈이 휘청인다',
-  returned: '제 돌에 맞고 휘청인다! 지금이다',
-  spent: '돌을 새로 껴입느라 지쳤다. 지금 쳐라',
 };
 /** 돌이 벗겨지고 붙을 때: 흔들림과, 처음 한 번만 하는 말 */
 const NEWS: Partial<Record<HazardKind, { readonly shake: number; readonly ice?: boolean; readonly text?: string }>> = {
@@ -106,8 +91,8 @@ export class StoneClad implements Encounter<Enemy> {
     const now = cast?.step === 'open' ? `open-${cast.why}` : cast?.skill;
     if (now === this.seen) return;
     this.seen = now;
-    if (!cast) return;
-    const text = cast.step === 'open' ? cast.why && OPENED[cast.why] : cast.skill !== 'open' ? FIRST_SIGHT[cast.skill] : undefined;
+    if (!cast || cast.step !== 'open') return;
+    const text = cast.why && OPENED[cast.why];
     if (text) this.tell(now!, text);
   }
 

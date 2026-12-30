@@ -8,7 +8,7 @@ import {
 import { ISLAND_SHEETS } from '../world/mistIslandArt';
 import { bladeHitsEllipse, type BladeSweep, type Point } from './blade';
 import {
-  CLONE_DIRECTIVE, HOLDOUT, cloneDue, clonesReached, guardMarks, gustLanded, holdoutProgress, newHoldout, nextSkill, stageDirective, stageLabel,
+  HOLDOUT, cloneDue, clonesReached, guardMarks, gustLanded, holdoutProgress, newHoldout, nextSkill, stageDirective, stageLabel,
   stalled, stepHoldout, type GuardTarget, type HoldoutFailure, type HoldoutState,
 } from './holdout';
 import { HoldoutGuide } from './HoldoutGuide';
@@ -151,8 +151,7 @@ export class MistHoldout {
     const caught = this.threads.update(now);
     if (caught === this.hero) {
       this.events.bind();
-      this.events.showCallout('발이 묶였다 · 공격으로 실을 베세요');
-    } else if (caught === this.evan) this.events.showCallout('에반이 묶였다 · 가까이서 실을 베세요');
+    }
     if (this.checkEnd()) return;
     this.updateGuide(now, dodging);
   }
@@ -166,9 +165,7 @@ export class MistHoldout {
       : this.caster.visible && weave
         ? {
           at: { x: this.caster.x, y: this.caster.y },
-          label: weave.target === this.evan
-            ? '안개 실 잣기 · 에반 노림 (본체 베기로 취소)'
-            : '안개 실 잣기 · 발밑 보라 원에서 벗어나기',
+          label: '안개 실 잣기',
           progress: weave.progress,
           tone: 'mist' as const,
         }
@@ -289,8 +286,6 @@ export class MistHoldout {
     if (!this.clones) this.clones = new MistWeaverClones(this.scene, sites);
     else this.clones.clear();
     this.clones.start(now, this.caster, sites);
-    this.events.showCallout('분신 · 매듭과 고치를 지키세요');
-    this.guide.announce(CLONE_DIRECTIVE, now);
   }
 
   /** 단계가 바뀌면 사람들을 제자리로: 나르기 → 들어 올리기 → 매듭 */
@@ -305,8 +300,6 @@ export class MistHoldout {
     if (s.stage === 'lift' || s.stage === 'tie') this.stage.hangBell(s.stage === 'lift' ? s.lifted / HOLDOUT.liftMs : 1);
     if (s.stage === this.shownStage) return;
     this.shownStage = s.stage;
-    const directive = stageDirective(s.stage);
-    if (directive) this.guide.announce(directive, now);
     if (s.stage === 'lift') {
       this.carry.setVisible(false);
       this.evan.setVisible(true).placeAt(EVAN_PULL.x, EVAN_PULL.y);
@@ -319,7 +312,7 @@ export class MistHoldout {
       if (this.threads.holds(this.evan)) this.threads.clear();
       this.evan.setStoryAction();
       this.evan.walkTo([EVAN_AT_JOAN], 1.1);
-      this.events.showCallout('종이 걸렸다 · 마지막 매듭까지 버티세요');
+      this.events.showCallout('종이 걸렸다');
     }
   }
 

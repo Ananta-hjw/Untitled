@@ -186,13 +186,6 @@ export class HagelTrial implements Encounter<Enemy> {
     const run = this.run!;
     switch (event.kind) {
       case 'skill':
-        if (event.skill === 'rise') {
-          host.callout('발밑이 갈라진다! 벽을 돌아 다음 서리 창에 대비하라');
-        } else if (event.skill === 'shove') {
-          host.callout('거인이 방패를 앞세운다! 차지 패링으로 받아치거나 수레 밖으로 비켜라');
-        } else if (event.skill === 'wall' && run.count <= 3) {
-          host.callout('거인이 방패를 땅에 박는다 · 옆이나 뒤로 돌아라');
-        }
         break;
       case 'spike-hero':
         host.dust(event.at.x, event.at.y, 8, now, 60);
@@ -261,7 +254,6 @@ export class HagelTrial implements Encounter<Enemy> {
         host.callout('거인이 다시 방패를 든다');
         break;
       case 'final':
-        host.callout('거인이 수레를 향해 방패를 높이 든다! 수레 앞을 막아서라');
         break;
       case 'guarded':
         this.guardedAt = now;
