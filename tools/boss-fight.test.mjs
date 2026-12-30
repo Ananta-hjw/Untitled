@@ -139,14 +139,22 @@ test('경고 중 cancel()은 보스 등장을 거두고 경고와 결계를 지�
   assert.equal(fight.boss, undefined, '취소된 뒤에는 스폰하지 않는다');
 });
 
-test('barName을 넘기면 enter()의 체력 막대 이름으로 전달한다', () => {
+test('barName과 고유 title을 넘기면 경고·등장·getter에 그대로 전달한다', () => {
   const host = fakeHost();
   let seenBar;
-  host.enter = (boss, line, _now, barName) => { seenBar = barName; };
+  let seenTitle;
+  let warnedTitle;
+  host.showWarning = (_name, _now, _ep, title) => { warnedTitle = title; };
+  host.enter = (boss, line, _now, barName, title) => { seenBar = barName; seenTitle = title; };
   const fight = new BossFight(host, WARNING_MS);
-  fight.warn(0, [{ key: 'bram-duelist', x: 0, y: 0, level: 20, boss: true, midBoss: 'bram-duel' }], '브람', {
-    barName: '브람', entrance: () => '',
+  const customTitle = { epithet: '설벽 속에 잠든 묵직한 짐승', distinction: 'elite' };
+  fight.warn(0, [{ key: 'frost-mane', x: 750, y: 460, level: 32, boss: true, story: true }], '서리갑각 거수', {
+    barName: '서리갑각 거수', title: customTitle, entrance: () => '깨어난다',
   });
+  assert.deepEqual(warnedTitle, customTitle);
+  assert.equal(fight.barName, '서리갑각 거수');
+  assert.deepEqual(fight.title, customTitle);
   fight.update(WARNING_MS, 16);
-  assert.equal(seenBar, '브람');
+  assert.equal(seenBar, '서리갑각 거수');
+  assert.deepEqual(seenTitle, customTitle);
 });

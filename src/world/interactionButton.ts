@@ -5,6 +5,7 @@ import { towerNight } from '../story/chapterFourteenSteps.ts';
 import { prayerRoomClosed } from '../story/chapterTenSteps.ts';
 import { GRABEN_BARRACKS } from './graben.ts';
 import { HOSPICE_PRAYER_ROOM, HOSPICE_WARD } from './hospiceRooms.ts';
+import type { AbilityId } from '../entities/abilities.ts';
 import type { ActionIcon } from '../ui/actionIcons';
 import type { Interactable } from './interactables.ts';
 import { isMapId, type MapId } from './maps.ts';
@@ -32,6 +33,7 @@ export type InteractionUse =
   | 'act'             // 맵 연출의 물건 다루기 (MapStage.use)
   | 'inspect'         // 살펴보기 (대사가 없으면 알림 글만)
   | 'needs-shatter'   // 파쇄 일격으로 쳐야 하는 자리: 그 방법만 알린다
+  | 'needs-ability'   // 파쇄 외 탐색 능력(도약·빛·허무)으로 열어야 하는 자리
   | 'talk';           // 대화 (여럿이 모여 있으면 고르기)
 
 export interface InteractionButton {
@@ -51,6 +53,20 @@ export interface InteractionContext {
 /** 파쇄 일격으로 쳐야 하는 자리에서 살펴보기를 누르면 띄우는 알림 */
 export const NEEDS_SHATTER_HINT = '손으로는 꿈쩍도 않는다 · 기술 칸의 「파쇄」로 내려쳐 보자';
 
+const ABILITY_GATE_MARKERS: Record<AbilityId, string> = {
+  shatter: '파쇄 일격으로',
+  'gap-dash': '도약 점프로',
+  light: '희미한 빛으로',
+  void: '허무의 힘으로',
+};
+
+export const ABILITY_GATE_HINTS: Record<AbilityId, string> = {
+  shatter: NEEDS_SHATTER_HINT,
+  'gap-dash': '걸어서는 건널 수 없다 · 기술 칸의 「도약 점프」로 뛰어넘어 보자',
+  light: '어둠에 감춰진 봉인이다 · 기술 칸의 「희미한 빛」을 비춰 보자',
+  void: '검붉은 결계가 막고 있다 · 기술 칸의 「허무」로 흩어 보자',
+};
+
 export function interactionButton(target: Interactable, context: InteractionContext): InteractionButton {
   const id = target.id;
   const enter = target.enter;
@@ -67,15 +83,16 @@ export function interactionButton(target: Interactable, context: InteractionCont
   const action: ActionIcon = leaving ? 'exit' : enter ? 'enter' : inspecting ? 'inspect'
     : id.startsWith('rest-') ? 'rest' : id.startsWith('heal-') ? 'heal' : 'talk';
   const ladderLabel = !context.ladderDown ? '사다리 내리기' : climbing?.top ? '내려가기' : '올라가기';
-  const needsShatter = target.needs === 'shatter';
+  const needs = target.needs;
+  const needsShatter = needs === 'shatter';
   const label = target.act ? target.act.button : swampGate ? (ferryBackGateUnlocked(context.quests) ? '문 빗장 열기' : '살펴보기') : swampDeck ? '데크 내리기'
     : climbing ? ladderLabel : bridgeLever ? '다리 내리기' : leaving ? '나가기' : boat ? '배 타기' : enter ? enter.button ?? '들어가기'
     : id === SHRINE_BELL_ID ? '종 울리기' : action === 'inspect' ? '살펴보기' : action === 'rest' ? '쉬기' : action === 'heal' ? '치료받기' : '대화';
   const marker = target.act ? target.act.marker : swampGate ? '창고 뒷문' : swampDeck ? '나무 데크' : climbing ? climbing.ladder.marker : bridgeLever ? '통나무 다리'
-    : leaving ? '▼ 나가기' : enter ? `▲ ${enter.label}` : needsShatter ? '파쇄 일격으로' : target.inspect?.label ?? '···';
-  const use: InteractionUse = target.act ? (needsShatter ? 'needs-shatter' : 'act') : bridgeLever ? 'bridge' : swampGate || swampDeck ? 'swamp-shortcut'
+    : leaving ? '▼ 나가기' : enter ? `▲ ${enter.label}` : needs ? ABILITY_GATE_MARKERS[needs] : target.inspect?.label ?? '···';
+  const use: InteractionUse = target.act ? (needsShatter ? 'needs-shatter' : needs ? 'needs-ability' : 'act') : bridgeLever ? 'bridge' : swampGate || swampDeck ? 'swamp-shortcut'
     : climbing ? (climbing.top ? 'ladder-top' : 'ladder-bottom')
-    : enter && isMapId(enter.to) ? 'door' : needsShatter ? 'needs-shatter' : target.inspect ? 'inspect' : 'talk';
+    : enter && isMapId(enter.to) ? 'door' : needsShatter ? 'needs-shatter' : needs ? 'needs-ability' : target.inspect ? 'inspect' : 'talk';
   return { action, label, marker, badge: leaving ? 'exit' : enter ? 'enter' : 'talk', use };
 }
 

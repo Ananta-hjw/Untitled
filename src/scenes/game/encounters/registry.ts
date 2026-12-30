@@ -27,6 +27,7 @@ import { PIO_SPAR_ENCOUNTER } from './PioSpar.ts';
 import { CEILING_HOLD_ENCOUNTER } from './CeilingHold.ts';
 import { HILL_STIRS_ENCOUNTER } from './HillStirs.ts';
 import { STONE_CLAD_ENCOUNTER } from './StoneClad.ts';
+import { HIDDEN_CAVE_BOSS_ENCOUNTER } from './HiddenCaveBoss.ts';
 
 export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'village': [RAID_WAVES_ENCOUNTER, RUAN_DUEL_ENCOUNTER],
@@ -59,4 +60,10 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'old-mine': [CEILING_HOLD_ENCOUNTER],
   // 14장 메인 2: 신호를 보내는 동안 등불 지키기
   'sunlit-village': [SHUTTER_WATCH_ENCOUNTER],
+  // 4대 탐색 능력 숨은 보스 방 5곳
+  'ridge-cave': [HIDDEN_CAVE_BOSS_ENCOUNTER],
+  'swamp-isle': [HIDDEN_CAVE_BOSS_ENCOUNTER],
+  'island-shrine-vault': [HIDDEN_CAVE_BOSS_ENCOUNTER],
+  'forest-void-nest': [HIDDEN_CAVE_BOSS_ENCOUNTER],
+  'gorge-rift-chamber': [HIDDEN_CAVE_BOSS_ENCOUNTER],
 };

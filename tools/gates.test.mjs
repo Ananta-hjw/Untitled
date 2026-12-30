@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import { ABILITIES, ABILITY_NAMES, learnAbility, parseAbilities, serializeAbilities } from '../src/entities/abilities.ts';
 import {
@@ -25,9 +27,16 @@ test('탐색 능력 넷은 처음에 하나도 없고, 저장했다 불러와도
   assert.deepEqual([...parseAbilities('깨짐')], []);
 });
 
-test('금 간 벽 세 곳은 파쇄 일격이 필요하고, 모르는 id는 열지 않는다', () => {
-  assert.deepEqual(HIDDEN_GATES.map(item => item.id).sort(), ['east-pass-cracked-wall', 'forest-cracked-wall', 'foundry-cracked-wall']);
-  assert.ok(HIDDEN_GATES.every(item => item.needs === 'shatter'));
+test('숨은 문 14곳은 4대 탐색 능력으로 나뉘고, 모르는 id는 열지 않는다', () => {
+  assert.equal(HIDDEN_GATES.length, 14);
+  const byAbility = new Map();
+  for (const item of HIDDEN_GATES) byAbility.set(item.needs, (byAbility.get(item.needs) ?? 0) + 1);
+  assert.deepEqual(Object.fromEntries(byAbility), { shatter: 5, 'gap-dash': 3, light: 3, void: 3 });
+  const artDir = path.resolve(import.meta.dirname, '../src/assets/maps/cracked-walls');
+  for (const { id } of HIDDEN_GATES) {
+    assert.ok(fs.existsSync(path.join(artDir, `${id}-closed.webp`)), `${id}-closed.webp`);
+    assert.ok(fs.existsSync(path.join(artDir, `${id}-open.webp`)), `${id}-open.webp`);
+  }
   const state = openGate(emptyWorldGates(), 'rowen-field-forest');
   assert.ok(gateOpened(state, 'rowen-field-forest'));
   assert.equal(openGate(state, 'rowen-field-forest'), state, '이미 열린 곳은 같은 상태');
@@ -58,30 +67,33 @@ test('세 금 간 벽 원화는 맵에 들어올 때 각 벽의 열림 기록을
   }
 });
 
-test('금 간 벽: 배우기 전에는 살펴보기만 하고, 배우면 깨는 자리, 깬 뒤에는 굴로 들어가는 자리가 된다', () => {
-  for (const { id } of HIDDEN_GATES) {
+test('숨은 문 14곳: 배우기 전에는 살펴보기만 하고, 능력을 얻으면 여는 자리, 연 뒤에는 굴로 들어가는 자리가 된다', () => {
+  for (const { id, needs } of HIDDEN_GATES) {
     const map = Object.values(MAPS).find(m => m.props.some(prop => prop.id === id));
+    assert.ok(map, `맵에 원화가 없다: ${id}`);
     const spotOf = m => m.interactables.find(spot => spot.id === id);
-    const saved = new Map([['untitled-rpg.abilities', serializeAbilities(learnAbility(new Set(), 'shatter'))]]);
+    const saved = new Map([['untitled-rpg.abilities', serializeAbilities(learnAbility(new Set(), needs))]]);
     const storage = { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value), removeItem: key => saved.delete(key) };
     assert.equal(spotOf(new WorldGates(undefined, new Map()).mapFor(map.id, map, {})).needs, undefined);
     const gates = new WorldGates(storage, new Map()), here = gates.mapFor(map.id, map, {}), spot = spotOf(here);
-    assert.equal(spot.needs, 'shatter');
+    assert.equal(spot.needs, needs);
     const log = [];
     const host = { map: here, swapProp: prop => log.push(prop.texture), applyMap: opened => { host.map = opened; }, removeSpot: s => log.push(s === spot),
       addSpot: s => log.push(s.enter.to), callout() {}, hideTalkMarker() {} };
-    assert.equal(gates.breakWall(host, { ...spot, id: 'story-elsewhere' }), false);
-    assert.equal(gates.breakWall(host, spot), true);
+    assert.equal(gates.openAbilityGate(host, { ...spot, id: 'story-elsewhere' }, needs), false);
+    const wrong = ABILITIES.find(a => a !== needs);
+    assert.equal(gates.openAbilityGate(host, spot, wrong), false, `${id}는 다른 능력으로 열리지 않는다`);
+    assert.equal(gates.openAbilityGate(host, spot, needs), true);
     const cave = HIDDEN_CAVES.find(c => c.wall === id);
     assert.deepEqual(log, [`${id}-open`, true, cave.id]);
     assert.equal(cave.outside.map, map.id);
-    // 다시 들어와도 열려 있고, 굴에서 나오면 벽 앞에 선다.
+    // 다시 들어와도 열려 있고, 굴에서 나오면 문 앞에 선다.
     const again = spotOf(new WorldGates(storage, new Map()).mapFor(map.id, map, {}));
     assert.deepEqual([again.enter.to, again.needs, again.inspect], [cave.id, undefined, undefined]);
     const back = MAPS[cave.id].interactables[0].enter;
     assert.equal(back.to, map.id);
-    assert.ok(Math.hypot(back.at.x - again.x, back.at.y - again.y) < 260);
-    assert.equal(findInteractable(back.at.x, back.at.y, [again]), undefined, '나오자마자 다시 들어가지 않는다');
+    assert.ok(Math.hypot(back.at.x - again.x, back.at.y - again.y) < 260, id);
+    assert.equal(findInteractable(back.at.x, back.at.y, [again]), undefined, `나오자마자 다시 들어가지 않는다: ${id}`);
     assert.ok(walkable(map, back.at.x, back.at.y), id);
   }
 });

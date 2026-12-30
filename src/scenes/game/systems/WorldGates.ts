@@ -9,7 +9,7 @@ import { ladderOn } from '../../../world/ropeLadders.ts';
 import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, FERRY_GATE_LATCH, ferrySwampShortcutMap, SWAMP_DECK_KEY, SWAMP_DECK_PROP,
   SWAMP_GATE_LATCH } from '../../../world/ferrySwampShortcuts.ts';
 import { FOREST_BRIDGE_LEVER, ROWEN_SHORTCUT_KEY, ROWEN_SHORTCUT_PROP, rowenShortcutMap } from '../../../world/rowenShortcut.ts';
-import { ABILITY_SAVE_KEY, parseAbilities } from '../../../entities/abilities.ts';
+import { ABILITY_SAVE_KEY, parseAbilities, type AbilityId } from '../../../entities/abilities.ts';
 import { HIDDEN_GATES, LEGACY_GATE_KEYS, WORLD_GATES_SAVE_KEY, crackedWallMap, emptyWorldGates, gateOpened, migrateLegacyGates, openGate, parseWorldGates,
   serializeWorldGates, type WorldGateState } from '../../../world/gates.ts';
 
@@ -130,25 +130,38 @@ export class WorldGates {
 
   /** 파쇄 일격으로 금 간 벽을 깬다: 벽 그림이 열린 그림으로 바뀌고 그 자리가 굴로 들어가는 자리가 된다. 벽이 아니면 false */
   breakWall(host: WorldGatesHost, spot: Interactable): boolean {
-    const wall = HIDDEN_GATES.find(gate => gate.id === spot.id && gate.needs === spot.needs);
+    return this.openAbilityGate(host, spot, 'shatter');
+  }
+
+  /** 탐색 능력으로 막힌 문을 연다(파쇄 일격·도약 점프·희미한 빛·허무 공용). 열리지 않으면 false */
+  openAbilityGate(host: WorldGatesHost, spot: Interactable, ability: AbilityId): boolean {
+    const wall = HIDDEN_GATES.find(gate => gate.id === spot.id && gate.needs === ability && spot.needs === ability);
     if (!wall || gateOpened(this.state, wall.id)) return false;
     const prop = host.map.props.find(p => p.id === wall.id);
     if (!prop) return false;
     this.remember(wall.id);
-    const opened = crackedWallMap(host.map, this.state, true);
+    const opened = crackedWallMap(host.map, this.state, this.ownedAbilities());
     host.swapProp(opened.props.find(p => p.id === wall.id)!, true);
     host.applyMap(opened, false);
     host.removeSpot(spot);
     host.addSpot(opened.interactables.find(s => s.id === wall.id)!);
-    host.callout('벽이 무너졌다 · 너머로 길이 나 있다');
+    const note: Record<AbilityId, string> = {
+      shatter: '벽이 무너졌다 · 너머로 길이 나 있다',
+      'gap-dash': '틈 너머 발판이 눈에 들어왔다 · 건너갈 수 있다',
+      light: '희미한 빛이 숨겨진 문을 드러냈다',
+      void: '검붉은 결계가 끊어지며 길이 열렸다',
+    };
+    host.callout(note[ability]);
     host.hideTalkMarker();
     return true;
   }
 
+  private ownedAbilities(): Set<AbilityId> {
+    try { return parseAbilities(this.storage?.getItem(ABILITY_SAVE_KEY) ?? null); } catch { return new Set(); }
+  }
+
   private withWalls(map: GameMap): GameMap {
-    let owned = false;
-    try { owned = parseAbilities(this.storage?.getItem(ABILITY_SAVE_KEY) ?? null).has('shatter'); } catch { /* 저장소가 막히면 아직 배우지 않은 것으로 본다 */ }
-    return crackedWallMap(map, this.state, owned);
+    return crackedWallMap(map, this.state, this.ownedAbilities());
   }
 
   /** 막혀 있던 길을 연다: 소품 그림, 맵(출구·장애물), 손잡이 자리, 저장. 그림이 없으면 false */

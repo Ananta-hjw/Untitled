@@ -1,3 +1,4 @@
+import type { AbilityId } from '../entities/abilities.ts';
 import type { DialogueId } from '../story/dialogues.ts';
 import { PROPS } from './villageLayout.ts';
 
@@ -35,8 +36,8 @@ export interface Interactable {
   dialogue?: DialogueId;
   /** 현장에서 잠깐 확인할 수 있는 소품 이름과 단서 */
   inspect?: { label: string; text: string };
-  /** 파쇄 일격(기술 칸)으로 쳐야 열리는 자리: 살펴보기 버튼은 그 방법만 알려 준다 (combat/shatter.ts). */
-  needs?: 'shatter';
+  /** 특정 탐색 능력(파쇄 일격·도약 점프·희미한 빛·허무)으로 열어야 하는 자리 */
+  needs?: AbilityId;
   /** 문·배편처럼 누르면 목적지로 이동하는 자리. inward면 바깥 맵이라도 "들어가기"로 보인다(유적의 돌문). */
   enter?: { to: string; at: { x: number; y: number }; label: string; boat?: boolean; inward?: boolean; guideToInspection?: boolean;
     /** 버튼 글을 따로 쓴다 (없으면 들어가기·나가기·배 타기) */ button?: string };

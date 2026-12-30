@@ -50,6 +50,9 @@ const PROPS: VillageProp[] = [
   // 길 끝의 안내판
   { frame: 'sign', x: 360, y: 1070, width: 78, label: '동쪽 강변', footprint: { rx: 14, ry: 10 } },
   { frame: 'sign', x: 4560, y: 1300, width: 78, label: '버들목', footprint: { rx: 14, ry: 10 } },
+  // 18장 도약 점프로 건너는 끊긴 옛 돌다리
+  { id: 'river-broken-span', frame: 'cracked-wall', texture: 'river-broken-span-closed', x: 2650, y: 990, width: 270,
+    footprint: { rx: 106, ry: 34, offsetY: -16, shape: 'rect' } },
 ];
 
 export const RIVER_ROAD: GameMap = {

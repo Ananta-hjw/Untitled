@@ -61,6 +61,9 @@ const PROPS: VillageProp[] = [
   { frame: 'stump', x: 1800, y: 1650, width: 100, footprint: { rx: 36, ry: 16 } },
   { frame: 'sign', x: SPRING.x - 360, y: SPRING.y + 230, width: 80, label: '옛 샘터', footprint: { rx: 14, ry: 10 } },
   { frame: 'sign', x: 1330, y: 2150, width: 78, label: '연못골', footprint: { rx: 14, ry: 10 } },
+  // 23장 희미한 빛으로 여는 물안개 속 흐릿한 돌문
+  { id: 'backwood-light-arch', frame: 'cracked-wall', texture: 'backwood-light-arch-closed', x: 1900, y: 220, width: 240,
+    footprint: { rx: 94, ry: 32, offsetY: -16, shape: 'rect' } },
 ];
 
 export const POND_BACKWOOD: GameMap = {
@@ -84,5 +87,8 @@ export const POND_BACKWOOD: GameMap = {
     { to: 'pond-village', zone: { left: 1000, top: 2180, right: 1300, bottom: 2250 }, arrive: { x: 980, y: 270 },
       label: '▼ 연못골', labelAt: { x: 1150, y: 2140 } },
   ],
-  interactables: [],
+  interactables: [{
+    id: 'backwood-light-arch', x: 1900, y: 275, radius: 95, markerHeight: 110,
+    inspect: { label: '물안개 속 흐릿한 돌문', text: '물안개 사이로 오래된 돌문 윤곽이 흐릿하게 비친다. 손을 대면 바위처럼 막혀 있다.' },
+  }],
 };

@@ -51,6 +51,20 @@ export const AREA_LEVELS: Partial<Record<MapId, LevelRange>> = {
   'forest-cave': { min: 30, max: 31 },
   'pass-cave': { min: 30, max: 31 },
   'foundry-cave': { min: 30, max: 31 },
+  'ridge-cave': { min: 31, max: 32 },
+  'gorge-cave': { min: 31, max: 32 },
+  // 18장 도약 점프 숨은 구역
+  'stream-island': { min: 34, max: 35 },
+  'swamp-isle': { min: 34, max: 35 },
+  'river-ruin': { min: 34, max: 35 },
+  // 23장 희미한 빛 숨은 구역
+  'field-vault': { min: 38, max: 39 },
+  'island-shrine-vault': { min: 38, max: 39 },
+  'backwood-vault': { min: 38, max: 39 },
+  // 29장 허무 숨은 구역
+  'forest-void-nest': { min: 44, max: 45 },
+  'sanctum-archive': { min: 44, max: 45 },
+  'gorge-rift-chamber': { min: 44, max: 45 },
 };
 
 /** 3장 메인 3 연못골의 보스 시들지 않는 정원지기 */

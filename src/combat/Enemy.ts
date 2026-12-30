@@ -2104,6 +2104,21 @@ export class Enemy {
     return this.boss || isEliteKind(this.kind);
   }
 
+  /** 숨은 보스 등 강화 개체의 체력·공격력·빛깔·크기 배율을 적용한다 */
+  applyBoost(hpScale = 1, damageScale = 1, tint?: number, scale = 1): void {
+    if (hpScale > 0 && hpScale !== 1) {
+      this.character.setMaxHp(Math.max(1, Math.round(this.character.maxHp * hpScale)), true);
+      this.pressureHp = this.character.hp;
+    }
+    if (damageScale > 0 && damageScale !== 1) {
+      (this.stats as { damage: number }).damage = Math.max(1, Math.round(this.stats.damage * damageScale));
+    }
+    if (scale !== 1) this.character.setScale(scale);
+    if (tint !== undefined && this.character.sprite instanceof MonsterSprite) {
+      this.character.sprite.dye(tint);
+    }
+  }
+
   /** 지금 치는 타의 공격력 배율: 연타의 둘째 타부터는 조금 약하다 */
   get strikeDamageScale(): number {
     // 보스 연계의 타는 타마다 정한 배율(bossStrikeHit의 damageScale)만 쓴다.

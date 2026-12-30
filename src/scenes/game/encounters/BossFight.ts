@@ -17,6 +17,8 @@ export interface BossSpawn {
   readonly level: number;
   readonly boss?: boolean;
   readonly midBoss?: MidBossId;
+  /** 이야기 속·숨은 보스처럼 처치 뒤 재생성되지 않아야 하는 적 */
+  readonly story?: boolean;
 }
 
 export interface BossWarnOptions<E> {
@@ -28,6 +30,8 @@ export interface BossWarnOptions<E> {
   readonly rise?: boolean;
   /** 체력 막대에 띄울 이름 (없으면 적의 기본 이름) */
   readonly barName?: string;
+  /** 보스 고유의 칭호 (없으면 combat/bossTitles.ts의 기본 칭호를 쓴다) */
+  readonly title?: BossTitle;
   /** 아직 이름을 모르는 적: 칭호와 이름 카드를 띄우지 않는다 */
   readonly nameless?: boolean;
   /** 보스가 나타날 때 외치는 말 */
@@ -92,13 +96,23 @@ export class BossFight<E> {
     return this.pending;
   }
 
+  /** 지금 보스의 체력 막대·연출 이름 */
+  get barName(): string | undefined {
+    return this.options?.barName;
+  }
+
+  /** 지금 보스의 고유 칭호 (옵션에 따로 넘겼을 때) */
+  get title(): BossTitle | undefined {
+    return this.options?.nameless ? undefined : this.options?.title;
+  }
+
   /** "보스 등장" 경고를 띄운다. 경고가 끝나면 spawns를 부른다. */
   warn(now: number, spawns: readonly BossSpawn[], name: string, options: BossWarnOptions<E>): void {
     this.pending = [...spawns];
     this.options = options;
     this.warningEnd = now + this.warningMs;
     const lead = spawns.find(spawn => spawn.boss);
-    const title = lead && !options.nameless ? bossTitle(lead.key, lead.midBoss) : undefined;
+    const title = lead && !options.nameless ? (options.title ?? bossTitle(lead.key, lead.midBoss)) : undefined;
     this.host.showWarning(name, now, title?.epithet, title);
     if (lead) this.host.readyBoss(lead, options.barName, options.arena);
     this.host.clearArena();
@@ -155,7 +169,7 @@ export class BossFight<E> {
       if (spawn.midBoss) this.phaseShown = false;
       if (!spawn.boss) continue;
       this.boss = enemy;
-      host.enter(enemy, options?.entrance(enemy) ?? '', now, options?.barName, options?.nameless ? undefined : bossTitle(spawn.key, spawn.midBoss));
+      host.enter(enemy, options?.entrance(enemy) ?? '', now, options?.barName, options?.nameless ? undefined : (options?.title ?? bossTitle(spawn.key, spawn.midBoss)));
     }
   }
 }

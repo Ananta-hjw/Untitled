@@ -285,7 +285,9 @@ export type GearId =
   // 13장: 돌탑 내기에서 받은 다림추, 고갯길 절벽 속 굴에서 찾은 목걸이
   | 'mason-plumb' | 'ice-bead-necklace'
   // 14장 서브 「봉한 꾸러미」: 라젠이 심부름 값으로 준 매듭
-  | 'untied-knot';
+  | 'untied-knot'
+  // 메트로배니아 숨은 구역 고유 장신구 (팔 수 없다)
+  | 'stream-pebble-charm' | 'old-ferry-seal' | 'void-iron-ring';
 
 export interface GearDef {
   id: GearId;
@@ -336,6 +338,10 @@ export const GEAR: Record<GearId, GearDef> = {
   'ice-bead-necklace': { id: 'ice-bead-necklace', name: '얼음 구슬 목걸이', description: '고갯길 절벽 속 굴에서 찾은 구슬 목걸이. 여름에도 녹지 않고, 쥐고 있으면 숨이 고르게 가라앉는다.', kind: 'accessory', stats: { dex: 7, vit: 5 }, sellPrice: 0 },
   // 14장: 팔 수 없다. 서두르지 않는 손끝(민첩)과 봉한 것을 봉한 채로 두는 버팀(방어)을 준다.
   'untied-knot': { id: 'untied-knot', name: '안 푼 매듭', description: '라젠이 묶은 작은 가죽 매듭. 아직 아무도 풀지 못했다고 한다. 궁금해도 풀지 않는 사람에게만 어울린다.', kind: 'accessory', stats: { dex: 8, def: 6 }, sellPrice: 0 },
+  // 숨은 구역 고유 장신구 (능력 잠금 구역에서만 획득, 팔 수 없다)
+  'stream-pebble-charm': { id: 'stream-pebble-charm', name: '급류 조약돌 부적', description: '동쪽 개울가 급류 너머 섬에서 주운 매끈한 조약돌 부적. 거센 물살을 버텨 낸 듯 발걸음이 가벼워진다.', kind: 'accessory', stats: { dex: 8, vit: 6 }, sellPrice: 0 },
+  'old-ferry-seal': { id: 'old-ferry-seal', name: '옛 나루 인장', description: '강가 길 끊어진 다리 너머 창고에서 찾은 청동 인장. 낡았지만 무게감이 손끝에 착 감긴다.', kind: 'accessory', stats: { str: 8, dex: 6 }, sellPrice: 0 },
+  'void-iron-ring': { id: 'void-iron-ring', name: '소멸의 검은 반지', description: '서쪽 숲길 깊은 결계 너머에서 얻은 검붉은 쇠반지. 차갑지만 쥐고 있으면 흔들림이 사라진다.', kind: 'accessory', stats: { str: 10, dex: 8, def: 6 }, sellPrice: 0 },
 };
 export const GEAR_IDS = Object.keys(GEAR) as GearId[];
 export const MAX_GEAR_STACK = 9;

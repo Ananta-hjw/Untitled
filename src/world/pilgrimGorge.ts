@@ -78,6 +78,9 @@ const PROPS: VillageProp[] = [
   { frame: 'dead-tree', texture: 'east-pass-dead-tree', x: 420, y: 2380, width: 220, footprint: { rx: 48, ry: 26 } },
   { frame: 'boulders', x: 2960, y: 470, width: 190, footprint: { rx: 76, ry: 32 } },
   { frame: 'boulders', x: 180, y: 980, width: 180, footprint: { rx: 72, ry: 30 } },
+  // 13장 파쇄 일격으로 여는 숨은 굴(뜨거운 잿굴)
+  { id: 'gorge-cracked-wall', frame: 'cracked-wall', texture: 'gorge-cracked-wall-closed', x: 1550, y: 330, width: 270,
+    footprint: { rx: 108, ry: 36, offsetY: -18, shape: 'rect' } },
 ];
 
 export const PILGRIM_GORGE_MAP: GameMap = {
@@ -109,5 +112,7 @@ export const PILGRIM_GORGE_MAP: GameMap = {
   interactables: [
     { id: 'gorge-broken-bridge', x: 3300, y: 780, radius: 115, markerHeight: 90,
       inspect: { label: '끊어진 다리', text: '협곡을 건너던 다리가 가운데부터 끊겨 있다. 건너편 바위 틈이 보이지만, 뛰어서 닿을 거리가 아니다.' } },
+    { id: 'gorge-cracked-wall', x: 1550, y: 385, radius: 95, markerHeight: 100,
+      inspect: { label: '갈라진 화산암 벽', text: '절벽에 검게 그을린 금이 길게 나 있다. 틈 사이로 뜨거운 공기가 새어 나온다.' } },
   ],
 };

@@ -214,7 +214,10 @@ const SOUTH_FIELD: GameMap = {
   hint: '남쪽 들판 · 슬라임과 물방울 버섯이 나타납니다',
   bounds: FIELD_BOUNDS,
   walkPolygon: FIELD_POLYGON,
-  props: [...FIELD_PROPS, southSign.prop],
+  props: [...FIELD_PROPS, southSign.prop, {
+    id: 'field-light-monolith', frame: 'cracked-wall', texture: 'field-light-monolith-closed',
+    x: 1120, y: 1490, width: 240, footprint: { rx: 92, ry: 32, offsetY: -16, shape: 'rect' },
+  }],
   buildings: [],
   npcs: [],
   spawn: FIELD_ENTRY,
@@ -229,7 +232,10 @@ const SOUTH_FIELD: GameMap = {
       // 남문 아치(종·들보) 그림 뒤에 가려지지 않도록 아치 안쪽 광장에 선다.
       arrive: { x: mapLength(1180), y: VILLAGE_GATES.south.y - mapLength(280) }, label: '▲ 로웬 마을', labelAt: { x: 1687.4, y: 374.66 } },
   ],
-  interactables: [southSign.spot],
+  interactables: [southSign.spot, {
+    id: 'field-light-monolith', x: 1120, y: 1545, radius: 95, markerHeight: 110,
+    inspect: { label: '무너진 고대 비석 뒤', text: '낡은 돌비석 표면에 희미한 문양이 새겨져 있다. 가까이 서면 어딘가 텅 빈 울림이 느껴진다.' },
+  }],
 };
 
 const WEST_FOREST: GameMap = {
@@ -256,6 +262,9 @@ const WEST_FOREST: GameMap = {
   ].map(p => mapProp(p as VillageProp)).concat(forestSign.prop, {
     id: 'forest-cracked-wall', frame: 'cracked-wall', texture: 'forest-cracked-wall-closed',
     x: 270, y: 880, width: 300, footprint: { rx: 124, ry: 45, offsetY: -22, shape: 'rect' },
+  }, {
+    id: 'forest-void-barrier', frame: 'cracked-wall', texture: 'forest-void-barrier-closed',
+    x: 740, y: 2045, width: 260, footprint: { rx: 100, ry: 34, offsetY: -16, shape: 'rect' },
   }),
   buildings: [],
   npcs: [],
@@ -274,6 +283,9 @@ const WEST_FOREST: GameMap = {
   interactables: [forestSign.spot, {
     id: 'forest-cracked-wall', x: 270, y: 925, radius: 95, markerHeight: 100,
     inspect: { label: '금 간 바위', text: '이끼 사이로 깊은 금이 나 있다. 바위 뒤에서 서늘한 바람이 샌다.' },
+  }, {
+    id: 'forest-void-barrier', x: 740, y: 1995, radius: 95, markerHeight: 110,
+    inspect: { label: '짙은 부식 덩굴 결계', text: '검붉은 결정과 덩굴이 엉켜 길을 틀어막고 있다. 보통 힘으로는 흠집조차 나지 않을 것 같다.' },
   }],
 };
 
@@ -297,7 +309,10 @@ const EAST_STREAM: GameMap = {
     { frame: 'flowers', x: 1100, y: 1200, width: 70 },
     { frame: 'flowers', x: 1800, y: 700, width: 65 },
     { frame: 'flowers', x: 600, y: 1100, width: 70 },
-  ].map(p => mapProp(p as VillageProp)).concat(streamSign.prop),
+  ].map(p => mapProp(p as VillageProp)).concat(streamSign.prop, {
+    id: 'stream-gap-crossing', frame: 'cracked-wall', texture: 'stream-gap-crossing-closed',
+    x: 1050, y: 635, width: 260, footprint: { rx: 104, ry: 34, offsetY: -16, shape: 'rect' },
+  }),
   buildings: [],
   npcs: [],
   water: { top: mapLength(230), bottom: mapLength(415) },
@@ -318,7 +333,10 @@ const EAST_STREAM: GameMap = {
     { to: 'east-pass', zone: { left: 3220, top: 1280, right: WORLD_WIDTH, bottom: 1550 },
       arrive: { x: 350, y: 2150 }, label: '동쪽 고갯길 ▶', labelAt: { x: 3100, y: 1570 } },
   ],
-  interactables: [streamSign.spot],
+  interactables: [streamSign.spot, {
+    id: 'stream-gap-crossing', x: 1050, y: 685, radius: 95, markerHeight: 100,
+    inspect: { label: '끊어진 개울 징검다리', text: '급류 건너편에 작은 섬이 보인다. 징검다리가 끊겨 있어 보통 걸음으로는 건널 수 없다.' },
+  }],
 };
 
 const REED_SWAMP: GameMap = {
@@ -334,6 +352,8 @@ const REED_SWAMP: GameMap = {
     { frame: 'shrub', x: 485, y: 532, width: 100, footprint: { rx: 39, ry: 19 } },
     { frame: 'shrub', x: 1900, y: 1210, width: 130, footprint: { rx: 44, ry: 23 } },
     { frame: 'reeds', texture: ferryTexture('reeds'), x: 1735, y: 1227, width: 105 },
+    { id: 'swamp-gap-crossing', frame: 'cracked-wall', texture: 'swamp-gap-crossing-closed', x: 1880, y: 540, width: 240,
+      footprint: { rx: 94, ry: 32, offsetY: -16, shape: 'rect' } },
   ],
   buildings: [],
   npcs: [],
@@ -348,7 +368,10 @@ const REED_SWAMP: GameMap = {
     { to: 'ferry-village', zone: { left: 0, top: 805, right: 155, bottom: 1040 }, arrive: FERRY_FROM_SWAMP,
       label: '◀ 물안개 나루', labelAt: { x: 185, y: 1040 } },
   ],
-  interactables: [],
+  interactables: [{
+    id: 'swamp-gap-crossing', x: 1880, y: 595, radius: 95, markerHeight: 100,
+    inspect: { label: '깊은 진흙 웅덩이 틈', text: '진흙 웅덩이 너머로 작은 섬이 비친다. 발이 빠질 듯 깊은 틈이라 크게 뛰어넘어야 닿을 것 같다.' },
+  }],
 };
 
 /** 건물 문 앞의 "들어가기". 실내에서 나오면 이 자리 조금 앞에 선다. */

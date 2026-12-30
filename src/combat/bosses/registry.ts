@@ -85,7 +85,7 @@ const SKILLED_FOES: Partial<Record<MonsterKind, SkilledBossId>> = { 'frost-mane'
 
 /** 이 적이 어느 기술 객체를 쓰는지. 기술 객체가 없는 적(보통 몬스터, 안개를 잣는 자)은 undefined */
 export function skilledBossId(boss: boolean, midBoss: MidBossId | undefined, kind: MonsterKind | undefined): SkilledBossId | undefined {
-  return midBoss ?? (boss ? 'executioner' : kind && SKILLED_FOES[kind]);
+  return midBoss ?? (kind && SKILLED_FOES[kind]) ?? (boss && kind === 'corrosion-executioner' ? 'executioner' : undefined);
 }
 
 export function bossLook(id: SkilledBossId | undefined): BossLook {
