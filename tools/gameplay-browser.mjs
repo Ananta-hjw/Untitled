@@ -6809,6 +6809,7 @@ test('갈대밭 늪에서 잠복 마물의 물줄기가 조준한 방향으로 �
     game.loop.sleep();
     const e = scene.enemies[0], p = scene.player, sprite = e.character.sprite;
     const jet = scene.children.getByName('swamp-water-jet-art'), warning = scene.children.getByName('swamp-jet-warning');
+    const impact = scene.children.getByName('swamp-water-jet-impact');
     const { windupMs, strikeMs, returnMs } = e.stats;
     const tick = (ms) => {
       scene.now += ms;
@@ -6830,8 +6831,9 @@ test('갈대밭 늪에서 잠복 마물의 물줄기가 조준한 방향으로 �
       && sprite.list[0].frame.name === 'attack-right-1' && p.hp === p.maxHp;
     tick(31);
     const fired = jet.visible && jet.texture.key === 'mud-maw-jet' && warning.commandBuffer.length === 0
-      && sprite.list[0].frame.name === 'attack-right-2' && p.hp === p.maxHp;
+      && sprite.list[0].frame.name === 'attack-right-2' && p.hp === p.maxHp && !impact.visible;
     tick(220);
+    const splashed = impact.visible && impact.frame.name === 'jet-splash';
     const hpAfterHit = p.hp;
     p.invulnerableUntil = 0;
     tick(120);
@@ -6839,21 +6841,23 @@ test('갈대밭 늪에서 잠복 마물의 물줄기가 조준한 방향으로 �
     tick(strikeEnd - scene.now + 10);
     const released = sprite.list[0].frame.name === 'attack-right-3';
     tick(returnMs);
-    const cleared = !jet.visible && !warning.commandBuffer.length;
+    const cleared = !jet.visible && !impact.visible && !warning.commandBuffer.length;
 
     aim(1240, 825, 1500, 825);
     p.placeAt(1500, 935);
     tick(windupMs + 275);
     const avoided = p.hp === p.maxHp && sprite.list[0].frame.name === 'attack-right-2';
     e.interrupt(scene.now);
-    const interrupted = !jet.visible && !warning.commandBuffer.length;
+    const interrupted = !jet.visible && !impact.visible && !warning.commandBuffer.length;
 
     aim(1005, 781, 880, 781);
     p.placeAt(620, 781);
     tick(windupMs + 310);
-    const blocked = p.hp === p.maxHp && e.waterJet.aim.start.x - e.waterJet.aim.length > 780;
+    const wall = e.waterJet.aim.start.x - e.waterJet.aim.length;
+    const blocked = p.hp === p.maxHp && wall > 780;
+    const splashedAtWall = impact.visible && impact.x === wall && impact.y === 781;
     const terrain = scene.textures.exists('map-art-reed-swamp') && !scene.walkArea.contains(1300, 300);
-    return { prepared, fired, hitOnce, released, cleared, avoided, interrupted, blocked, terrain };
+    return { prepared, fired, splashed, hitOnce, released, cleared, avoided, interrupted, blocked, splashedAtWall, terrain };
   })()`);
   for (const [check, passed] of Object.entries(result)) assert.equal(passed, true, check);
 });
@@ -9744,15 +9748,24 @@ test('서리갈기 곰은 결계 없이 나타나고, 식량 수레로 달려들
     until(found, 300);
     const bear = found(), skills = bear.skillsOf('frost-mane');
     const shown = { boss: !!s.boss, arena: !!s.arena, companion: s.companionId, visible: s.companion.visible };
+    const ice = s.children.getByName('bear-slam-ice');
+    const center = { x: bear.character.x, y: bear.character.y };
+    const now = s.now;
+    const slam = (step, elapsed) => {
+      skills.painter.draw({ step, center, at: now }, center, bear.aim, undefined, now + elapsed);
+      return ice.visible && ice.x === center.x && ice.y === center.y ? ice.frame.name : null;
+    };
+    const slamFrames = [slam('telegraph', 0), slam('burst', 0), slam('burst', 110), slam('burst', 250), slam('burst', 321)];
     // 비켜서 있으면 수레까지 달려가 먹는다.
     const from = bear.character.x;
     const charged = until(() => { hero.placeAt(${BEAR_RISE.x - 260}, ${BEAR_RISE.y + 60}); return skills.casting?.skill === 'cart'; }, 1200);
     bear.character.hp = 1;
     s.allyStrike(s.companion, bear, 9999, s.now);
     step(6);
-    return { shown, charged, alive: bear.character.alive, quest: s.quests['refugee-column'].step };
+    return { shown, slamFrames, charged, alive: bear.character.alive, quest: s.quests['refugee-column'].step };
   })()`));
   assert.deepEqual(result.shown, { boss: false, arena: false, companion: 'bram', visible: true }, '보스 막대도 결계도 없다');
+  assert.deepEqual(result.slamFrames, ['outer-warn', 'outer-hit', 'outer-spread', 'outer-fade', null]);
   assert.equal(result.charged, true);
   assert.equal(result.alive, false);
   assert.equal(result.quest, 7, '쓰러뜨리면 다음 단계로 간다');
@@ -9769,22 +9782,35 @@ test('진흙 아가리에게서 달아나기: 추를 메면 물결이 뒤쫓고,
       const lifted = until(escape, 200);
       const carrying = s.children.getByName('swamp-clapper').visible;
       hero.placeAt(1700, 900);
+      const wave = s.children.getByName('swamp-maw-chase-wave');
+      const swimming = until(() => escape()?.phase === 'swim' && wave.visible, 200);
+      const tracked = swimming && wave.x === escape().maw.x && wave.y === escape().maw.y
+        && wave.texture.key === 'mud-maw-wave-art';
       const marked = until(() => escape()?.phase === 'mark', 400);
+      const waveHidden = !wave.visible;
       // 물결 위에 그대로 서 있으면 물린다.
       const bitten = until(() => escape()?.caught === 1, 200);
-      return { foes, lifted, carrying, marked, bitten, alive: hero.alive, exit: typeof s.exitBlockReason?.(s.map.exits[0]) };
+      return { foes, lifted, carrying, marked, tracked, waveHidden, bitten, alive: hero.alive, exit: typeof s.exitBlockReason?.(s.map.exits[0]) };
     })()`);
     // 놓치지 않고 마른 땅에 닿는다.
     const escaped = await evaluate(`(() => {
       ${FIGHT_TOOLS}
+      const tuft = s.children.getByName('swamp-tussock');
+      const ripple = s.children.getByName('swamp-tussock-ripple');
+      const firm = tuft.visible && tuft.frame.name;
+      hero.placeAt(tuft.x, tuft.y);
+      const pressed = until(() => tuft.frame.name === 'pressed', 150);
+      const sunk = until(() => tuft.frame.name === 'sunk' && ripple.visible, 150);
       hero.placeAt(540, 860);
       until(() => !s.encounters.encounters[0].run, 60);
-      return { step: s.quests['bell-tongue'].step, run: !!s.encounters.encounters[0].run, carrying: s.children.getByName('swamp-clapper').visible };
+      return { step: s.quests['bell-tongue'].step, run: !!s.encounters.encounters[0].run,
+        carrying: s.children.getByName('swamp-clapper').visible, firm, pressed, sunk, groundHidden: !tuft.visible && !ripple.visible };
     })()`);
     return { chase, escaped };
   });
-  assert.deepEqual({ ...result.chase, exit: undefined }, { foes: 0, lifted: true, carrying: true, marked: true, bitten: true, alive: true, exit: undefined });
-  assert.deepEqual(result.escaped, { step: 5, run: false, carrying: false });
+  assert.deepEqual({ ...result.chase, exit: undefined }, { foes: 0, lifted: true, carrying: true, marked: true,
+    tracked: true, waveHidden: true, bitten: true, alive: true, exit: undefined });
+  assert.deepEqual(result.escaped, { step: 5, run: false, carrying: false, firm: 'firm', pressed: true, sunk: true, groundHidden: true });
 });
 
 test('수련 어미는 봉오리를 모두 벨 때까지 칼을 막고, 다 베면 꽃을 연다', { timeout: 120000 }, async () => {
@@ -12723,7 +12749,7 @@ test('14장 서브: 꾸러미를 열면 라젠이 다시 묶어 주고, 국 솥�
     peeked: 0, kept: 1, salty: 0, right: 1, recipes: true, parcel: 'done', knot: true, ladle: 'done' });
 });
 
-test('12~14장 원화: 장 카드와 보상 아이콘이 연결된다', async () => {
+test('장 카드 원화와 12~14장 보상 아이콘이 연결된다', async () => {
   await load('graben&companion=none');
   const result = await evaluate(`(async () => {
     const s = window.__game.scene.getScene('game');
@@ -12765,11 +12791,28 @@ test('12~14장 원화: 장 카드와 보상 아이콘이 연결된다', async ()
     letterStage.press();
     letterStage.update(450);
     const letterEnd = await drawn(letterStage);
-    return { before, beforeQuarry, day, night, cleared, icons, quarry, dusk, quarryIcons, beforeLetter, letterStart, letterEnd };
+    letterStage.update(1500);
+    letterStage.press();
+    letterStage.update(450);
+    const earlyCards = [];
+    for (const chapter of [2, 5, 6, 10]) {
+      s.transitions.replayChapter(chapter);
+      const card = s.transitions.chapterStage;
+      if (chapter === 6) earlyCards.push(await drawn(card));
+      card.update(1500);
+      card.press();
+      card.update(450);
+      if (chapter !== 6) earlyCards.push(await drawn(card));
+      card.update(1500);
+      card.press();
+      card.update(450);
+    }
+    return { before, beforeQuarry, day, night, cleared, icons, quarry, dusk, quarryIcons, beforeLetter, letterStart, letterEnd, earlyCards };
   })()`);
   assert.deepEqual(result, { before: false, beforeQuarry: false, day: 'chapter-card-graben-day', night: 'chapter-card-graben-night',
     cleared: true, icons: true, quarry: 'chapter-card-quarry-day', dusk: 'chapter-card-quarry-dusk', quarryIcons: true,
-    beforeLetter: false, letterStart: 'chapter-card-graben-gate-dawn', letterEnd: 'chapter-card-graben-window-dawn' });
+    beforeLetter: false, letterStart: 'chapter-card-graben-gate-dawn', letterEnd: 'chapter-card-graben-window-dawn',
+    earlyCards: ['chapter-card-ferry-dawn', 'chapter-card-spring-promise', 'dialogue-rowen-homecoming', 'chapter-card-ward-lantern'] });
 });
 
 test('11장 원화: 이리스의 초상화와 밧줄 갈고리 자세가 협곡에서 연결된다', async () => {

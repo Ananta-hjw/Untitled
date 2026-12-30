@@ -1,5 +1,9 @@
 import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
+import ferryDawnUrl from '../assets/chapter2/cards/ferry-dawn.webp?url';
+import springPromiseUrl from '../assets/chapter5/cards/spring-promise.webp?url';
+import rowenHomecomingUrl from '../assets/chapter6/rowen-homecoming.webp?url';
+import wardLanternUrl from '../assets/chapter10/cards/ward-lantern.webp?url';
 import grabenDayUrl from '../assets/chapter12/cards/day.webp?url';
 import grabenNightUrl from '../assets/chapter12/cards/night.webp?url';
 import quarryDayUrl from '../assets/chapter13/cards/quarry-day.webp?url';
@@ -14,6 +18,10 @@ const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 const DEPTH = DEPTH_UI + 85;
 /** 뒤에 그림을 까는 카드. 그 카드가 뜰 때 불러온다(맵마다 미리 부르면 늘 메모리를 차지한다). */
 const CARD_ART: Partial<Record<ChapterCardId, { readonly key: string; readonly url: string }>> = {
+  'end-2': { key: 'chapter-card-ferry-dawn', url: ferryDawnUrl },
+  'end-5': { key: 'chapter-card-spring-promise', url: springPromiseUrl },
+  'start-6': { key: 'dialogue-rowen-homecoming', url: rowenHomecomingUrl },
+  'end-10': { key: 'chapter-card-ward-lantern', url: wardLanternUrl },
   'start-12': { key: 'chapter-card-graben-day', url: grabenDayUrl },
   'end-12': { key: 'chapter-card-graben-night', url: grabenNightUrl },
   'start-13': { key: 'chapter-card-quarry-day', url: quarryDayUrl },

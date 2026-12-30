@@ -197,7 +197,7 @@ test('나인솔즈식 한손 검 막기와 1·2·3단 정밀 패링은 모든 �
   }
 });
 
-test('옆 1타 6자세: 무기 일체형 원화가 코일(2)→전신 팔로우스루(4)→복귀(5)로 명중 구간을 덮고 내려베기 궤적을 따른다', () => {
+test('옆 1타 6자세: 칼이 가슴 높이의 연결 자세를 거쳐 내려오고 명중 구간에는 타격 자세를 쓴다', () => {
   const combo = PLAYER.combo[0];
   for (const facing of ['right', 'left']) {
     for (let t = combo.hitDelayMs; t <= combo.hitDelayMs + PLAYER.hitWindowMs; t += 5) {
@@ -205,15 +205,21 @@ test('옆 1타 6자세: 무기 일체형 원화가 코일(2)→전신 팔로우�
     }
     const seen = new Set();
     for (let t = 0; t < ACTION_DURATION.attack1; t += 5) seen.add(heroFrame('attack1', facing, t));
-    assert.deepEqual([...seen], [2, 4, 5].map(i => `attack-side6-${i}`));
+    assert.deepEqual([...seen], [2, 3, 4, 5].map(i => `attack-side6-${i}`));
   }
   for (const f of sideSixData.frames) {
     assert.equal(f.bakedWeapon, true, `${f.name} 무기 일체형`);
     const length = Math.hypot(f.blade.tip.x - f.blade.base.x, f.blade.tip.y - f.blade.base.y);
     assert.ok(length > 110 && length < 200, `${f.name} ${length}`);
   }
-  const strike = sideSixData.frames[3].blade;
-  assert.ok(strike.tip.x > strike.base.x + 80 && strike.tip.y > strike.base.y);
+  const [raised, middle, strike] = sideSixData.frames.slice(2, 5);
+  const angle = ({ blade: { base, tip } }) => Math.atan2(tip.y - base.y, tip.x - base.x);
+  const gripX = ({ blade, originX, w }) => blade.base.x - originX * w;
+  const gripY = ({ blade, originY, h }) => blade.base.y - originY * h;
+  assert.ok(angle(raised) < angle(middle) && angle(middle) < angle(strike));
+  assert.ok(Math.abs(angle(middle)) < Math.PI / 12, '중간에 검이 거의 수평으로 지나간다');
+  assert.ok(gripX(raised) < gripX(middle) && gripX(middle) < gripX(strike));
+  assert.ok(gripY(raised) < gripY(middle) && gripY(middle) < gripY(strike));
 });
 
 test('옆 2타 6자세: 무기 일체형 백핸드 역횡베기가 코일(2)→횡베기(3)→팔로우스루(4)→복귀(5)로 명중 구간을 덮는다', () => {

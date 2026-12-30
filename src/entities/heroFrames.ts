@@ -60,12 +60,12 @@ const POSE_STARTS = {
 
 /**
  * 추천안 A — 하데스·나인솔즈식 3연격 (내려베기 → 백핸드 역횡베기 → 돌진 300° 회전 대베기):
- * - 1타: 높은 코일(2) → 전신 대각선 내려베기 팔로우스루(4) → 복귀(5)
+ * - 1타: 높은 코일(2) → 가슴 높이를 지나는 칼(3) → 대각선 내려베기(4) → 복귀(5)
  * - 2타: 낮은 교차 코일(2) → 고속 백핸드 역횡베기(3→4) → 복귀(5)
  * - 3타: 초저자세 압축 코일(2) → 360° 회전 대베기 피크(3) → 낮은 착지 잔심(4) → 복귀(5)
  */
 const SIDE_SIX = {
-  attack1: { frame: 'attack-side6', starts: [0, 86, 224], poses: [2, 4, 5], strikeAt: 86 },
+  attack1: { frame: 'attack-side6', starts: [0, 53, 86, 224], poses: [2, 3, 4, 5], strikeAt: 86 },
   attack2: { frame: 'attack2-side6', starts: [0, 78, 136, 212], poses: [2, 3, 4, 5], strikeAt: 78 },
   attack3: { frame: 'attack3-side6', starts: [0, 166, 234, 336], poses: [2, 3, 4, 5], strikeAt: 166 },
 } as const;

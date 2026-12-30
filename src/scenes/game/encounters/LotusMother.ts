@@ -21,8 +21,6 @@ export class LotusMother implements Encounter<Enemy> {
   private mother?: Enemy;
   /** 봉오리 자리를 돌아가며 고르는 시작 */
   private nextPoint = 0;
-  /** 꽃을 처음 열었는지 (안내는 한 번만) */
-  private opened = false;
   private readonly host: EncounterHost<Enemy>;
 
   constructor(host: EncounterHost<Enemy>) {
@@ -39,7 +37,7 @@ export class LotusMother implements Encounter<Enemy> {
         rise: true,
         entrance: boss => `${boss.stats.name}가 뿌리를 내리고 꽃잎을 오므린다. "…시들지 마라. 여기서는 아무것도 지지 않는다."`,
         phaseTwo: () => {
-          host.callout('"…꺼지지 않아. 몇 번이든 다시 피어난다." 남은 봉오리를 거둬들이려 한다!');
+          host.callout('"…꺼지지 않아. 몇 번이든 다시 피어난다."');
           host.shake(240, 0.006);
         },
         spawned: enemy => this.rise(enemy),
@@ -93,7 +91,6 @@ export class LotusMother implements Encounter<Enemy> {
       host.dust(p.x, p.y, 6, now, 50);
     }
     this.nextPoint = (this.nextPoint + 1) % BUD_POINTS.length;
-    host.callout(this.opened ? '다시 봉오리가 맺힌다!' : '꽃잎을 오므렸다! 둘레의 봉오리를 모두 베면 꽃이 열린다');
   }
 
   /** 끝까지 남은 봉오리를 물속으로 거둬들여 체력을 되찾는다 */
@@ -109,7 +106,6 @@ export class LotusMother implements Encounter<Enemy> {
     }
     this.buds.clear();
     skills?.regain(harvestHeal(mother.character.maxHp, left.length));
-    host.callout(`수련 어미가 봉오리 ${left.length}개를 거둬들여 다시 피어난다!`);
     host.shake(260, 0.005);
   }
 
@@ -144,8 +140,6 @@ export class LotusMother implements Encounter<Enemy> {
     if (pts.length || !skills.planted) return;
     skills.blossom(now);
     host.shake(200, 0.005);
-    host.callout(this.opened ? '꽃이 열렸다!' : '꽃이 열렸다! 오므라들기 전에 몰아쳐라');
-    this.opened = true;
   }
 }
 

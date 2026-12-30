@@ -67,7 +67,6 @@ export class HoldoutGuide {
   private readonly arrows: Phaser.GameObjects.Graphics;
   private readonly labels: TurnLabel[] = [];
   private readonly band: Phaser.GameObjects.Graphics;
-  private readonly bandLabel: TurnLabel;
   private readonly castBox: Phaser.GameObjects.Graphics;
   private readonly castLabel: TurnLabel;
   private directiveAt?: number;
@@ -84,7 +83,6 @@ export class HoldoutGuide {
     }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH_UI + 15).setName('holdout-directive-detail'));
     this.arrows = scene.add.graphics().setDepth(5020).setName('holdout-guard-arrows');
     this.band = scene.add.graphics().setDepth(-38).setName('holdout-gust-band');
-    this.bandLabel = this.worldLabel('holdout-gust-label');
     this.castBox = scene.add.graphics().setDepth(5018).setName('holdout-cast-box');
     this.castLabel = new TurnLabel(scene, () => scene.add.text(0, 0, '', {
       fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#fff3d2', stroke: '#140d22', strokeThickness: 5, resolution: 2,
@@ -116,13 +114,12 @@ export class HoldoutGuide {
     this.arrows.clear();
     for (const label of this.labels) label.hide();
     this.band.clear();
-    this.bandLabel.hide();
     this.castBox.clear();
     this.castLabel.hide();
   }
 
   destroy(): void {
-    for (const o of [this.panel, this.title, this.detail, this.arrows, this.band, this.bandLabel, this.castBox, this.castLabel, ...this.labels]) o.destroy();
+    for (const o of [this.panel, this.title, this.detail, this.arrows, this.band, this.castBox, this.castLabel, ...this.labels]) o.destroy();
   }
 
   private panelKey = '';
@@ -216,7 +213,6 @@ export class HoldoutGuide {
   private drawGust(gust: GustLine | undefined): void {
     if (!gust) {
       if (this.bandDirty) { this.band.clear(); this.bandDirty = false; }
-      this.bandLabel.hide();
       return;
     }
     this.bandDirty = true;
@@ -257,19 +253,6 @@ export class HoldoutGuide {
       g.lineBetween(bx + nx * sideHw, by + ny * sideHw, tx, ty)
         .lineBetween(bx - nx * sideHw, by - ny * sideHw, tx, ty);
     }
-    if (after <= 0) {
-      const midAlong = start + (length - start) * 0.44;
-      const mx = from.x + d.x * midAlong, my = from.y + d.y * midAlong;
-      const label = gust.aimed
-        ? blockingReady
-          ? '✓ 막을 위치 OK! 그대로 서 계세요'
-          : gust.playerInLine && gust.playerDodging
-            ? '구르지 말고 서서 막으세요!'
-            : '★ 여기 안으로 서서 몸으로 막기!'
-        : '옆으로 피하기!';
-      const textColor = blockingReady ? '#b8ffd6' : gust.aimed ? '#fff1b0' : '#ffc2b8';
-      this.bandLabel.show(label, textColor)?.setPosition(mx, my - 18).setAlpha(Math.max(0.85, alpha));
-    } else this.bandLabel.hide();
   }
 
   /** 보스 머리 위에 현재 시전 중인 기술과 대처법, 시전 진행 막대를 표시한다. */

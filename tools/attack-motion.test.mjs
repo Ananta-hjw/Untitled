@@ -160,7 +160,7 @@ test('검기 시작 시각에 해당 방향의 타격 자세가 처음 표시된
     const action = `attack${stage + 1}`, at = strikePoseStart(stage, facing);
     const index = frame => Number(frame.slice(frame.lastIndexOf('-') + 1));
     const isSideHit1 = stage === 0 && facing !== 'down' && facing !== 'up';
-    assert.equal(index(heroFrame(action, facing, at - .001)), 2, `${facing} ${stage} 예비 코일`);
+    assert.equal(index(heroFrame(action, facing, at - .001)), isSideHit1 ? 3 : 2, `${facing} ${stage} 타격 직전`);
     assert.equal(index(heroFrame(action, facing, at)), isSideHit1 ? 4 : 3, `${facing} ${stage} 타격 스냅`);
   }
 });

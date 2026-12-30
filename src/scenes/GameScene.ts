@@ -3080,7 +3080,6 @@ export class GameScene extends Phaser.Scene {
     if (!threads.active && range <= MIST_THREADS.castRange && time >= fight.nextCloneAt) {
       fight.nextCloneAt = Infinity;
       clones.start(time, c);
-      this.hud.showCallout('분신 · 매듭과 고치를 지키세요');
     } else if (!threads.active && range <= MIST_THREADS.castRange && time >= fight.nextSkillAt) {
       switch (fight.extraSkill++ % 3) {
         case 0: effects.castGust(time); break;
@@ -3105,8 +3104,7 @@ export class GameScene extends Phaser.Scene {
     const caught = threads.update(time);
     if (caught === this.player) {
       this.stopForMistBind();
-      this.hud.showCallout('발이 묶였다 · 공격으로 실을 베세요');
-    } else if (caught === evan) this.hud.showCallout('에반이 묶였다 · 가까이서 실을 베세요');
+    }
   }
 
   private onAttackKeyDown(): void {

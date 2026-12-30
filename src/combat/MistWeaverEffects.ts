@@ -112,26 +112,21 @@ export class MistWeaverEffects {
     const dx = to.x - this.caster.x, dy = to.y - this.caster.y;
     const length = Math.hypot(dx, dy);
     this.motion = { kind: 'gust', start: now, direction: length ? { x: dx / length, y: dy / length } : { x: 1, y: 0 }, released: false, aim };
-    this.events.showCallout(aim
-      ? '돌풍 준비! 금빛 길에 서서 몸으로 막으세요 (또는 본체 베기)'
-      : '시온 겨냥 돌풍! 붉은 길 옆으로 피하세요');
   }
 
   /** 지금 하는 일: 시전 중인 기술(아직 바람이 나가지 않은 돌풍 포함) */
   get motionKind(): MotionState['kind'] | undefined { return this.motion?.kind; }
 
-  /** 지금 시전 중인 기술의 이름·대처법·진행도 (보스 머리 위 시전 바용) */
+  /** 지금 시전 중인 기술의 이름·진행도 (보스 머리 위 시전 바용) */
   castStatus(now: number): { label: string; progress: number; tone: 'block' | 'dodge' | 'mist' } | undefined {
     const m = this.motion;
     if (!m) return undefined;
     const elapsed = Math.max(0, now - m.start);
     if (m.kind === 'gust' && !m.released) {
-      return m.aim
-        ? { label: '돌풍 준비 · 금빛 길에 서서 막기 (본체 베기로 취소)', progress: Math.min(1, elapsed / GUST_RELEASE_MS), tone: 'block' }
-        : { label: '돌풍 준비 · 붉은 길 옆으로 피하기', progress: Math.min(1, elapsed / GUST_RELEASE_MS), tone: 'dodge' };
+      return { label: '돌풍 준비', progress: Math.min(1, elapsed / GUST_RELEASE_MS), tone: m.aim ? 'block' : 'dodge' };
     }
     if (m.kind === 'ring') {
-      return { label: '안개 고리 · 뚫린 틈으로 구르기', progress: Math.min(1, elapsed / (RING_FRAME_MS * 4)), tone: 'dodge' };
+      return { label: '안개 고리', progress: Math.min(1, elapsed / (RING_FRAME_MS * 4)), tone: 'dodge' };
     }
     return undefined;
   }
@@ -163,7 +158,6 @@ export class MistWeaverEffects {
 
   castCocoon(now: number): void {
     this.motion = { kind: 'ring', start: now, center: { x: this.player.x, y: this.player.y } };
-    this.events.showCallout('안개 고리 · 고리의 틈으로 회피하세요');
   }
 
   relocate(now: number, destination: Point): void {
@@ -254,7 +248,6 @@ export class MistWeaverEffects {
         this.ring.setVisible(false);
         this.motion = { kind: 'wrap', start: now, expires: now + COCOON_HOLD_MS, nextDamage: now + 820 };
         this.events.bind();
-        this.events.showCallout('안개 고리에 갇혔다 · 공격으로 벗어나세요');
         this.draw('wrap', 0, this.player);
         break;
       }

@@ -68,23 +68,23 @@
     },
     {
       "name": "attack-side6-3",
-      "texture": "hero-academy-attack-side6",
-      "x": 789,
-      "y": 25,
-      "w": 356,
-      "h": 291,
-      "originX": 0.375,
-      "originY": 0.9939,
+      "texture": "hero-academy-attack-side-transition",
+      "x": 0,
+      "y": 0,
+      "w": 347,
+      "h": 286,
+      "originX": 0.3722,
+      "originY": 0.998,
       "scale": 1,
       "bakedWeapon": true,
       "blade": {
         "base": {
-          "x": 214,
-          "y": 212
+          "x": 206.44,
+          "y": 138.6
         },
         "tip": {
-          "x": 344,
-          "y": 282
+          "x": 346.12,
+          "y": 126.3
         }
       }
     },

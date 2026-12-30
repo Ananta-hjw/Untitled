@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { bountySheetKey } from './bountyArt';
 import type { BountyId } from '../story/bounties';
-import { KARGAS_EMBER_ART, KARGAS_GROUND_ART, KARGAS_FIRE_ART, BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, FROST_BAT_IMPACT_ART, EMBER_WOLF_BITE_ART, PILLAR_WARDEN_ART, PLATEAU_IMPACT_ART, ROCK_COUNTER_ART, RUAN_SWEEP_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
+import { KARGAS_EMBER_ART, KARGAS_GROUND_ART, KARGAS_FIRE_ART, BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, FROST_MANE_SLAM_ART, MUD_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, FROST_BAT_IMPACT_ART, EMBER_WOLF_BITE_ART, PILLAR_WARDEN_ART, PLATEAU_IMPACT_ART, ROCK_COUNTER_ART, RUAN_SWEEP_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
 import { preloadStoneClad } from './stoneCladArt';
 import { preloadWallDescender } from './wallDescenderArt';
 import { BORROWED_ART, BORROWED_TINT, FROST_SHELL, MONSTERS, hasShell, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
@@ -192,6 +192,7 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
     if (kind === 'hagel' && !scene.textures.exists(idleKey(kind))) scene.load.image(idleKey(kind), hagelIdleUrl);
     if (kind === 'frost-mane') {
       preloadBossEffect(scene, FROST_MANE_EFFECT_ART);
+      preloadBossEffect(scene, FROST_MANE_SLAM_ART);
       if (!scene.textures.exists(BEAR_GROUND.slam)) scene.load.image(BEAR_GROUND.slam, bearSlamGroundUrl);
       if (!scene.textures.exists(BEAR_GROUND.cart)) scene.load.image(BEAR_GROUND.cart, bearCartTracksUrl);
     }
@@ -230,6 +231,7 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
       scene.load.image('monster-fog-afterimage', URLS['../assets/monsters/fog-crow/afterimage-512.webp']);
     }
     if (kind === 'swamp-lurker') {
+      preloadBossEffect(scene, MUD_EFFECT_ART);
       for (const name of Object.keys(SWAMP_TRANSITIONS)) {
         const key = keyFor(kind, name);
         if (!scene.textures.exists(key)) scene.load.image(key, URLS[`../assets/monsters/${kind}/${name}.webp`]);
