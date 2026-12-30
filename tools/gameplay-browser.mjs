@@ -1601,7 +1601,7 @@ test('일시정지는 게임 시계를 멈추고, 뒤로가기·앱 전환으로
   assert.equal(reopened.window, result.changed.window);
 });
 
-test('느린 화면 중의 공격도 맞고, 1타는 게임 시간을 멈추지 않지만 3타 마무리는 잠깐 멈추며 맞은 슬라임은 납작해졌다가 돌아온다', async () => {
+test('느린 화면 중의 공격도 맞고, 1타도 3타 마무리도 게임 시간을 멈추지 않으며 맞은 슬라임은 납작해졌다가 돌아온다', async () => {
   await load();
   const result = await evaluate(`(() => {
     const g = window.__game;
@@ -1618,7 +1618,7 @@ test('느린 화면 중의 공격도 맞고, 1타는 게임 시간을 멈추지 
     let { s, e } = setup();
     s.slowMotionLeft = 650; s.startAttack(s.now, 1, 0); step(80);
     const slowDamage = 999 - e.character.hp;
-    // 히트스톱과 찌그러짐: 칼이 처음 닿는 프레임을 찾는다. 1타는 화면을 얼리지 않고 3타 마무리만 멈춘다
+    // 히트스톱과 찌그러짐: 칼이 처음 닿는 프레임을 찾는다. 1타도 3타 마무리도 화면을 얼리지 않는다
     const strike = (stage) => {
       ({ s, e } = setup());
       s.comboStage = stage; s.comboExpiresAt = s.now + 1000;
@@ -1639,8 +1639,8 @@ test('느린 화면 중의 공격도 맞고, 1타는 게임 시간을 멈추지 
   assert.ok(result.slowDamage > 0, '느린 화면 중 공격이 맞아야 한다');
   assert.equal(result.hit, true);
   assert.equal(result.lightStop, 0);
-  assert.ok(result.stop > 0);
-  assert.equal(result.frozenAfterHit, true);
+  assert.equal(result.stop, 0);
+  assert.equal(result.frozenAfterHit, false);
   assert.equal(result.resumed, true);
   assert.ok(result.squash > 1.1);
   assert.equal(result.settled, true);
@@ -4180,14 +4180,15 @@ test('다수 몬스터 ms 단위 연속 패링: 히트스톱 중 빠른 L 연타
     e2.character.revive(1120, 1200); e2.state = 'recover'; e2.timer = Infinity;
     e3.character.revive(1285, 1200); e3.state = 'recover'; e3.timer = Infinity;
 
-    // 1) 오른쪽 적 e1을 L로 정밀 패링 -> 히트스톱(95ms)이 켜지지만 player.invulnerableUntil은 올라가지 않음
+    // 1) 오른쪽 적 e1을 L로 정밀 패링 -> 게임 시간은 멈추지 않고 player.invulnerableUntil도 올라가지 않음
     p.face(1); p.sprite.setAttackFacing('right');
     s.onBlockKeyDown(s.blockKeys[0], { repeat: false });
     step(1);
     s.onEnemyStrike(e1, { fromX: p.x + 80, fromY: p.y, toX: p.x, toY: p.y, radiusX: 60, radiusY: 40, dx: -1, dy: 0, melee: true });
     const after1 = { chain: s.parryChain.count, hitStop: s.hitStopLeft, invulnBlocked: s.now < p.invulnerableUntil, hp: p.hp };
 
-    // 2) 단 16ms 뒤(히트스톱 진행 중!) 왼쪽 입력 + 빠른 L 키다운/키업 -> 히트스톱이 즉시 풀리며 왼쪽 적 e2를 바로 정밀 패링!
+    // 2) 앞선 타격의 멈춤이 남은 채 단 16ms 뒤 왼쪽 입력 + 빠른 L 키다운/키업 -> 히트스톱이 즉시 풀리며 왼쪽 적 e2를 바로 정밀 패링!
+    s.hitStopLeft = 60;
     s.joystick.vector.set(-1, 0);
     s.onBlockKeyDown(s.blockKeys[0], { repeat: false });
     step(1);
@@ -4209,10 +4210,10 @@ test('다수 몬스터 ms 단위 연속 패링: 히트스톱 중 빠른 L 연타
     return { after1, turnedLeft, hitStopCancelled, after2, after3, maxHp: p.maxHp };
   })()`);
   assert.equal(result.after1.chain, 1);
-  assert.ok(result.after1.hitStop > 0, '첫 패링은 정상 히트스톱 발생');
+  assert.equal(result.after1.hitStop, 0, '정밀 패링은 게임 시간을 멈추지 않는다');
   assert.equal(result.after1.invulnBlocked, false, '패링은 player.invulnerableUntil을 올리지 않아 다음 패링을 막지 않는다');
   assert.equal(result.turnedLeft, true, '히트스톱 중 입력으로도 즉시 반대 방향 전환');
-  assert.equal(result.hitStopCancelled, true, '새 막기 입력이 남은 패링 히트스톱을 즉시 해제');
+  assert.equal(result.hitStopCancelled, true, '새 막기 입력이 남은 히트스톱을 즉시 해제');
   assert.equal(result.after2.chain, 2, '16ms 뒤 반대 방향 적도 즉시 정밀 패링');
   assert.equal(result.after2.hp, result.maxHp);
   assert.equal(result.after2.whiff, 0, '헛막기 페널티 없음');
@@ -12957,13 +12958,20 @@ test('화면 흔들림: 세상만 부드럽게 밀렸다가 제자리로 돌아�
     let t = performance.now();
     const step = () => g.step(t += 1000 / 60, 1000 / 60);
     for (let i = 0; i < 90; i++) step();
-    // 그린 직후의 카메라로 화면 위 자리를 잰다.
     const at = o => { const m = o.getWorldTransformMatrix(), c = cam.matrixCombined;
       return c.e + (m.tx + cam.scrollX * (1 - o.scrollFactorX)) * c.a; };
-    const rest = { world: at(s.player), hud: at(s.hud.hpText), scroll: cam.scrollX };
+    // 흔들림은 그리는 동안만 카메라에 실렸다가 그리자마자 되돌아가므로, 그림이 그려진 그 순간의 화면 위 자리를 잰다.
+    let drawn;
+    const emit = cam.emit;
+    cam.emit = function (event, ...args) {
+      if (event === 'postrender') drawn = { world: at(s.player), hud: at(s.hud.hpText) };
+      return emit.call(this, event, ...args);
+    };
+    step();
+    const rest = { ...drawn, scroll: cam.scrollX };
     s.feedback.shakeFor('hurtHeavy', { x: 1, y: 0 });
     const world = [], hud = [];
-    for (let i = 0; i < 20; i++) { step(); world.push(at(s.player) - rest.world); hud.push(at(s.hud.hpText) - rest.hud); }
+    for (let i = 0; i < 20; i++) { step(); world.push(drawn.world - rest.world); hud.push(drawn.hud - rest.hud); }
     s.feedback.shakeFor('normal', { x: 1, y: 0 });
     step();
     return { peak: Math.max(...world), least: Math.min(...world), jump: Math.max(...world.map((x, i) => Math.abs(x - (world[i - 1] ?? 0)))),

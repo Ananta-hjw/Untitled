@@ -25,7 +25,7 @@ import {
   reflectDirection,
   stepInternalHeal,
 } from '../src/combat/parry.ts';
-import { gameTimeScale, hitStopMs } from '../src/combat/hitFeel.ts';
+import { gameTimeScale } from '../src/combat/hitFeel.ts';
 import { guardMotion } from '../src/entities/guardMotion.ts';
 
 test('2단 패링: 앞쪽 공격은 정밀 구간(0~whiffPerfectWindowsMs[0])에서 완벽 패링, 나머지는 불완전 막기, 뒤쪽·만료는 실패다', () => {
@@ -87,21 +87,19 @@ test('불완전 막기 내상은 치명적이지 않고(최소 HP 1 유지), 타
   assert.equal(done.carry, 0);
 });
 
-test('화면 확대·임팩트 프레임·히트스톱·슬로우아웃은 정밀 패링이 불완전 막기보다 강하고 깔끔하게 원복된다', () => {
-  assert.ok(hitStopMs('parry') > hitStopMs('imperfectGuard'));
+test('화면 확대·임팩트 프레임·슬로우아웃은 깔끔하게 원복되고, 정밀 패링은 불완전 막기보다 화면을 세게 민다', () => {
   assert.ok(HIT_FEEL.shake.parry[1] > HIT_FEEL.shake.imperfectGuard[1]);
 
   // 화면 확대: 1에서 천천히 당겼다가 정확히 1로 돌아온다. 화면 폭 1480px에서 가장자리가 한 프레임에 10px 넘게 튀지 않는다.
-  for (const peak of [BLOCK.zoomChainBreakPeak, BLOCK.zoomUnboundPeak]) {
-    assert.equal(parryZoom(0, peak), 1);
-    assert.ok(Math.abs(parryZoom(BLOCK.zoomInMs, peak) - peak) < 1e-6);
-    assert.equal(parryZoom(BLOCK.zoomInMs + BLOCK.zoomOutMs, peak), 1);
-    let last = 1;
-    for (let t = 0; t < BLOCK.zoomInMs + BLOCK.zoomOutMs + 17; t += 1000 / 60) {
-      const zoom = parryZoom(t, peak);
-      assert.ok(Math.abs(zoom - last) * 740 <= 10, `${peak} ${t}ms`);
-      last = zoom;
-    }
+  const peak = BLOCK.zoomChainBreakPeak;
+  assert.equal(parryZoom(0, peak), 1);
+  assert.ok(Math.abs(parryZoom(BLOCK.zoomInMs, peak) - peak) < 1e-6);
+  assert.equal(parryZoom(BLOCK.zoomInMs + BLOCK.zoomOutMs, peak), 1);
+  let last = 1;
+  for (let t = 0; t < BLOCK.zoomInMs + BLOCK.zoomOutMs + 17; t += 1000 / 60) {
+    const zoom = parryZoom(t, peak);
+    assert.ok(Math.abs(zoom - last) * 740 <= 10, `${t}ms`);
+    last = zoom;
   }
 
   // 임팩트 프레임 어두운 오버레이: 짧게 진했다가 0으로 사라짐
@@ -159,23 +157,13 @@ test('차지 패링: 길게 눌러 충전하고 떼는 창에서 최고 등급 �
   assert.equal(isUnboundActive(1000, 1000 + BLOCK.unboundWindowMs), true);
   assert.equal(isUnboundActive(1000 + BLOCK.unboundWindowMs, 1000 + BLOCK.unboundWindowMs), false);
 
-  // 히트스톱·흔들림·확대 위계: 불완전 막기 < 정밀 패링(1·2회) < 3연속 패링 < 연속 파훼 < 차지 패링
-  assert.ok(hitStopMs('imperfectGuard') < hitStopMs('parry'));
-  assert.ok(hitStopMs('parry') < hitStopMs('parryHeavy'));
-  assert.ok(hitStopMs('parryHeavy') < hitStopMs('chainBreak'));
-  assert.ok(hitStopMs('chainBreak') < hitStopMs('unbound'));
-  assert.ok(hitStopMs('unbound') <= 150);
+  // 화면이 밀리는 세기의 위계: 불완전 막기 < 정밀 패링 < 연속 파훼 < 차지 패링
   assert.ok(HIT_FEEL.shake.parry[1] < HIT_FEEL.shake.chainBreak[1]);
   assert.ok(HIT_FEEL.shake.chainBreak[1] < HIT_FEEL.shake.unbound[1]);
-  assert.ok(BLOCK.zoomChainBreakPeak < BLOCK.zoomUnboundPeak);
   assert.equal(BOSS.unboundStunMs, 0, '차지 패링은 대경직·기절을 주지 않는다');
 
   assert.equal(isParryRiposteActive(1000, 1000 + BLOCK.riposteWindowMs), true);
   assert.equal(isParryRiposteActive(1000 + BLOCK.riposteWindowMs, 1000 + BLOCK.riposteWindowMs), false);
-
-  // 차지 패링 슬로우아웃은 정밀 패링보다 더 깊고 길다.
-  assert.equal(gameTimeScale(0, 0, BLOCK.unboundSlowOutMs, BLOCK.unboundSlowOutScale, BLOCK.unboundSlowOutMs), BLOCK.unboundSlowOutScale);
-  assert.ok(BLOCK.unboundSlowOutScale < BLOCK.slowOutScale);
 
   // 차지 패링 공명 보상(구슬 1칸 = 3조각)과 최대치 상한 확인
   assert.equal(addResonanceParts(0, BLOCK.unboundResonanceParts, maxCharge(RESONANCE)), 3);

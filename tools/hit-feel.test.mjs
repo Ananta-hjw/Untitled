@@ -13,15 +13,15 @@ test('히트스톱 중에는 게임 시간이 멈추고, 끝나면 느린 화면
 /** 60fps에서 화면이 멈춰 있는 프레임 수 */
 const frozenFrames = ms => Math.ceil(ms / (1000 / 60));
 
-test('자주 나오는 타격은 한두 프레임만 멈추고, 크고 드문 순간만 길게 멈춘다', () => {
-  // 평타와 치명타는 이어지는 연격이라 멈추지 않는다.
-  for (const kind of ['normal', 'crit']) assert.equal(hitStopMs(kind), 0, kind);
-  for (const kind of ['parry', 'parryHeavy', 'imperfectGuard', 'finisher', 'kill', 'hurt']) {
+test('이어지는 공격과 막기는 멈추지 않고, 나머지는 한두 프레임, 크고 드문 순간만 길게 멈춘다', () => {
+  // 싸우는 내내 이어지는 공격과 막기는 잠깐만 멈춰도 화면이 끊겨 보인다.
+  for (const kind of ['normal', 'crit', 'finisher', 'imperfectGuard', 'parry', 'parryHeavy', 'unbound']) assert.equal(hitStopMs(kind), 0, kind);
+  for (const kind of ['shatter', 'kill', 'hurt']) {
     assert.ok(hitStopMs(kind) > 0 && frozenFrames(hitStopMs(kind)) <= 2, `${kind}: ${frozenFrames(hitStopMs(kind))}프레임`);
   }
   for (const kind of ['counter', 'hurtHeavy']) assert.ok(frozenFrames(hitStopMs(kind)) <= 3, kind);
-  for (const kind of ['chainBreak', 'unbound']) assert.ok(hitStopMs(kind) >= 100 && hitStopMs(kind) <= 150, kind);
-  assert.ok(hitStopMs('finisher') < hitStopMs('counter') && hitStopMs('hurt') < hitStopMs('hurtHeavy'));
+  assert.ok(hitStopMs('chainBreak') >= 100 && hitStopMs('chainBreak') <= 150);
+  assert.ok(hitStopMs('shatter') < hitStopMs('counter') && hitStopMs('hurt') < hitStopMs('hurtHeavy'));
 });
 
 test('맞는 순간 납작해졌다가 출렁이며 원래 모양으로 돌아온다', () => {

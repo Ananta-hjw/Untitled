@@ -274,12 +274,9 @@ export class HeroParry {
       chips: move.chips(recovered),
       heavy: true,
     });
-    // 이름 있는 보스를 이 충격으로 쓰러뜨렸으면 마무리 연출의 흔들림과 느린 화면을 덮지 않는다.
-    const finale = killedBoss && host.finaleShowing;
-    if (!finale) feedback.shakeFor('unbound', move.away);
-    feedback.zoom(BLOCK.zoomUnboundPeak);
+    // 이름 있는 보스를 이 충격으로 쓰러뜨렸으면 마무리 연출의 흔들림을 덮지 않는다.
+    if (!(killedBoss && host.finaleShowing)) feedback.shakeFor('unbound', move.away);
     feedback.hitStop('unbound');
-    if (!finale) feedback.feel.slowOut(BLOCK.unboundSlowOutScale, BLOCK.unboundSlowOutMs);
     host.refreshHud();
   }
 
