@@ -163,8 +163,8 @@ class GorgeEmbers implements MapStage {
 
   update(now: number, dt: number): void {
     const { ctx, field, flames } = this, quests = ctx.quests;
-    // 카르가스 결계 안에서는 결계 우측과 겹치는 대형 반투명 연기 5장을 숨겨 오버드로우를 줄인다.
-    const hideSmoke = kargasActive(quests) && ctx.hero.x < 1760;
+    // 카르가스 교전 구간에서는 결계와 겹치는 대형 반투명 연기 5장을 전역으로 숨겨 동쪽 끝에서도 오버드로우가 살아나지 않게 한다.
+    const hideSmoke = kargasActive(quests);
     if (hideSmoke !== this.smokeSuppressed) {
       this.smokeSuppressed = hideSmoke;
       this.smoke.setActive(!kargasFallen(quests) && !hideSmoke);

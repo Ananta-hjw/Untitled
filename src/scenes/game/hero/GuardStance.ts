@@ -50,7 +50,7 @@ export class GuardStance {
       if (guard.holdCharge(time)) this.showCharged(time);
     } else if (!press.held && guard.charging) {
       this.chargeBuildCued = false;
-      if (guard.releaseCharge(time, player.isAttacking) === 'unbound') this.releaseCharge(time);
+      if (guard.releaseCharge(time, player.isAttacking) === 'unbound') this.releaseCharge(time, press.move);
     } else if (!guard.charging) {
       this.chargeBuildCued = false;
     }
@@ -106,8 +106,16 @@ export class GuardStance {
     feedback.impacts.dust(player.x, player.y, 6, time, 56);
   }
 
-  private releaseCharge(time: number): void {
+  private releaseCharge(time: number, move: Spot): void {
     const { player, rig, feedback, attack, guard } = this.host;
+    if (Math.hypot(move.x, move.y) > 0.15) {
+      if (rig) {
+        rig.setAttackFacing(movementFacing(move.x, move.y, rig.lookDirection, false));
+        if (Math.abs(move.x) > 0.05) player.face(move.x);
+      }
+    } else {
+      this.host.aimGuardThreat?.(false);
+    }
     this.host.trimGraceInvulnerability?.(time);
     attack.holdUntil(guard.unboundUntil);
     feedback.audio.playUnboundRelease();

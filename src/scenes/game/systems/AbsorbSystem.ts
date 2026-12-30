@@ -21,8 +21,8 @@ export interface AbsorbPainter {
   lineBetween(x1: number, y1: number, x2: number, y2: number): unknown;
   fillStyle(color: number, alpha?: number): AbsorbPainter;
   fillCircle(x: number, y: number, radius: number): unknown;
-  fillEllipse(x: number, y: number, width: number, height: number): unknown;
-  strokeEllipse(x: number, y: number, width: number, height: number): unknown;
+  fillEllipse(x: number, y: number, width: number, height: number, smoothness?: number): unknown;
+  strokeEllipse(x: number, y: number, width: number, height: number, smoothness?: number): unknown;
   fillPoints(points: Point[], closeShape?: boolean): unknown;
 }
 
@@ -344,8 +344,8 @@ export class AbsorbSystem {
       const ring = 1 + 0.06 * Math.sin(time / (full ? 70 : 120));
       // 7단 발도 준비 시 황금 전격 고리가 강하게 맥동한다.
       const charge = full || elementReady(held) ? 1 : 0.45;
-      glow.lineStyle(2 + Math.min(3.5, held.tier * 0.5), auraColor, (full ? 0.92 : 0.7) * charge).strokeEllipse(hero.x, hero.y, 96 * ring, 32 * ring);
-      glow.fillStyle(auraColor, (full ? 0.2 : 0.12) * pulse).fillEllipse(hero.x, hero.y, 96 * ring, 32 * ring);
+      glow.lineStyle(2 + Math.min(3.5, held.tier * 0.5), auraColor, (full ? 0.92 : 0.7) * charge).strokeEllipse(hero.x, hero.y, 96 * ring, 32 * ring, 20);
+      glow.fillStyle(auraColor, (full ? 0.2 : 0.12) * pulse).fillEllipse(hero.x, hero.y, 96 * ring, 32 * ring, 20);
       // 7단 도달 시 발밑에 치지직 튀는 미니 전격 지그재그
       if (full) {
         const phase = Math.floor(time / 55);
@@ -405,7 +405,7 @@ export class AbsorbSystem {
       if (this.pools[i]!.until <= time) this.pools.splice(i, 1);
     }
     for (const pool of this.pools) {
-      this.groundDirty = true;
+      if (!usePaintedGrounds) this.groundDirty = true;
       const left = Math.min(1, (pool.until - time) / 600);
       if (!usePaintedGrounds) {
         const pulse = 0.5 + 0.5 * Math.sin(time / 130);

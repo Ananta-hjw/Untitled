@@ -18,4 +18,6 @@ export interface MiniGame {
   layout(width: number): void;
   /** 일시정지가 열릴 때 누르고 있던 손을 비운다 */
   clearPull(): void;
+  /** 장면이 닫힐 때 놀이의 입력·그래픽을 정리한다 */
+  destroy(): void;
 }

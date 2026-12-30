@@ -129,7 +129,8 @@ export const BLIZZARD_STAGE: StageDefinition<BlizzardStage> = {
       sync: () => { syncChapterFourPeople(ctx); syncProps(); },
       update(now) {
         redraw(now);
-        updateSnowField(snowField, scene.cameras.main.worldView, now, blizzardThick(ctx.quests));
+        // 하겔 시험 전투 중에는 전화면 눈보라 베일(1280×720)과 64개 눈송이 대신 가벼운 눈송이로 낮춰 GPU 필레이트 부담을 줄인다.
+        updateSnowField(snowField, scene.cameras.main.worldView, now, !trial && blizzardThick(ctx.quests));
       },
       exitBlock: (exit, quests) => exit.to === 'jaeneomi-station' && (blizzardThick(quests) || passNight(quests))
         ? (passNight(quests) ? '눈보라가 잦아든 밤이다 · 모닥불 곁에서 밤을 보내자' : '눈보라가 거세 역참으로 되돌아갈 수 없다')

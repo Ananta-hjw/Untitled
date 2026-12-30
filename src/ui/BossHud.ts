@@ -144,7 +144,7 @@ export class BossHud {
     const theme = cardTheme(title);
     this.card = { kind: 'finale', start: now, theme };
     this.cardRank.setText('');
-    this.cardTop.setText('격 파').setColor(theme.ink);
+    restyle(this.cardTop, '격 파', { color: theme.ink });
     this.cardName.setText(name);
     this.cardLine.setText(title.epithet);
     this.update(now);
@@ -412,8 +412,7 @@ export class BossHud {
     if (this.barName.text !== label) this.barName.setText(label);
     this.barName.setVisible(true).setPosition(left + w / 2, y - 6);
     this.turns.drop('boss-stagger');
-    if (this.staggerLabel.style.color !== '#e8dcff') this.staggerLabel.setColor('#e8dcff');
-    if (this.staggerLabel.text !== detail) this.staggerLabel.setText(detail);
+    restyle(this.staggerLabel, detail, { color: '#e8dcff' });
     this.staggerLabel.setVisible(true).setOrigin(0.5, 0).setPosition(left + w / 2, y + BAR_HEIGHT + 6);
     const g = this.bar.setVisible(true).clear();
     g.fillStyle(0x0b0812, 0.85).fillRoundedRect(left - 4, y - 4, w + 8, BAR_HEIGHT + 8, 6);

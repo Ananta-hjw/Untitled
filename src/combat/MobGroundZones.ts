@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { Obstacle } from '../world/obstacles';
+import { bakeTexture } from '../world/bakedTexture';
 import { createHawkStoneArt } from './cliffHawkArt';
 import { FALLEN_STONE, StoneField } from './plateauFoes';
 import { DRIFTING_WEIGHT, SNAIL_TRAIL, insideMobEllipse } from './mobPatterns';
@@ -107,49 +108,72 @@ export class MobGroundZones {
     this.drawDecals('slick', this.slicks, SNAIL_TRAIL, now, 800);
     this.drawDecals('gravity', this.gravities, DRIFTING_WEIGHT.gravity, now, 700);
     if (!this.slicks.length && !this.gravities.length) return;
-    this.dirty = true;
-
-    for (const s of this.slicks) {
-      const fade = Math.min(1, (s.until - now) / 800);
-      const grow = Math.min(1, (now - s.born) / 180);
-      const rx = SNAIL_TRAIL.rx * (0.7 + 0.3 * grow), ry = SNAIL_TRAIL.ry * (0.7 + 0.3 * grow);
-      g.fillStyle(0x4c9ab8, 0.32 * fade).fillEllipse(s.x, s.y, rx * 2, ry * 2);
-      g.fillStyle(0xcff6ff, 0.38 * fade).fillEllipse(s.x - rx * 0.2, s.y - ry * 0.16, rx * 0.9, ry * 0.6);
-      g.lineStyle(1.5, 0xe8fbff, 0.48 * fade).strokeEllipse(s.x, s.y, rx * 2, ry * 2);
+    const hasSlickArt = this.scene.textures.exists(MOB_GROUND_ART.slick.key);
+    const hasGravityArt = this.scene.textures.exists(MOB_GROUND_ART.gravity.key);
+    if (!hasSlickArt && this.slicks.length) {
+      this.dirty = true;
+      for (const s of this.slicks) {
+        const fade = Math.min(1, (s.until - now) / 800);
+        const grow = Math.min(1, (now - s.born) / 180);
+        const rx = SNAIL_TRAIL.rx * (0.7 + 0.3 * grow), ry = SNAIL_TRAIL.ry * (0.7 + 0.3 * grow);
+        g.fillStyle(0x4c9ab8, 0.32 * fade).fillEllipse(s.x, s.y, rx * 2, ry * 2, 20);
+        g.fillStyle(0xcff6ff, 0.38 * fade).fillEllipse(s.x - rx * 0.2, s.y - ry * 0.16, rx * 0.9, ry * 0.6, 16);
+        g.lineStyle(1.5, 0xe8fbff, 0.48 * fade).strokeEllipse(s.x, s.y, rx * 2, ry * 2, 20);
+      }
     }
-
-    for (const z of this.gravities) {
-      const fade = Math.min(1, (z.until - now) / 700);
-      const grow = Math.min(1, (now - z.born) / 180);
-      const rx = DRIFTING_WEIGHT.gravity.rx * (0.75 + 0.25 * grow);
-      const ry = DRIFTING_WEIGHT.gravity.ry * (0.75 + 0.25 * grow);
-      g.fillStyle(0x231d3b, 0.44 * fade).fillEllipse(z.x, z.y, rx * 2, ry * 2);
-      g.lineStyle(3, 0x110c1f, 0.55 * fade).strokeEllipse(z.x, z.y, rx * 2, ry * 2);
-      g.lineStyle(2, 0x8d9ce8, 0.72 * fade).strokeEllipse(z.x, z.y, rx * 2, ry * 2);
-      // 안쪽으로 빨려 드는 중력 고리
-      const pull = 1 - ((now - z.born) % 950) / 950;
-      g.lineStyle(1.8, 0xc3ceff, 0.55 * fade * pull).strokeEllipse(z.x, z.y, rx * 2 * pull, ry * 2 * pull);
+    if (this.gravities.length) {
+      this.dirty = true;
+      for (const z of this.gravities) {
+        const fade = Math.min(1, (z.until - now) / 700);
+        const grow = Math.min(1, (now - z.born) / 180);
+        const rx = DRIFTING_WEIGHT.gravity.rx * (0.75 + 0.25 * grow);
+        const ry = DRIFTING_WEIGHT.gravity.ry * (0.75 + 0.25 * grow);
+        if (!hasGravityArt) {
+          g.fillStyle(0x231d3b, 0.44 * fade).fillEllipse(z.x, z.y, rx * 2, ry * 2, 20);
+          g.lineStyle(3, 0x110c1f, 0.55 * fade).strokeEllipse(z.x, z.y, rx * 2, ry * 2, 20);
+          g.lineStyle(2, 0x8d9ce8, 0.72 * fade).strokeEllipse(z.x, z.y, rx * 2, ry * 2, 20);
+        }
+        // 안쪽으로 빨려 드는 중력 고리
+        const pull = 1 - ((now - z.born) % 950) / 950;
+        g.lineStyle(1.8, 0xc3ceff, 0.55 * fade * pull).strokeEllipse(z.x, z.y, rx * 2 * pull, ry * 2 * pull, 20);
+      }
     }
   }
+
+  private readonly stoneShadows: Phaser.GameObjects.Image[] = [];
 
   /** 돌은 사람과 앞뒤로 겹치므로 하나씩 제 깊이에 그린다 */
   private drawStones(now: number): void {
     const { stones } = this.stones;
+    if (stones.length && !this.scene.textures.exists('fallen-stone-shadow')) {
+      bakeTexture(this.scene.textures, 'fallen-stone-shadow', 96, 48, pen => {
+        pen.fillStyle = 'rgba(32, 21, 18, 0.28)';
+        pen.beginPath();
+        pen.ellipse(48, 24, 46, 22, 0, 0, Math.PI * 2);
+        pen.fill();
+      });
+    }
     stones.forEach((stone, i) => {
-      const g = this.stoneArt[i] ??= this.scene.add.graphics().setName('fallen-stone');
       const { x, y } = stone.body, left = stone.until - now;
-      g.clear().setDepth(y + 6);
-      g.fillStyle(0x201512, 0.28).fillEllipse(x, y + 6, FALLEN_STONE.rx * 2.2, FALLEN_STONE.ry * 1.5);
       const drawX = x + (left < FALLEN_STONE.crumbleMs ? Math.sin(now / 18) * 2 : 0);
       const alpha = Math.min(1, left / FALLEN_STONE.crumbleMs);
       const image = this.stoneImages[i] ?? createHawkStoneArt(this.scene)?.setName('fallen-stone-art');
       if (image) {
         this.stoneImages[i] = image;
+        const shadow = this.stoneShadows[i] ?? (this.stoneShadows[i] = this.scene.add.image(0, 0, 'fallen-stone-shadow')
+          .setName('fallen-stone-shadow').setDisplaySize(FALLEN_STONE.rx * 2.2, FALLEN_STONE.ry * 1.5));
+        shadow.setPosition(x, y + 6).setDepth(y + 5).setAlpha(alpha).setVisible(true);
         image.setPosition(drawX, y).setDepth(y + 6).setAlpha(alpha).setVisible(true);
-      } else drawStone(g, drawX, y, alpha);
+      } else {
+        const g = this.stoneArt[i] ??= this.scene.add.graphics().setName('fallen-stone');
+        g.clear().setDepth(y + 6);
+        g.fillStyle(0x201512, 0.28).fillEllipse(x, y + 6, FALLEN_STONE.rx * 2.2, FALLEN_STONE.ry * 1.5, 16);
+        drawStone(g, drawX, y, alpha);
+      }
     });
     for (let i = stones.length; i < this.stoneArt.length; i++) this.stoneArt[i]!.clear();
     for (let i = stones.length; i < this.stoneImages.length; i++) this.stoneImages[i]?.setVisible(false);
+    for (let i = stones.length; i < this.stoneShadows.length; i++) this.stoneShadows[i]?.setVisible(false);
   }
 
   private drawDecals(kind: keyof typeof MOB_GROUND_ART, zones: readonly Zone[],
@@ -175,6 +199,7 @@ export class MobGroundZones {
   destroy(): void {
     for (const g of this.stoneArt) g.destroy();
     for (const image of this.stoneImages) image.destroy();
+    for (const shadow of this.stoneShadows) shadow.destroy();
     this.slicks = [];
     this.gravities = [];
     this.g.destroy();

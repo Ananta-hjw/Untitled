@@ -1,11 +1,12 @@
 import type Phaser from 'phaser';
 import type { Arena } from '../bossArena';
-import { KargasRockImages, KargasSkillImages, KargasWallImages, KARGAS_ROCK_HEIGHT } from '../KargasFireArt';
+import { KargasRockImages, KargasSkillImages, KargasWallImages, KARGAS_ROCK_HEIGHT, bakeKargasRockShadow } from '../KargasFireArt';
 import { FlamePool } from '../flameArt';
 import { KARGAS, fissureLine, ringOrder, wallEnds, type FireTrail, type FireWall, type HornFire } from '../kargas';
 import type { MonsterSprite } from '../MonsterSprite';
 import { ringStrips } from '../ringStrips';
 import { bakeTexture } from '../../world/bakedTexture';
+import { KARGAS_ARENA } from '../../world/pilgrimGorge';
 import type { Vec } from './BossSkills';
 import type { FireRock, KargasCast, SiphonEmber } from './KargasSkills';
 
@@ -43,8 +44,28 @@ const EDGE_ROW = 56;
 const HORN_DOT_KEY = 'kargas-horn-dot';
 const HORN_STUB_KEY = 'kargas-horn-stub';
 const SPARK_DOT_KEY = 'kargas-spark-dot';
+const RING_TEX_KEY = 'kargas-ring-tex';
+const DISC_TEX_KEY = 'kargas-disc-tex';
+const RING_TEX_SIZE = 256;
 
-/** 뿔 불씨와 불똥 그림. 경고가 떠 있는 동안 미리 나눠 굽는다(registry.ts). */
+function bakeKargasEdgeRingTexture(textures: Phaser.Textures.TextureManager, arena: Arena): Phaser.Textures.Texture {
+  const from = K.edge.from, mid = (1 + from) / 2, pad = 28;
+  const w = Math.ceil((arena.rx + pad) * 2 * EDGE_BAKE), h = Math.ceil((arena.ry + pad) * 2 * EDGE_BAKE);
+  const key = `kargas-edge-ring-${Math.round(arena.rx)}x${Math.round(arena.ry)}`;
+  return bakeTexture(textures, key, w, h, pen => {
+    const ellipse = (scale: number, width: number, color: string): void => {
+      pen.strokeStyle = color;
+      pen.lineWidth = width * EDGE_BAKE;
+      pen.beginPath();
+      pen.ellipse(w / 2, h / 2, arena.rx * scale * EDGE_BAKE, arena.ry * scale * EDGE_BAKE, 0, 0, Math.PI * 2);
+      pen.stroke();
+    };
+    ellipse(mid, arena.ry * (1 - from), 'rgba(255, 90, 34, 0.25)');
+    ellipse(from, 4, 'rgba(255, 176, 74, 0.8)');
+  });
+}
+
+/** 뿔 불씨와 불똥·예고 고리·가장자리 불 그림. 경고가 떠 있는 동안 미리 나눠 굽는다(registry.ts). */
 export const kargasArt = (textures: Phaser.Textures.TextureManager): Array<() => void> => [
   () => bakeTexture(textures, HORN_DOT_KEY, 24, 24, pen => {
     pen.fillStyle = 'rgba(255, 90, 34, 0.28)';
@@ -74,6 +95,21 @@ export const kargasArt = (textures: Phaser.Textures.TextureManager): Array<() =>
     pen.arc(8, 8, 7, 0, Math.PI * 2);
     pen.fill();
   }),
+  () => bakeTexture(textures, RING_TEX_KEY, RING_TEX_SIZE, RING_TEX_SIZE, pen => {
+    pen.strokeStyle = '#ffffff';
+    pen.lineWidth = 8;
+    pen.beginPath();
+    pen.arc(RING_TEX_SIZE / 2, RING_TEX_SIZE / 2, RING_TEX_SIZE / 2 - 6, 0, Math.PI * 2);
+    pen.stroke();
+  }),
+  () => bakeTexture(textures, DISC_TEX_KEY, RING_TEX_SIZE, RING_TEX_SIZE, pen => {
+    pen.fillStyle = '#ffffff';
+    pen.beginPath();
+    pen.arc(RING_TEX_SIZE / 2, RING_TEX_SIZE / 2, RING_TEX_SIZE / 2 - 2, 0, Math.PI * 2);
+    pen.fill();
+  }),
+  () => bakeKargasRockShadow(textures),
+  () => { bakeKargasEdgeRingTexture(textures, KARGAS_ARENA); },
 ];
 
 /** 카르가스의 그림: 두 뿔과 네 칸의 불, 불고리와 안전한 품, 돌진할 길, 불벽, 불바위, 타는 가장자리. */
@@ -84,6 +120,10 @@ export class KargasPainter {
   private readonly hornDots: Phaser.GameObjects.Image[] = [];
   private readonly hornStubs: Phaser.GameObjects.Image[] = [];
   private readonly sparkDots: Phaser.GameObjects.Image[] = [];
+  private readonly rings: Phaser.GameObjects.Image[] = [];
+  private readonly discs: Phaser.GameObjects.Image[] = [];
+  private ringUsed = 0;
+  private discUsed = 0;
   private readonly air: Phaser.GameObjects.Graphics;
   private readonly flames: FlamePool;
   private readonly wallImages: KargasWallImages;
@@ -131,6 +171,10 @@ export class KargasPainter {
     for (const dot of this.hornDots) if (dot.visible) dot.setVisible(false);
     for (const stub of this.hornStubs) if (stub.visible) stub.setVisible(false);
     for (const dot of this.sparkDots) if (dot.visible) dot.setVisible(false);
+    for (const r of this.rings) if (r.visible) r.setVisible(false);
+    for (const d of this.discs) if (d.visible) d.setVisible(false);
+    this.ringUsed = 0;
+    this.discUsed = 0;
     this.edgeRing?.setVisible(false);
     this.cachedWall = undefined;
     this.flames.clear();
@@ -144,6 +188,8 @@ export class KargasPainter {
   draw(view: KargasView, now: number): void {
     if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
     if (this.airDirty) { this.air.clear(); this.airDirty = false; }
+    this.ringUsed = 0;
+    this.discUsed = 0;
     const g = this.ground;
     const air = this.air;
     this.flames.begin();
@@ -162,8 +208,24 @@ export class KargasPainter {
     this.drawBursts(g, view, now);
     this.drawSparks(view.body.y + 6, now);
     if (this.airDirty && air.depth !== view.body.y + 6) air.setDepth(view.body.y + 6);
+    for (let i = this.ringUsed; i < this.rings.length; i++) if (this.rings[i]!.visible) this.rings[i]!.setVisible(false);
+    for (let i = this.discUsed; i < this.discs.length; i++) if (this.discs[i]!.visible) this.discs[i]!.setVisible(false);
     this.art.finish();
     this.flames.end();
+  }
+
+  private putRing(x: number, y: number, w: number, h: number, tint: number, alpha: number): void {
+    const idx = this.ringUsed++;
+    const img = this.rings[idx] ?? (this.rings[idx] = this.scene.add.image(0, 0, RING_TEX_KEY).setDepth(GROUND).setName('kargas-ring'));
+    img.setPosition(x, y).setDisplaySize(w, h).setTint(tint).setAlpha(alpha);
+    if (!img.visible) img.setVisible(true);
+  }
+
+  private putDisc(x: number, y: number, w: number, h: number, tint: number, alpha: number): void {
+    const idx = this.discUsed++;
+    const img = this.discs[idx] ?? (this.discs[idx] = this.scene.add.image(0, 0, DISC_TEX_KEY).setDepth(GROUND).setName('kargas-disc'));
+    img.setPosition(x, y).setDisplaySize(w, h).setTint(tint).setAlpha(alpha);
+    if (!img.visible) img.setVisible(true);
   }
 
   /** 결계 가장자리의 불: 색이 있는 테두리 띠만 한 번 구워 알파만 바꾸고, 불꽃 수도 경량화한다 */
@@ -187,17 +249,7 @@ export class KargasPainter {
     const pad = 28;
     const w = Math.ceil((arena.rx + pad) * 2 * EDGE_BAKE), h = Math.ceil((arena.ry + pad) * 2 * EDGE_BAKE);
     const key = `kargas-edge-ring-${size}`;
-    const texture = bakeTexture(scene.textures, key, w, h, pen => {
-      const ellipse = (scale: number, width: number, color: string): void => {
-        pen.strokeStyle = color;
-        pen.lineWidth = width * EDGE_BAKE;
-        pen.beginPath();
-        pen.ellipse(w / 2, h / 2, arena.rx * scale * EDGE_BAKE, arena.ry * scale * EDGE_BAKE, 0, 0, Math.PI * 2);
-        pen.stroke();
-      };
-      ellipse(mid, arena.ry * (1 - from), 'rgba(255, 90, 34, 0.25)');
-      ellipse(from, 4, 'rgba(255, 176, 74, 0.8)');
-    });
+    const texture = bakeKargasEdgeRingTexture(scene.textures, arena);
     const band = {
       inRx: Math.max(0, arena.rx * from - 10) * EDGE_BAKE,
       inRy: Math.max(0, arena.ry * from - 10) * EDGE_BAKE,
@@ -218,42 +270,38 @@ export class KargasPainter {
       if (cast.step === 'recover') return;
       if (inner) {
         const t = cast.step === 'cast' ? 0 : Math.min(1, elapsed / whole), { rx, ry } = K.ring.echo;
-        this.groundDirty = true;
-        g.fillStyle(WARN, 0.14 + 0.24 * t).fillEllipse(body.x, body.y, rx * 2 * t, ry * 2 * t, 24);
-        g.lineStyle(4, WARN, 0.9).strokeEllipse(body.x, body.y, rx * 2, ry * 2, 24);
+        if (t > 0.02) this.putDisc(body.x, body.y, rx * 2 * t, ry * 2 * t, WARN, 0.14 + 0.24 * t);
+        this.putRing(body.x, body.y, rx * 2, ry * 2, WARN, 0.9);
       } else {
         const t = cast.step === 'cast' ? 0 : Math.min(1, elapsed / whole), { rx, ry } = K.ring.inner;
-        this.groundDirty = true;
-        // 터질 바깥 영역: 5겹 오버드로우 대신 바깥 경계 링과 번져 나가는 파동 링 두 겹으로 명확하게 보인다.
+        // 터질 바깥 영역: 풀링 스프라이트 링 두 겹으로 매 프레임 테셀레이션을 없앤다.
         const reach = arena ? arena.rx * 1.05 : 700;
         if (cast.step !== 'cast') {
           const sweep = rx + (reach - rx) * t;
-          g.lineStyle(16, HOT, 0.16 + 0.2 * t).strokeEllipse(body.x, body.y, reach * 2, reach * 2 * SQUASH, 28);
-          g.lineStyle(22, HOT, 0.22 + 0.24 * t).strokeEllipse(body.x, body.y, sweep * 2, sweep * 2 * SQUASH, 28);
+          this.putRing(body.x, body.y, reach * 2, reach * 2 * SQUASH, HOT, 0.22 + 0.24 * t);
+          this.putRing(body.x, body.y, sweep * 2, sweep * 2 * SQUASH, HOT, 0.30 + 0.28 * t);
         }
-        g.fillStyle(SAFE, 0.16).fillEllipse(body.x, body.y, rx * 2, ry * 2, 24);
-        g.lineStyle(5, SAFE, 0.65 + 0.3 * Math.sin(now / 90)).strokeEllipse(body.x, body.y, rx * 2, ry * 2, 24);
+        this.putDisc(body.x, body.y, rx * 2, ry * 2, SAFE, 0.16);
+        this.putRing(body.x, body.y, rx * 2, ry * 2, SAFE, 0.65 + 0.3 * Math.sin(now / 90));
       }
     }
     if (cast.skill === 'storm' && cast.step !== 'recover') {
       if (cast.step === 'cast' && arena) {
         const t = Math.min(1, elapsed / K.storm.leapMs);
-        this.groundDirty = true;
-        g.fillStyle(HOT, 0.14 + 0.2 * t).fillEllipse(arena.x, arena.y, 260 * t, 156 * t, 24);
-        g.lineStyle(5, GLOW, 0.75).strokeEllipse(arena.x, arena.y, 260, 156, 24);
+        if (t > 0.02) this.putDisc(arena.x, arena.y, 260 * t, 156 * t, HOT, 0.14 + 0.2 * t);
+        this.putRing(arena.x, arena.y, 260, 156, GLOW, 0.75);
       } else if (cast.step === 'telegraph') {
         const t = Math.min(1, elapsed / K.storm.waveMs), inner = cast.round % 2 === 1;
-        this.groundDirty = true;
         if (inner) {
           const { rx, ry } = K.ring.echo;
-          g.fillStyle(WARN, 0.14 + 0.24 * t).fillEllipse(body.x, body.y, rx * 2 * t, ry * 2 * t, 24);
-          g.lineStyle(4, WARN, 0.9).strokeEllipse(body.x, body.y, rx * 2, ry * 2, 24);
+          if (t > 0.02) this.putDisc(body.x, body.y, rx * 2 * t, ry * 2 * t, WARN, 0.14 + 0.24 * t);
+          this.putRing(body.x, body.y, rx * 2, ry * 2, WARN, 0.9);
         } else {
           const { rx, ry } = K.ring.inner, reach = arena ? arena.rx * 1.05 : 700, sweep = rx + (reach - rx) * t;
-          g.lineStyle(16, HOT, 0.16 + 0.2 * t).strokeEllipse(body.x, body.y, reach * 2, reach * 2 * SQUASH, 28);
-          g.lineStyle(22, HOT, 0.22 + 0.24 * t).strokeEllipse(body.x, body.y, sweep * 2, sweep * 2 * SQUASH, 28);
-          g.fillStyle(SAFE, 0.16).fillEllipse(body.x, body.y, rx * 2, ry * 2, 24);
-          g.lineStyle(5, SAFE, 0.65 + 0.3 * Math.sin(now / 90)).strokeEllipse(body.x, body.y, rx * 2, ry * 2, 24);
+          this.putRing(body.x, body.y, reach * 2, reach * 2 * SQUASH, HOT, 0.22 + 0.24 * t);
+          this.putRing(body.x, body.y, sweep * 2, sweep * 2 * SQUASH, HOT, 0.30 + 0.28 * t);
+          this.putDisc(body.x, body.y, rx * 2, ry * 2, SAFE, 0.16);
+          this.putRing(body.x, body.y, rx * 2, ry * 2, SAFE, 0.65 + 0.3 * Math.sin(now / 90));
         }
       }
     }
@@ -274,9 +322,8 @@ export class KargasPainter {
     }
     if (cast.skill === 'flurry' && cast.step === 'windup' && cast.branch === 'leap' && cast.leapTo) {
       const t = Math.min(1, elapsed / K.flurry.leap.windupMs), { rx, ry } = K.flurry.leap, to = cast.leapTo;
-      this.groundDirty = true;
-      g.fillStyle(WARN, 0.14 + 0.24 * t).fillEllipse(to.x, to.y, rx * 2 * t, ry * 2 * t, 24);
-      g.lineStyle(4, WARN, 0.65 + 0.3 * Math.sin(now / 60)).strokeEllipse(to.x, to.y, rx * 2, ry * 2, 24);
+      if (t > 0.02) this.putDisc(to.x, to.y, rx * 2 * t, ry * 2 * t, WARN, 0.14 + 0.24 * t);
+      this.putRing(to.x, to.y, rx * 2, ry * 2, WARN, 0.65 + 0.3 * Math.sin(now / 60));
     }
     if (cast.skill === 'charge' && (cast.step === 'windup' || cast.step === 'turn' || cast.step === 'feint')) {
       const feint = cast.step === 'feint', length = feint ? 680 : 560, wide = K.charge.ry * (feint ? 1.05 : 0.9);
@@ -288,12 +335,11 @@ export class KargasPainter {
       pts[3]!.x = body.x + aim.x * length - aim.y * wide * 0.7; pts[3]!.y = body.y + aim.y * length + aim.x * wide * 0.7 * SQUASH;
       g.fillStyle(feint ? 0xffc850 : GLOW, feint ? 0.28 + 0.14 * Math.sin(now / 45) : 0.22);
       g.fillPoints(pts as unknown as Phaser.Math.Vector2[], true);
-      if (feint) g.lineStyle(5, GLOW, 0.7 + 0.3 * Math.sin(now / 40)).strokeEllipse(body.x, body.y, 170, 102, 24);
+      if (feint) this.putRing(body.x, body.y, 170, 102, GLOW, 0.7 + 0.3 * Math.sin(now / 40));
     }
     if (cast.skill === 'clash' && cast.step === 'windup') {
       const t = Math.min(1, elapsed / K.clash.shoveMs[cast.round]!), r = 150 - 70 * t;
-      this.groundDirty = true;
-      g.lineStyle(6, GLOW, 0.4 + 0.5 * t).strokeEllipse(body.x + aim.x * 70, body.y + aim.y * 50, r * 2, r * 2 * SQUASH, 24);
+      this.putRing(body.x + aim.x * 70, body.y + aim.y * 50, r * 2, r * 2 * SQUASH, GLOW, 0.4 + 0.5 * t);
     }
     // 불바위 투척 예고: 조준선 + 손끝 화염 바위 응축
     if (cast.skill === 'wall' && cast.step === 'hold' && cast.swatAt === undefined && cast.volleyUntil === undefined && cast.wallAt !== undefined) {
@@ -389,10 +435,9 @@ export class KargasPainter {
     }
   }
 
-  private rock(g: Phaser.GameObjects.Graphics, air: Phaser.GameObjects.Graphics, rock: FireRock): void {
+  private rock(_g: Phaser.GameObjects.Graphics, air: Phaser.GameObjects.Graphics, rock: FireRock): void {
     if (rock.ember) {
-      this.groundDirty = true;
-      g.fillStyle(0x140c0a, 0.28).fillEllipse(rock.x, rock.y, 38, 16, 16);
+      this.putDisc(rock.x, rock.y, 38, 16, 0x140c0a, 0.28);
       if (this.art.ready) {
         this.art.ember('ember', rock.x, rock.y - 44, 44, 48, 1, rock.y + 5,
           Math.atan2(rock.dy, rock.dx) + Math.PI / 2);
@@ -407,8 +452,7 @@ export class KargasPainter {
       this.rockImages.put(rock);
       return;
     }
-    this.groundDirty = true;
-    g.fillStyle(0x140c0a, 0.36).fillEllipse(rock.x, rock.y, 74, 28, 20);
+    this.putDisc(rock.x, rock.y, 74, 28, 0x140c0a, 0.36);
     this.airDirty = true;
     air.fillStyle(HOT, 0.9).fillCircle(rock.x, rock.y - KARGAS_ROCK_HEIGHT, 28);
   }
@@ -541,5 +585,27 @@ export class KargasPainter {
       }
     }
     for (let i = used; i < this.sparkDots.length; i++) if (this.sparkDots[i]!.visible) this.sparkDots[i]!.setVisible(false);
+  }
+
+  destroy(): void {
+    this.clear();
+    this.ground.destroy();
+    this.air.destroy();
+    this.flames.destroy();
+    this.wallImages.destroy();
+    this.rockImages.destroy();
+    this.art.destroy();
+    this.edgeRing?.destroy();
+    this.edgeRing = undefined;
+    for (const dot of this.hornDots) dot.destroy();
+    for (const stub of this.hornStubs) stub.destroy();
+    for (const dot of this.sparkDots) dot.destroy();
+    for (const r of this.rings) r.destroy();
+    for (const d of this.discs) d.destroy();
+    this.hornDots.length = 0;
+    this.hornStubs.length = 0;
+    this.sparkDots.length = 0;
+    this.rings.length = 0;
+    this.discs.length = 0;
   }
 }

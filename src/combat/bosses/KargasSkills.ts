@@ -501,7 +501,9 @@ export class KargasSkills extends SkillCaster<KargasCast> {
         this.trackAim(turn);
         if (this.arena && hitsEdge(c, aim, this.arena)) this.aimAt(prevX, prevY);
       }
-      this.parryGlint(turn, whole - elapsed, 'parry');
+      const chargeSpeed = cast.step === 'feint' ? C.speed * C.feintSpeedMult : C.speed;
+      const travelMs = Math.max(0, flat(c, opponent) - (C.reach + C.rx)) / chargeSpeed * 1000;
+      this.parryGlint(turn, whole - elapsed + travelMs, 'parry');
       if (elapsed < whole) return;
       const feinted = cast.step === 'feint';
       this.next(cast, 'run', time, { landed: false, feinted });
@@ -515,6 +517,10 @@ export class KargasSkills extends SkillCaster<KargasCast> {
     body.ghost(time);
     const trail = cast.fury ? this.trails.at(-1) : undefined;
     if (trail) Object.assign(trail, { to: { x: c.x, y: c.y }, until: time + K.trail.lastMs });
+    if (!cast.landed) {
+      const travelMs = Math.max(0, flat(c, opponent) - (C.reach + C.rx)) / speed * 1000;
+      this.parryGlint(turn, travelMs, 'parry');
+    }
     if (!cast.landed && turn.strike({ fromX: from.x, fromY: from.y, toX: c.x + aim.x * C.reach, toY: c.y + aim.y * C.reach * 0.7,
       radiusX: C.rx, radiusY: C.ry, dx: aim.x, dy: aim.y, damageScale: C.damageScale, melee: true })) cast.landed = true;
     // 받아쳐져 멈췄으면 이미 다른 단계다.
@@ -907,5 +913,10 @@ export class KargasSkills extends SkillCaster<KargasCast> {
         : sprite.showPose('kargas-roar', cast.step === 'cast' ? 0 : early ? 2 : 1);
       case 'siphon': return sprite.showPose('kargas-roar', cast.step === 'cast' ? 0 : cast.step === 'recover' ? 3 : 1);
     }
+  }
+
+  destroy(): void {
+    this.clear();
+    this.painter.destroy();
   }
 }

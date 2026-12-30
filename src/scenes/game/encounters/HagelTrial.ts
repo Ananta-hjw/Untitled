@@ -303,5 +303,6 @@ export class HagelTrial implements Encounter<Enemy> {
 export const HAGEL_TRIAL_ENCOUNTER: EncounterDefinition<Enemy, HagelTrial> = {
   id: 'hagel-trial',
   preloadSpawns: (quests, map) => hagelTrialActive(quests, map) ? [{ key: 'hagel' }] : [],
+  nextArena: (quests, map) => hagelTrialActive(quests, map) ? HAGEL_ARENA : undefined,
   create: host => new HagelTrial(host),
 };

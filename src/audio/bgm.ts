@@ -1,5 +1,6 @@
 import { BgmRender, RECIPES } from './bgmSynth.ts';
 import type { BgmTheme } from './bgmTheme.ts';
+import { getSharedAudioContext } from './sharedContext.ts';
 
 /** 곡을 만드는 일을 아주 짧게(1.5ms) 끊어 전투 프레임(16.6ms)을 밀어내지 않게 한다. */
 const SLICE_MS = 1.5;
@@ -78,8 +79,9 @@ export class BgmPlayer {
     if (ctx.state === 'suspended') {
       ctx.resume().catch(() => undefined);
     }
-    this.waiting = undefined;
     if (this.currentTheme === theme && this.currentSource) return;
+    if (this.waiting === theme && this.renders.has(theme)) return;
+    this.waiting = undefined;
     const buffer = this.buffers.get(theme);
     if (buffer) this.start(ctx, theme, buffer);
     else {
@@ -103,6 +105,9 @@ export class BgmPlayer {
       oldGain.gain.cancelScheduledValues(now);
       oldGain.gain.setValueAtTime(oldGain.gain.value, now);
       oldGain.gain.linearRampToValueAtTime(0, now + 0.65);
+      oldSource.onended = () => {
+        try { oldSource.disconnect(); oldGain.disconnect(); } catch { /* ignore */ }
+      };
       try { oldSource.stop(now + 0.7); } catch { /* already stopped */ }
     }
 
@@ -135,16 +140,18 @@ export class BgmPlayer {
     oldGain.gain.cancelScheduledValues(now);
     oldGain.gain.setValueAtTime(oldGain.gain.value, now);
     oldGain.gain.linearRampToValueAtTime(0, now + fadeSec);
+    oldSource.onended = () => {
+      try { oldSource.disconnect(); oldGain.disconnect(); } catch { /* ignore */ }
+    };
     try { oldSource.stop(now + fadeSec + 0.05); } catch { /* ignore */ }
   }
 
   private ensureContext(): AudioContext | undefined {
     if (this.ctx) return this.ctx;
-    const Ctor = (globalThis as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext
-      ?? (globalThis as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return undefined;
+    const ctx = getSharedAudioContext();
+    if (!ctx) return undefined;
     try {
-      this.ctx = new Ctor();
+      this.ctx = ctx;
       this.master = this.ctx.createGain();
       this.master.gain.value = this.suspended ? 0 : this.volume;
       this.master.connect(this.ctx.destination);

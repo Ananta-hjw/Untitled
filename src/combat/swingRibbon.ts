@@ -28,9 +28,9 @@ export interface RibbonTaper {
   minSegments: number;
 }
 
-// 마디는 화면에서 12~20px마다 하나다. 곧은 선분과 진짜 호의 차이가 반 픽셀도 안 되어, 더 촘촘히 나눠도 계산만 늘어난다.
-export const SWING_TAPER: RibbonTaper = { end: 0.94, belly: 1.15, minRadius: 16, segments: 22, minSegments: 9 };
-export const SPIN_TAPER: RibbonTaper = { end: 0.92, belly: 1.1, minRadius: 20, segments: 28, minSegments: 10 };
+// 마디는 화면에서 16~24px마다 하나다. 곡선 오차는 1픽셀 미만으로 유지하면서 Earcut 삼각형 분할 부하를 줄인다.
+export const SWING_TAPER: RibbonTaper = { end: 0.94, belly: 1.15, minRadius: 16, segments: 16, minSegments: 7 };
+export const SPIN_TAPER: RibbonTaper = { end: 0.92, belly: 1.1, minRadius: 20, segments: 20, minSegments: 8 };
 
 /** Phaser의 Graphics 가운데 리본을 칠하는 데 필요한 것 */
 export interface RibbonPath {

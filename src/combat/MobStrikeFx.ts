@@ -33,6 +33,8 @@ export class MobStrikeFx {
   private readonly slashPoly: Phaser.Math.Vector2[] = Array.from({ length: 22 }, () => new Phaser.Math.Vector2());
   private readonly inkPoly: Phaser.Math.Vector2[] = Array.from({ length: 22 }, () => new Phaser.Math.Vector2());
   private readonly outerPts: Phaser.Math.Vector2[] = Array.from({ length: 11 }, () => new Phaser.Math.Vector2());
+  private dirty = false;
+  private groundDirty = false;
 
   constructor(scene: Phaser.Scene, theme: MobStrikeTheme, kind?: MonsterKind) {
     this.pal = PALETTES[theme];
@@ -51,11 +53,11 @@ export class MobStrikeFx {
   }
 
   clear(): void {
-    this.g.clear();
-    this.ground.clear();
-    this.rockArt?.setVisible(false);
-    this.batArt?.setVisible(false);
-    this.emberArt?.setVisible(false);
+    if (this.dirty) { this.g.clear(); this.dirty = false; }
+    if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
+    if (this.rockArt?.visible) this.rockArt.setVisible(false);
+    if (this.batArt?.visible) this.batArt.setVisible(false);
+    if (this.emberArt?.visible) this.emberArt.setVisible(false);
   }
 
   destroy(): void {
@@ -102,12 +104,13 @@ export class MobStrikeFx {
 
   /** 경량 근접 베기/할퀴기 호 (t: 0~1) */
   slash(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, side: 1 | -1, reach: number): void {
-    this.rockArt?.setVisible(false);
-    this.ground.clear();
-    const g = this.g.clear();
+    if (this.rockArt?.visible) this.rockArt.setVisible(false);
+    if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
+    const g = this.g;
+    if (this.dirty) { g.clear(); this.dirty = false; }
     if (g.depth !== y + 2) g.setDepth(y + 2);
     const ember = this.emberArt;
-    ember?.setVisible(false);
+    if (ember?.visible) ember.setVisible(false);
     if (t < 0 || t >= 1) return;
     if (ember) {
       const at = reach * 0.58, size = 80 + 25 * t;
@@ -118,6 +121,7 @@ export class MobStrikeFx {
       if (ember.depth !== y + 2) ember.setDepth(y + 2);
       return;
     }
+    this.dirty = true;
     const p = this.pal;
     const swing = Math.min(1, t / 0.34);
     const fade = t < 0.34 ? 1 : 1 - (t - 0.34) / 0.66;
@@ -146,9 +150,12 @@ export class MobStrikeFx {
 
   /** 슬라이드·도약 이동 시 뒤로 흐르는 속성 바람 줄 (progress: 0~1) */
   wake(x: number, y: number, height: number, aim: { x: number; y: number }, progress: number): void {
-    this.ground.clear();
-    const g = this.g.clear().setDepth(y - 1);
+    if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
+    const g = this.g;
+    if (this.dirty) { g.clear(); this.dirty = false; }
+    if (g.depth !== y - 1) g.setDepth(y - 1);
     if (progress <= 0 || progress >= 1) return;
+    this.dirty = true;
     const p = this.pal;
     const nx = -aim.y, ny = aim.x;
     const fade = Math.sin(progress * Math.PI);
@@ -164,8 +171,9 @@ export class MobStrikeFx {
 
   /** 떠돌이 추 공중 낙하 예고 원 (p: 0~1) */
   dropTelegraph(x: number, y: number, rx: number, ry: number, p: number, time: number): void {
-    this.g.clear();
+    if (this.dirty) { this.g.clear(); this.dirty = false; }
     const g = this.ground.clear();
+    this.groundDirty = true;
     const blink = 0.5 + 0.5 * Math.sin(time / 55);
     g.fillStyle(0x4b4280, 0.14 + 0.22 * p).fillEllipse(x, y, rx * 2 * p, ry * 2 * p);
     const shrink = 1 + 0.38 * (1 - p);
@@ -175,9 +183,11 @@ export class MobStrikeFx {
 
   /** 떠돌이 추 낙하·바위 등딱지 지면 박치기 충격파 (t: 0~1) */
   impactRing(x: number, y: number, rx: number, ry: number, t: number): void {
-    const g = this.ground.clear();
-    this.g.clear();
+    if (this.dirty) { this.g.clear(); this.dirty = false; }
+    const g = this.ground;
+    if (this.groundDirty) { g.clear(); this.groundDirty = false; }
     if (t < 0 || t >= 1) return;
+    this.groundDirty = true;
     const p = this.pal;
     const fade = 1 - t;
     const spread = 0.65 + 0.5 * t;
@@ -188,8 +198,9 @@ export class MobStrikeFx {
 
   /** 샘물 달팽이 껍질 방어 오라 */
   shellGuard(x: number, y: number, height: number, time: number): void {
-    this.ground.clear();
+    if (this.groundDirty) { this.ground.clear(); this.groundDirty = false; }
     const g = this.g.clear().setDepth(y + 2);
+    this.dirty = true;
     const pulse = 0.6 + 0.4 * Math.sin(time / 90);
     g.lineStyle(4, this.pal.ink, 0.45).strokeCircle(x, y - height * 0.45, height * 0.52);
     g.lineStyle(2.2, this.pal.edge, 0.65 + 0.25 * pulse).strokeCircle(x, y - height * 0.45, height * 0.52);

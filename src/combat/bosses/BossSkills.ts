@@ -182,4 +182,6 @@ export interface BossSkills extends Partial<AttackTweaks> {
   cancel(time: number): void;
   /** 쓰러졌다: 남은 그림까지 지운다 */
   clear(): void;
+  /** 적이 완전히 사라질 때(vanish 등) 소유한 그래픽·이미지를 정리한다 */
+  destroy?(): void;
 }

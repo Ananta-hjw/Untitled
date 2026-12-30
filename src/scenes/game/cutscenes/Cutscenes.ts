@@ -176,7 +176,7 @@ export class Cutscenes {
       },
       closeDialogue: () => host.closeDialogue(),
       heroCamera: () => ({ x: host.hero.x, y: host.hero.y - host.cameraOffsetY }),
-      followHero: () => scene.cameras.main.startFollow(host.hero, true, 0.12, 0.12, 0, host.cameraOffsetY),
+      followHero: () => scene.cameras.main.startFollow(host.hero, false, 0.12, 0.12, 0, host.cameraOffsetY),
       cue,
       finish,
     }, steps);
@@ -449,7 +449,7 @@ export class Cutscenes {
       this.kiteStage = undefined;
       restoreScreenUi(this.kiteHidden);
       this.kiteHidden = [];
-      host.scene.cameras.main.startFollow(host.hero, true, 0.12, 0.12, 0, host.cameraOffsetY);
+      host.scene.cameras.main.startFollow(host.hero, false, 0.12, 0.12, 0, host.cameraOffsetY);
       host.clearAttackInput();
       if (result === 'success') {
         finn.setStoryAction('kite-hold');
@@ -476,7 +476,7 @@ export class Cutscenes {
       this.stop();
       this.restoreScreenUi();
       for (const npc of host.npcs) npc.release();
-      host.scene.cameras.main.startFollow(host.hero, true, 0.12, 0.12, 0, host.cameraOffsetY);
+      host.scene.cameras.main.startFollow(host.hero, false, 0.12, 0.12, 0, host.cameraOffsetY);
       finish();
       host.resume();
       host.refreshQuests();

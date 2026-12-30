@@ -68,7 +68,7 @@ export class CartRideStage implements MiniGame {
     scene.input.on('pointerup', this.release, this);
     scene.input.on('pointerupoutside', this.release, this);
     this.follow(0);
-    scene.cameras.main.startFollow(host.linea, true, 0.12, 0.12, 0, 70);
+    scene.cameras.main.startFollow(host.linea, false, 0.12, 0.12, 0, 70);
   }
 
   get progress(): number { return this.run.at / this.run.length; }

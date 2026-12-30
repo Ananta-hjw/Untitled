@@ -284,6 +284,7 @@ export class Enemy {
   /** 중간 보스 2페이즈(체력 절반 이하) 첫 진입 연출 신호 */
   private phaseTwoSignaled = false;
   private phaseTwoCue = false;
+  private destroyed = false;
 
   constructor(scene: Phaser.Scene, key: EnemyKey, x: number, y: number, level = 1, boss = false, midBoss?: MidBossId) {
     this.scene = scene;
@@ -1542,6 +1543,37 @@ export class Enemy {
     this.clearProjectile();
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.showRiverDefeat();
     this.character.playDeath();
+  }
+
+  /** 적이 장면에서 영구 제거(vanish 등)될 때 소유한 Graphics·풀·캐릭터 객체를 모두 해제한다. */
+  destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.kill();
+    this.skills?.destroy?.();
+    this.hazards?.destroy();
+    this.strikeFx?.destroy();
+    this.steelFx?.destroy();
+    this.mobFx?.destroy();
+    this.waterJet?.destroy();
+    this.staggerMark.destroy();
+    this.breathArea?.destroy();
+    this.breathArea = undefined;
+    this.telegraphG?.destroy();
+    this.telegraphG = undefined;
+    this.earlySlashG?.destroy();
+    this.earlySlashG = undefined;
+    this.burrowMark?.destroy();
+    this.burrowMark = undefined;
+    this.burrowMound?.destroy();
+    this.burrowMound = undefined;
+    for (const s of this.shotShadowPool) s.destroy();
+    for (const h of this.shotHaloPool) h.destroy();
+    for (const g of this.ghostPool) g.destroy();
+    this.shotShadowPool.length = 0;
+    this.shotHaloPool.length = 0;
+    this.ghostPool.length = 0;
+    this.character.destroy();
   }
 
   respawn(x: number, y: number): void {

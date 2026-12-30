@@ -286,9 +286,9 @@ export class MistHoldout {
       sites.push({ role: 'reach', actor: { x: image.x + (image.x < HOLDOUT_ARENA.x ? 70 : -70), y: image.y + 14 }, target: image, warning: { x: image.x, y: image.y - 170 },
         workMs: id === 'joan' ? HOLDOUT.guardedReachMs : HOLDOUT.reachMs });
     }
-    this.clones?.clear();
-    this.clones = new MistWeaverClones(this.scene, sites);
-    this.clones.start(now, this.caster);
+    if (!this.clones) this.clones = new MistWeaverClones(this.scene, sites);
+    else this.clones.clear();
+    this.clones.start(now, this.caster, sites);
     this.events.showCallout('분신 · 매듭과 고치를 지키세요');
     this.guide.announce(CLONE_DIRECTIVE, now);
   }
@@ -357,7 +357,8 @@ export class MistHoldout {
 
   clear(): void {
     this.guide.destroy();
-    this.clones?.clear();
+    this.clones?.destroy();
+    this.clones = undefined;
     this.threads.destroy();
     this.effects.destroy();
     this.carry.destroy();

@@ -242,8 +242,15 @@ export class PillarWardenSkills extends SkillCaster<WardenCast> {
     this.painter.clear();
   }
 
+  destroy(): void {
+    this.clear();
+    this.painter.destroy();
+  }
+
   protected override dropped(): void {
     super.dropped();
+    this.body.sprite?.setPosition?.(0, 0);
+    this.body.sprite?.setScale?.(1);
     this.body.sprite?.endStrike();
     this.painter.settle();
   }

@@ -41,6 +41,11 @@ const HALF_FAN = ((BLOCK.guardAngleDeg / 2) * Math.PI) / 180;
 /** 막기 자세를 잡아 주고, 방어 호·차지 고리·칼날의 빛을 그린다. */
 export class GuardPainter {
   private readonly host: GuardPainterHost;
+  private dirty = false;
+  private readonly lookBuf: {
+    blocking: boolean; perfect: boolean; imperfect: boolean; elapsed: number; perfectMs: number;
+    charging: boolean; ready: boolean; unbound: boolean; deflect: boolean; recoil: boolean;
+  } = { blocking: false, perfect: false, imperfect: false, elapsed: 0, perfectMs: 1, charging: false, ready: false, unbound: false, deflect: false, recoil: false };
 
   constructor(host: GuardPainterHost) {
     this.host = host;
@@ -51,10 +56,15 @@ export class GuardPainter {
     if (!shield) return;
     const look = this.look(time);
     this.pose(look);
-    shield.clear();
     const visible = look.blocking || look.charging || look.unbound || look.deflect;
-    shield.setVisible(visible);
-    if (!visible || !rig) return;
+    if (!visible || !rig) {
+      if (this.dirty) { shield.clear(); this.dirty = false; }
+      if (shield.visible) shield.setVisible(false);
+      return;
+    }
+    shield.clear();
+    this.dirty = true;
+    if (!shield.visible) shield.setVisible(true);
     // 공격 검기 궤적(player.y + 6)보다 위에 그려 공격 캔슬 패링 순간에도 방어 호가 가리지 않게 한다.
     // 등 뒤로 튕겨 낸 칼의 빛만 몸 뒤에 둔다.
     shield.setDepth(player.y + (look.deflect && rig.guardWeaponBehind ? -0.1 : 8));
@@ -86,12 +96,18 @@ export class GuardPainter {
     const elapsed = blocking ? Math.max(0, time - guard.parryStartedAt) : 0;
     const perfectMs = Math.max(1, guard.activePerfectWindowMs);
     const perfect = blocking && elapsed <= perfectMs;
-    return {
-      blocking, perfect, imperfect: blocking && !perfect, elapsed, perfectMs,
-      charging, ready: guard.chargeParryReady,
-      unbound: isUnboundActive(time, guard.unboundUntil) && !player.isAttacking,
-      deflect, recoil: (time < guard.guardPoseUntil || deflect) && free,
-    };
+    const b = this.lookBuf;
+    b.blocking = blocking;
+    b.perfect = perfect;
+    b.imperfect = blocking && !perfect;
+    b.elapsed = elapsed;
+    b.perfectMs = perfectMs;
+    b.charging = charging;
+    b.ready = guard.chargeParryReady;
+    b.unbound = isUnboundActive(time, guard.unboundUntil) && !player.isAttacking;
+    b.deflect = deflect;
+    b.recoil = (time < guard.guardPoseUntil || deflect) && free;
+    return b;
   }
 
   private pose(look: GuardLook): void {

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH_UI } from '../config';
+import { restyle } from '../ui/restyle';
 import type { Point } from './blade';
 import { guardArrowPlacement, type GuardMark, type GuardTarget, type HoldoutDirective } from './holdout';
 
@@ -266,8 +267,7 @@ export class HoldoutGuide {
             : '★ 여기 안으로 서서 몸으로 막기!'
         : '옆으로 피하기!';
       const textColor = blockingReady ? '#b8ffd6' : gust.aimed ? '#fff1b0' : '#ffc2b8';
-      if (this.bandLabel.style.color !== textColor) this.bandLabel.setColor(textColor);
-      if (this.bandLabel.text !== label) this.bandLabel.setText(label);
+      restyle(this.bandLabel, label, { color: textColor });
       this.bandLabel.setVisible(true).setPosition(mx, my - 18).setAlpha(Math.max(0.85, alpha));
     } else if (this.bandLabel.visible) this.bandLabel.setVisible(false);
   }
@@ -284,8 +284,7 @@ export class HoldoutGuide {
     const x = cast.at.x, y = cast.at.y - 235;
     const accent = cast.tone === 'block' ? 0xffd45a : cast.tone === 'dodge' ? 0xff6b5a : 0xc5a8ff;
     const textColor = cast.tone === 'block' ? '#fff0b8' : cast.tone === 'dodge' ? '#ffd0c8' : '#efe3ff';
-    if (this.castLabel.style.color !== textColor) this.castLabel.setColor(textColor);
-    if (this.castLabel.text !== cast.label) this.castLabel.setText(cast.label);
+    restyle(this.castLabel, cast.label, { color: textColor });
     this.castLabel.setVisible(true).setPosition(x, y - 10);
     const w = Math.max(210, Math.ceil(this.castLabel.width + 28));
     const h = 42;

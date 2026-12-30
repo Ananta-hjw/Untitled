@@ -85,5 +85,6 @@ export class SpringHoldout<E extends Foe> implements Encounter<E> {
 
 export const SPRING_HOLDOUT_ENCOUNTER: EncounterDefinition<Enemy, SpringHoldout<Enemy>> = {
   id: 'spring-holdout',
+  nextArena: (quests, map) => springHoldoutActive(quests, map) ? SPRING_ARENA : undefined,
   create: host => new SpringHoldout(host),
 };

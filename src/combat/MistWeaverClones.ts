@@ -65,7 +65,7 @@ export class MistWeaverClones {
   private cast?: Cast;
   private readonly markerPool: Phaser.GameObjects.Text[] = [];
 
-  constructor(private readonly scene: Phaser.Scene, private readonly sites: readonly CloneSite[] = PREVIEW_CLONE_SITES) {
+  constructor(private readonly scene: Phaser.Scene, private sites: readonly CloneSite[] = PREVIEW_CLONE_SITES) {
     for (const { key, data } of Object.values(MOTIONS)) {
       const texture = scene.textures.get(key);
       for (const f of data.frames) {
@@ -81,8 +81,9 @@ export class MistWeaverClones {
     return this.cast?.clones.filter(c => c.cutAt === undefined && !c.done).map(c => ({ x: c.actor.x, y: c.actor.y })) ?? [];
   }
 
-  start(now: number, from: Point): void {
+  start(now: number, from: Point, sites?: readonly CloneSite[]): void {
     if (this.cast) return;
+    if (sites) this.sites = sites;
     this.cast = { start: now, from: { x: from.x, y: from.y }, clones: this.sites.map((site, i) => {
       const actor = this.scene.add.image(from.x, from.y, 'mist-weaver-form', form.frames[0].name)
         .setName(`mist-clone-${site.role}`).setAlpha(0.74);
@@ -180,6 +181,12 @@ export class MistWeaverClones {
       if (!clone.done) this.setTargetAlpha(clone, clone.baseAlpha);
     }
     this.cast = undefined;
+  }
+
+  destroy(): void {
+    this.clear();
+    for (const marker of this.markerPool) marker.destroy();
+    this.markerPool.length = 0;
   }
 
   private setTargetAlpha(clone: Clone, alpha: number): void {

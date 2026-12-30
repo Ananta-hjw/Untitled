@@ -7,6 +7,16 @@ import { bakeTexture } from '../world/bakedTexture';
 export const KARGAS_ROCK_HEIGHT = 58;
 const ROCK_DEPTH = 9000;
 const ROCK_SHADOW_KEY = 'kargas-rock-shadow';
+
+/** 불바위 그림자 텍스처를 미리 굽는다(kargasArt에서 경고 중 한 프레임에 굽고, 생성자에서도 보장한다). */
+export function bakeKargasRockShadow(textures: Phaser.Textures.TextureManager): void {
+  bakeTexture(textures, ROCK_SHADOW_KEY, 74, 28, pen => {
+    pen.fillStyle = 'rgba(20, 12, 10, 0.36)';
+    pen.beginPath();
+    pen.ellipse(37, 14, 36, 13, 0, 0, Math.PI * 2);
+    pen.fill();
+  });
+}
 const WALL_SPACING = 70;
 const WALL_RISE_MS = 180;
 const WALL_FRAME_MS = 95;
@@ -23,14 +33,7 @@ export class KargasRockImages {
 
   constructor(private readonly scene: Phaser.Scene, private readonly reflected: boolean) {
     this.ready = registerBossEffect(scene, KARGAS_FIRE_ART);
-    if (this.ready && !reflected) {
-      bakeTexture(scene.textures, ROCK_SHADOW_KEY, 74, 28, pen => {
-        pen.fillStyle = 'rgba(20, 12, 10, 0.36)';
-        pen.beginPath();
-        pen.ellipse(37, 14, 36, 13, 0, 0, Math.PI * 2);
-        pen.fill();
-      });
-    }
+    if (this.ready && !reflected) bakeKargasRockShadow(scene.textures);
   }
 
   put({ x, y, dx, dy }: RockFlight): void {
@@ -57,6 +60,14 @@ export class KargasRockImages {
     for (let i = this.used; i < this.shadows.length; i++) {
       if (this.shadows[i]!.visible) this.shadows[i]!.setVisible(false);
     }
+    this.used = 0;
+  }
+
+  destroy(): void {
+    for (const image of this.images) image.destroy();
+    for (const shadow of this.shadows) shadow.destroy();
+    this.images.length = 0;
+    this.shadows.length = 0;
     this.used = 0;
   }
 }
@@ -144,6 +155,14 @@ export class KargasWallImages {
     for (const image of this.segments) image.setVisible(false);
   }
 
+  destroy(): void {
+    this.clear();
+    for (const image of this.segments) image.destroy();
+    this.segments.length = 0;
+    this.impact?.destroy();
+    this.impact = undefined;
+  }
+
   private drawBreak(now: number): void {
     const broken = this.broken;
     if (!broken) return;
@@ -187,6 +206,12 @@ export class KargasSkillImages {
     for (let i = this.used; i < this.images.length; i++) {
       if (this.images[i]!.visible) this.images[i]!.setVisible(false);
     }
+    this.used = 0;
+  }
+
+  destroy(): void {
+    for (const image of this.images) image.destroy();
+    this.images.length = 0;
     this.used = 0;
   }
 

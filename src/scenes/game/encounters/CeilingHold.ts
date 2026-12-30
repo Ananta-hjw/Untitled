@@ -15,6 +15,8 @@ const HERO_FLOOR = 1;
 const CALLS: Readonly<Record<number, string>> = { 30: '카이렌: 서른.', 50: '카이렌: 쉰입니다.', 70: '카이렌: 일흔. 서두르십시오.' };
 const HEAP_NAMES = ['첫째 더미', '둘째 더미', '셋째 더미'] as const;
 
+const CEILING_MARKERS: readonly number[] = CEILING_HOLD.calls.map(call => call / CEILING_HOLD.limit);
+
 export class CeilingHold implements Encounter<Enemy> {
   /** 지금 도는 셈 (화면 테스트도 읽는다) */
   run?: CeilingHoldRun;
@@ -47,7 +49,7 @@ export class CeilingHold implements Encounter<Enemy> {
     if (this.run !== run) return;
     const count = run.count(now);
     this.show(run, count);
-    host.holdoutBar(count / CEILING_HOLD.limit, '카이렌의 셈', `${countWord(Math.max(1, count))} · ${HEAP_NAMES[run.opened]}의 받침돌을 파쇄 일격으로`, CEILING_HOLD.calls.map(call => call / CEILING_HOLD.limit));
+    host.holdoutBar(count / CEILING_HOLD.limit, '카이렌의 셈', `${countWord(Math.max(1, count))} · ${HEAP_NAMES[run.opened]}의 받침돌을 파쇄 일격으로`, CEILING_MARKERS);
   }
 
   heroDown(): void { this.cleanup(); }

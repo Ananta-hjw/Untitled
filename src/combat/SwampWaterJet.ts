@@ -82,6 +82,13 @@ export class SwampWaterJet {
     this.water.clear();
   }
 
+  destroy(): void {
+    this.clear();
+    this.warning.destroy();
+    this.water.destroy();
+    this.jet?.destroy();
+  }
+
   private draw(aim: Aim, travelled: number, elapsed: number, duration: number, release?: number): void {
     const { start, mouth, dx, dy, length } = aim;
     const g = this.water;

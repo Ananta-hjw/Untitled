@@ -8,7 +8,7 @@ import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
 import { direction8, direction8Smooth, type Direction8 } from '../world/npcs';
 import phantomFadeUrl from '../assets/monsters/mist-phantom/fade.webp?url';
 import phantomFade from '../assets/monsters/mist-phantom/fade-frames.json';
-import weaverShadowUrl from '../assets/monsters/mist-weaver/shadowless-pounce-shadow.png?url';
+import weaverShadowUrl from '../assets/monsters/mist-weaver/shadowless-pounce-shadow.webp?url';
 import swampBurrow from '../assets/monsters/swamp-lurker/burrow-frames.json';
 import swampEmerge from '../assets/monsters/swamp-lurker/emerge-frames.json';
 
@@ -427,10 +427,11 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   attachWeaverShadow(shadow: Phaser.GameObjects.Image): void {
     if (this.kind !== 'mist-weaver') return;
     const texture = this.scene.textures.get(WEAVER_SHADOW);
+    const cell = Math.floor(texture.getSourceImage().width / 4) || SHADOW_CELL;
     for (let row = 0; row < SHADOW_DIRECTIONS.length; row++) {
       for (let pose = 0; pose < 4; pose++) {
         const name = `shadow-${SHADOW_DIRECTIONS[row]}-${pose}`;
-        if (!texture.has(name)) texture.add(name, 0, pose * SHADOW_CELL, row * SHADOW_CELL, SHADOW_CELL, SHADOW_CELL);
+        if (!texture.has(name)) texture.add(name, 0, pose * cell, row * cell, cell, cell);
       }
     }
     this.castShadow = shadow.setTexture(WEAVER_SHADOW, 'shadow-down-0').setDisplaySize(180, 180).setAlpha(0.75);

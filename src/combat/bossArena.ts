@@ -39,29 +39,44 @@ export function insideArena(arena: Arena, x: number, y: number, scale = 1): bool
   return insideEllipse(x - arena.x, y - arena.y, arena.rx * scale, arena.ry * scale);
 }
 
-/** 고리 안 바닥을 44px 균일 격자 + 테두리 32점으로 짚어 작은 덤불·건물 모서리까지 빠짐없이 감지한다. */
+/** 고리 안 바닥을 테두리 32점 + 44px 균일 격자로 짚어 작은 덤불·건물 모서리까지 빠짐없이 감지한다.
+ *  막힌 후보가 빨리 걸러지도록 테두리 점을 앞에 둔다. */
 export function arenaSamples(rx: number, ry: number): Point[] {
   const points: Point[] = [];
+  for (let i = 0; i < 32; i++) {
+    const a = (i / 32) * Math.PI * 2;
+    points.push({ x: Math.cos(a) * rx, y: Math.sin(a) * ry });
+  }
   const step = 44;
   for (let dy = -ry; dy <= ry; dy += step) {
     for (let dx = -rx; dx <= rx; dx += step) {
       if ((dx / rx) ** 2 + (dy / ry) ** 2 <= 1) points.push({ x: dx, y: dy });
     }
   }
-  for (let i = 0; i < 32; i++) {
-    const a = (i / 32) * Math.PI * 2;
-    points.push({ x: Math.cos(a) * rx, y: Math.sin(a) * ry });
-  }
   return points;
 }
 
-const DEFAULT_SAMPLES = arenaSamples(ARENA.rx, ARENA.ry);
+const SAMPLE_CACHE = new Map<string, Point[]>();
+function cachedSamples(rx: number, ry: number): Point[] {
+  const key = `${rx}:${ry}`;
+  let samples = SAMPLE_CACHE.get(key);
+  if (!samples) {
+    samples = arenaSamples(rx, ry);
+    SAMPLE_CACHE.set(key, samples);
+  }
+  return samples;
+}
 
 /** 중심이 (x, y)인 고리 안 바닥에서 열린(걸을 수 있고 가려지지 않는) 곳의 몫 */
 export function arenaOpenness(x: number, y: number, open: (x: number, y: number) => boolean,
   rx: number = ARENA.rx, ry: number = ARENA.ry): number {
-  const samples = rx === ARENA.rx && ry === ARENA.ry ? DEFAULT_SAMPLES : arenaSamples(rx, ry);
-  return samples.filter((s) => open(x + s.x, y + s.y)).length / samples.length;
+  const samples = cachedSamples(rx, ry);
+  let ok = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const s = samples[i]!;
+    if (open(x + s.x, y + s.y)) ok++;
+  }
+  return ok / samples.length;
 }
 
 /**
@@ -72,46 +87,77 @@ export function arenaOpenness(x: number, y: number, open: (x: number, y: number)
  * 3) 어느 크기로도 100% 열린 자리가 없을 때만 제 크기의 minOpen 이상 후보(inner → nearest)로 내린다.
  */
 export function chooseArena(hero: Point, bounds: Box, open: (x: number, y: number) => boolean): Arena {
-  const found = ARENA.fitScales.map((scale) => searchArena(hero, bounds, open, ARENA.rx * scale, ARENA.ry * scale));
-  const clean = found.find((f) => f.cleanInner)?.cleanInner
-    ?? found.find((f) => f.cleanNearest)?.cleanNearest;
-  if (clean) return clean;
-  const full = found[0];
-  return full.inner ?? full.nearest ?? { x: hero.x, y: hero.y, rx: ARENA.rx, ry: ARENA.ry };
+  let cleanNearest: Arena | undefined;
+  let full: ArenaSearch | undefined;
+  for (let i = 0; i < ARENA.fitScales.length; i++) {
+    const scale = ARENA.fitScales[i]!;
+    const found = searchArena(hero, bounds, open, ARENA.rx * scale, ARENA.ry * scale, i === 0);
+    if (found.cleanInner) return found.cleanInner;
+    if (!cleanNearest && found.cleanNearest) cleanNearest = found.cleanNearest;
+    if (i === 0) full = found;
+  }
+  if (cleanNearest) return cleanNearest;
+  return full?.inner ?? full?.nearest ?? { x: hero.x, y: hero.y, rx: ARENA.rx, ry: ARENA.ry };
 }
 
 interface ArenaSearch { cleanInner?: Arena; cleanNearest?: Arena; inner?: Arena; nearest?: Arena }
 
-function searchArena(hero: Point, bounds: Box, open: (x: number, y: number) => boolean, rx: number, ry: number): ArenaSearch {
+function searchArena(
+  hero: Point,
+  bounds: Box,
+  open: (x: number, y: number) => boolean,
+  rx: number,
+  ry: number,
+  keepFallback: boolean,
+): ArenaSearch {
   const { gridStep } = ARENA;
   const minX = bounds.right - bounds.left >= rx * 2 ? bounds.left + rx : bounds.left + rx * 0.5;
   const maxX = bounds.right - bounds.left >= rx * 2 ? bounds.right - rx : bounds.right - rx * 0.5;
   const minY = bounds.bottom - bounds.top >= ry * 2 ? bounds.top + ry : bounds.top + ry * 0.5;
   const maxY = bounds.bottom - bounds.top >= ry * 2 ? bounds.bottom - ry : bounds.bottom - ry * 0.5;
-  const samples = arenaSamples(rx, ry);
+  const samples = cachedSamples(rx, ry);
+  const total = samples.length;
+  const fallbackMaxBlocked = Math.floor(total * (1 - ARENA.minOpen) + 1e-9);
 
-  let cleanInner: { p: Point; d: number } | undefined;
-  let cleanNearest: { p: Point; d: number } | undefined;
-  let inner: { p: Point; d: number } | undefined;
-  let nearest: { p: Point; d: number } | undefined;
-
+  // 주인공과 가까운 격자점부터 확인하면 첫 100% 열린 자리를 찾는 즉시 종료할 수 있다.
+  const candidates: Array<{ x: number; y: number; d: number }> = [];
   for (let y = minY; y <= maxY; y += gridStep) {
     for (let x = minX; x <= maxX; x += gridStep) {
-      if (!open(x, y)) continue;
-      const ratio = samples.filter((s) => open(x + s.x, y + s.y)).length / samples.length;
-      if (ratio < ARENA.minOpen) continue;
-      // 가로·세로 반지름이 달라 바닥 원근 거리로 잰다.
       const d = Math.hypot((hero.x - x) / rx, (hero.y - y) / ry);
-      if (ratio === 1) {
-        if (!cleanNearest || d < cleanNearest.d) cleanNearest = { p: { x, y }, d };
-        if (d <= ARENA.heroInner && (!cleanInner || d < cleanInner.d)) cleanInner = { p: { x, y }, d };
-      }
-      if (!nearest || d < nearest.d) nearest = { p: { x, y }, d };
-      if (d <= ARENA.heroInner && (!inner || d < inner.d)) inner = { p: { x, y }, d };
+      candidates.push({ x, y, d });
     }
   }
-  const arena = (c?: { p: Point }): Arena | undefined => c && { x: c.p.x, y: c.p.y, rx, ry };
-  return { cleanInner: arena(cleanInner), cleanNearest: arena(cleanNearest), inner: arena(inner), nearest: arena(nearest) };
+  candidates.sort((a, b) => a.d - b.d || a.y - b.y || a.x - b.x);
+
+  let inner: Arena | undefined;
+  let nearest: Arena | undefined;
+
+  for (let c = 0; c < candidates.length; c++) {
+    const { x, y, d } = candidates[c]!;
+    if (!open(x, y)) continue;
+    const needFallback = keepFallback && (!nearest || (!inner && d <= ARENA.heroInner));
+    const maxBlocked = needFallback ? fallbackMaxBlocked : 0;
+    let blocked = 0;
+    for (let i = 0; i < total; i++) {
+      const s = samples[i]!;
+      if (!open(x + s.x, y + s.y)) {
+        blocked++;
+        if (blocked > maxBlocked) break;
+      }
+    }
+    if (blocked === 0) {
+      const clean: Arena = { x, y, rx, ry };
+      return d <= ARENA.heroInner
+        ? { cleanInner: clean, cleanNearest: clean, inner: inner ?? clean, nearest: nearest ?? clean }
+        : { cleanNearest: clean, inner, nearest: nearest ?? clean };
+    }
+    if (needFallback && blocked <= fallbackMaxBlocked) {
+      const hit: Arena = { x, y, rx, ry };
+      if (!nearest) nearest = hit;
+      if (d <= ARENA.heroInner && !inner) inner = hit;
+    }
+  }
+  return { inner, nearest };
 }
 
 /** 고리 밖(또는 테두리 가까이)의 주인공을 중심 쪽으로 distance만큼 민다. pushInner 안쪽이면 그대로. */

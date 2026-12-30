@@ -398,6 +398,7 @@ export class CombatEffects {
     };
 
     // 0) NORMAL 블렌드 나인솔즈식 크고 쨍한 초승달 본체 (무기는 살짝만 보이고 궤적이 주인공!)
+    // 주 본체·주 발광 외곽에만 2단 그라데이션을 쓰고 보조 베일·내곽·코어는 단일 스팬으로 그려 Earcut 부하를 절반 이상 줄인다.
     const inkFade = Math.max(0, 1 - tear * 0.78);
     const flashBoost = age < 58 ? 1 + 0.24 * (1 - age / 58) : 1;
     const backhandBoost = isBackhand ? 1.12 : 1;
@@ -406,19 +407,19 @@ export class CombatEffects {
     if (resPalette?.glowWrap) {
       drawCrescent(ink, 68 * p.widthScale * backhandBoost * (resonating ? 1.08 : 0.96), 6, resPalette.outer, Math.min(0.92, (resonating ? 0.88 : 0.76) * inkFade), 0.74);
       if (resPalette.dualAccent !== undefined) {
-        drawCrescent(ink, 36 * p.widthScale * backhandBoost, 7.5, resPalette.dualAccent, Math.min(0.94, (resonating ? 0.88 : 0.68) * inkFade), 0.80);
+        drawCrescentSpan(ink, 36 * p.widthScale * backhandBoost, 7.5, resPalette.dualAccent, Math.min(0.94, (resonating ? 0.88 : 0.68) * inkFade), 0.18, 0.80);
       }
     }
 
     // 1) ADD 블렌드 발광 베일 + 나인솔즈식 면도날 백열 외곽선 + 전방 바람 찢김 바늘
     if (resPalette?.glowWrap) {
-      drawCrescent(g, 82 * p.widthScale * backhandBoost * glowScale, 11, resPalette.bladeSheath, Math.min(0.42, (resonating ? 0.36 : 0.24) * flashBoost) * inkFade, 0.72);
+      drawCrescentSpan(g, 82 * p.widthScale * backhandBoost * glowScale, 11, resPalette.bladeSheath, Math.min(0.42, (resonating ? 0.36 : 0.24) * flashBoost) * inkFade, 0.12, 0.72);
       if (resPalette.dualAccent !== undefined) {
-        drawCrescent(g, 34 * p.widthScale * backhandBoost * glowScale, 8, resPalette.dualAccent, Math.min(0.52, (resonating ? 0.44 : 0.28) * flashBoost) * inkFade, 0.80);
+        drawCrescentSpan(g, 34 * p.widthScale * backhandBoost * glowScale, 8, resPalette.dualAccent, Math.min(0.52, (resonating ? 0.44 : 0.28) * flashBoost) * inkFade, 0.20, 0.80);
       }
       drawCrescent(g, 48 * p.widthScale * backhandBoost, 5, p.outer, Math.min(0.58, (resonating ? 0.48 : 0.38) * flashBoost) * inkFade, 0.76);
-      drawCrescent(g, 22 * p.widthScale * backhandBoost, 7, p.inner, Math.min(0.70, (resonating ? 0.62 : 0.50) * flashBoost) * inkFade, 0.84);
-      drawCrescent(g, 6.8 * p.widthScale * backhandBoost, 9.5, p.core, Math.min(1, 0.96 * flashBoost) * inkFade, 0.90);
+      drawCrescentSpan(g, 22 * p.widthScale * backhandBoost, 7, p.inner, Math.min(0.70, (resonating ? 0.62 : 0.50) * flashBoost) * inkFade, 0.22, 0.84);
+      drawCrescentSpan(g, 6.8 * p.widthScale * backhandBoost, 9.5, p.core, Math.min(1, 0.96 * flashBoost) * inkFade, 0.26, 0.90);
       if (showLeadBlade && unfold < 0.96) {
         arcPoint(arc, headFrac, radius + 9, leadTip);
         arcPoint(arc, headFrac, Math.max(30, radius * 0.38), leadRoot);
@@ -426,8 +427,8 @@ export class CombatEffects {
       }
     } else {
       drawCrescent(g, 58 * p.widthScale * backhandBoost, 3, p.outer, Math.min(0.86, p.outerAlpha * 1.10 * flashBoost) * inkFade, 0.76);
-      drawCrescent(g, 32 * p.widthScale * backhandBoost, 6, p.inner, Math.min(0.94, p.innerAlpha * 1.06 * flashBoost) * inkFade, 0.82);
-      drawCrescent(g, 7.2 * p.widthScale * backhandBoost, 9, p.core, Math.min(1, 0.96 * flashBoost) * inkFade, 0.88);
+      drawCrescentSpan(g, 32 * p.widthScale * backhandBoost, 6, p.inner, Math.min(0.94, p.innerAlpha * 1.06 * flashBoost) * inkFade, 0.22, 0.82);
+      drawCrescentSpan(g, 7.2 * p.widthScale * backhandBoost, 9, p.core, Math.min(1, 0.96 * flashBoost) * inkFade, 0.26, 0.88);
     }
     // 나인솔즈 특유의 전방 바람 찢김(호 바깥쪽 선두에서 앞으로 튕겨 나가는 날카로운 붓결 바늘 2줄)
     const wispAlpha = Math.max(0, (1 - tear) * 0.92);
@@ -622,18 +623,18 @@ export class CombatEffects {
     if (resPalette?.glowWrap) {
       drawRing(ink, 82 * p.widthScale * (resonating ? 1.08 : 0.96), 7, resPalette.outer, Math.min(0.94, (resonating ? 0.90 : 0.76) * inkFade), tailFrac, headFrac, 0.76);
       if (resPalette.dualAccent !== undefined) {
-        drawRing(ink, 42 * p.widthScale, 9, resPalette.dualAccent, Math.min(0.94, (resonating ? 0.90 : 0.68) * inkFade), tailFrac, headFrac, 0.80);
+        drawRingSpan(ink, 42 * p.widthScale, 9, resPalette.dualAccent, Math.min(0.94, (resonating ? 0.90 : 0.68) * inkFade), tailFrac, headFrac, 0.18, 0.80);
       }
     }
     // 1) 주 초대형 대베기 발광 레이어
     if (resPalette?.glowWrap) {
-      drawRing(g, 96 * p.widthScale * glowScale, 12, resPalette.bladeSheath, Math.min(0.44, (resonating ? 0.38 : 0.26) * flashBoost) * inkFade, tailFrac, headFrac, 0.74);
+      drawRingSpan(g, 96 * p.widthScale * glowScale, 12, resPalette.bladeSheath, Math.min(0.44, (resonating ? 0.38 : 0.26) * flashBoost) * inkFade, tailFrac, headFrac, 0.12, 0.74);
       if (resPalette.dualAccent !== undefined) {
-        drawRing(g, 40 * p.widthScale * glowScale, 9.5, resPalette.dualAccent, Math.min(0.54, (resonating ? 0.46 : 0.30) * flashBoost) * inkFade, tailFrac, headFrac, 0.80);
+        drawRingSpan(g, 40 * p.widthScale * glowScale, 9.5, resPalette.dualAccent, Math.min(0.54, (resonating ? 0.46 : 0.30) * flashBoost) * inkFade, tailFrac, headFrac, 0.20, 0.80);
       }
       drawRing(g, 56 * p.widthScale, 6, p.outer, Math.min(0.60, (resonating ? 0.50 : 0.40) * flashBoost) * inkFade, tailFrac, headFrac, 0.78);
-      drawRing(g, 26 * p.widthScale, 9, p.inner, Math.min(0.72, (resonating ? 0.64 : 0.52) * flashBoost) * inkFade, tailFrac, headFrac, 0.84);
-      drawRing(g, 8.0 * p.widthScale, 11.5, p.core, Math.min(1, 0.96 * flashBoost) * inkFade, tailFrac, headFrac, 0.90);
+      drawRingSpan(g, 26 * p.widthScale, 9, p.inner, Math.min(0.72, (resonating ? 0.64 : 0.52) * flashBoost) * inkFade, tailFrac, headFrac, 0.22, 0.84);
+      drawRingSpan(g, 8.0 * p.widthScale, 11.5, p.core, Math.min(1, 0.96 * flashBoost) * inkFade, tailFrac, headFrac, 0.24, 0.90);
       if (showLeadBlade && unfold < 0.96) {
         arcPoint(arc, headFrac, radius + 11, leadTip);
         arcPoint(arc, headFrac, Math.max(36, radius * 0.38), leadRoot);
@@ -641,8 +642,8 @@ export class CombatEffects {
       }
     } else {
       drawRing(g, 68 * p.widthScale, 4, p.outer, Math.min(0.88, p.outerAlpha * 1.14 * flashBoost) * inkFade, tailFrac, headFrac, 0.78);
-      drawRing(g, 36 * p.widthScale, 7.5, p.inner, Math.min(0.95, p.innerAlpha * 1.08 * flashBoost) * inkFade, tailFrac, headFrac, 0.82);
-      drawRing(g, 8.2 * p.widthScale, 11, p.core, Math.min(1, 0.96 * flashBoost) * inkFade, tailFrac, headFrac, 0.88);
+      drawRingSpan(g, 36 * p.widthScale, 7.5, p.inner, Math.min(0.95, p.innerAlpha * 1.08 * flashBoost) * inkFade, tailFrac, headFrac, 0.20, 0.82);
+      drawRingSpan(g, 8.2 * p.widthScale, 11, p.core, Math.min(1, 0.96 * flashBoost) * inkFade, tailFrac, headFrac, 0.24, 0.88);
     }
     // 3타 전용 전방 바람 찢김 바늘 3줄(나인솔즈 피니시 타격감!)
     const wispAlpha = Math.max(0, (1 - tear) * 0.95);

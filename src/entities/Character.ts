@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { HERO_HURT_FEEL } from '../config';
+import { sceneTurns } from '../ui/sceneTurns';
 import { HeroSprite } from './HeroSprite';
 import { FADE_FRAME_MS, MonsterSprite } from '../combat/MonsterSprite';
 import type { MonsterKind } from '../combat/monsterTypes';
@@ -29,6 +30,7 @@ export interface CharacterOptions {
 
 const HP_BAR_WIDTH = 70;
 const FONT = 'system-ui, "Noto Sans KR", sans-serif';
+let nextCharacterTurnId = 0;
 
 /**
  * 필드 위에 서 있는 모든 것(플레이어, NPC, 몬스터)의 공통 틀.
@@ -75,6 +77,7 @@ export class Character extends Phaser.GameObjects.Container {
   private dodging = false;
   private blinking = false;
   private flashTimer?: Phaser.Time.TimerEvent;
+  private readonly damageTurnKey = `char-dmg-${++nextCharacterTurnId}`;
 
   constructor(scene: Phaser.Scene, x: number, y: number, options: CharacterOptions) {
     super(scene, x, y);
@@ -255,7 +258,13 @@ export class Character extends Phaser.GameObjects.Container {
       this.hpGhostRatio = Math.max(this.hpGhostRatio, prevRatio);
       this.recentDamage += lost;
       if (this.hpDamageText && this.hp > 0) {
-        this.hpDamageText.setText(`-${this.recentDamage}`).setAlpha(1).setVisible(true);
+        const dmgLabel = this.hpDamageText;
+        const dmgValue = `-${this.recentDamage}`;
+        dmgLabel.setAlpha(1).setVisible(true);
+        // 다수 적 동시 타격 시 한 프레임에 resolution:2 텍스트 캔버스를 여러 장 동기 재그리기하지 않도록 PaintTurns로 넘긴다.
+        sceneTurns(this.scene).put(this.damageTurnKey, () => {
+          if (dmgLabel.active && dmgLabel.visible && dmgLabel.text !== dmgValue) dmgLabel.setText(dmgValue);
+        });
         this.damageFadeTimer?.remove();
         this.damageFadeTimer = this.scene.time.delayedCall(950, () => {
           this.recentDamage = 0;
@@ -447,5 +456,17 @@ export class Character extends Phaser.GameObjects.Container {
         bar.fillRoundedRect(-HP_BAR_WIDTH / 2, sy + 2, Math.max(3, HP_BAR_WIDTH * fillRatio), 4, 2);
       }
     }
+  }
+
+  /** 분신·소환 몹 등 수명이 짧은 캐릭터가 파괴될 때 남은 타이머·트윈이 파괴된 스프라이트를 건드리지 않게 정리한다. */
+  override preDestroy(): void {
+    this.flashTimer?.remove();
+    this.flashTimer = undefined;
+    this.damageFadeTimer?.remove();
+    this.damageFadeTimer = undefined;
+    this.hpGhostTween?.stop();
+    this.hpGhostTween = undefined;
+    if (this.hpDamageText && this.scene) sceneTurns(this.scene).drop(this.damageTurnKey);
+    super.preDestroy();
   }
 }

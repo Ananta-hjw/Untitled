@@ -67,7 +67,10 @@ export class ExecutionerSkills extends SkillCaster<ExecutionerCast> {
   }
 
   /** 겨눔선과 장막은 몸이 지운다 (어느 보스나 같다) */
-  protected override dropped(): void {}
+  protected override dropped(): void {
+    this.body.sprite?.setPosition?.(0, 0);
+    this.body.sprite?.setScale?.(1);
+  }
 
   protected run(cast: ExecutionerCast, turn: SkillTurn): void {
     if (cast.skill === 'volley') this.volley(cast, turn);

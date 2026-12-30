@@ -105,5 +105,6 @@ export class ShieldLine implements Encounter<Enemy> {
 export const SHIELD_LINE_ENCOUNTER: EncounterDefinition<Enemy, ShieldLine> = {
   id: 'shield-line',
   preloadSpawns: quests => patrolOnPlateau(quests) ? [{ key: 'ash-roller' }, { key: 'cliff-hawk' }] : [],
+  nextArena: quests => shieldLineActive(quests) ? SHIELD_ARENA : undefined,
   create: host => new ShieldLine(host),
 };

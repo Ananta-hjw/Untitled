@@ -650,4 +650,9 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
     else if (cast.step === 'strike') sprite.showPose(sheet, kind === 'wave' ? 0 : 1);
     else sprite.showPose('clad-paw', 0);
   }
+
+  destroy(): void {
+    this.clear();
+    this.painter.destroy();
+  }
 }

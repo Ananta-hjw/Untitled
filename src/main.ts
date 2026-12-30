@@ -37,6 +37,8 @@ const game = new Phaser.Game({
     width: viewWidth(),
     height: VIEW_HEIGHT,
   },
+  // 자체 Web Audio(BgmPlayer + CombatAudio)가 공유 AudioContext 1개만 쓰므로 Phaser 내장 사운드 매니저는 끈다.
+  audio: { noAudio: true },
   // 동시에 누를 수 있는 터치 수: 조이스틱 + 공격 + 회피
   input: { activePointers: 3 },
   scene: startPrologue ? [PrologueScene, TitleScene, GameScene]

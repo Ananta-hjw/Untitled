@@ -232,7 +232,7 @@ export class PillarWardenPainter {
     }
     if (cast?.skill === 'shatter' && cast.step === 'windup' && cast.targetPillar) {
       this.groundDirty = true;
-      this.shatterWarning(cast.targetPillar, aim, Math.min(1, elapsed / PILLAR_WARDEN.shatter.windupMs), blink);
+      this.shatterWarning(body, cast.targetPillar, aim, Math.min(1, elapsed / PILLAR_WARDEN.shatter.windupMs), blink);
     }
     if (cast?.skill === 'fist' && cast.step === 'windup') {
       const isLastCombo = phase === 2 && (cast.strike ?? 0) === PILLAR_WARDEN.fist.combo.length - 1;
@@ -467,9 +467,13 @@ export class PillarWardenPainter {
     }
   }
 
-  /** 금 간 기둥 후려치기 예고: 기둥 강조 + 부채꼴 3줄 (가운데 핵심 파편은 금빛, 실제 사거리까지 길게 표시) */
-  private shatterWarning(pillar: Pillar, aim: Vec, t: number, blink: number): void {
+  /** 금 간 기둥 후려치기 예고: 원거리 공명선 + 기둥 강조 + 부채꼴 3줄 (가운데 핵심 파편은 금빛, 실제 사거리까지 길게 표시) */
+  private shatterWarning(body: Vec, pillar: Pillar, aim: Vec, t: number, blink: number): void {
     const g = this.ground, base = Math.atan2(aim.y, aim.x), spread = PILLAR_WARDEN.shatter.spreadDeg * Math.PI / 180;
+    if (Math.hypot(pillar.x - body.x, pillar.y - body.y) > 90) {
+      g.lineStyle(12 * (0.5 + 0.5 * t), WARN, 0.24 + 0.22 * blink).lineBetween(body.x, body.y, pillar.x, pillar.y);
+      g.lineStyle(4, SAFE, 0.55 + 0.35 * blink).lineBetween(body.x, body.y, pillar.x, pillar.y);
+    }
     this.putRing(pillar.x, pillar.y, 132, 76, SAFE, 0.5 + 0.5 * blink);
     for (const offset of [-1, 0, 1]) {
       const a = base + offset * spread, len = 760 * (0.45 + 0.55 * t);
@@ -519,5 +523,22 @@ export class PillarWardenPainter {
         .setDepth(impact.bodyDepth).setDisplaySize(size * (0.85 + 0.6 * t), size * (0.72 + 0.5 * t))
         .setAlpha(1 - t).setVisible(true);
     }
+  }
+
+  destroy(): void {
+    this.clear();
+    this.ground.destroy();
+    this.shadeG.destroy();
+    this.air.destroy();
+    this.shockwave.destroy();
+    this.chest.destroy();
+    this.wake.destroy();
+    for (const o of [...this.stones, ...this.eruptions, ...this.effects, ...this.rings, ...this.discs, ...this.shardBodies, ...this.shardShadows]) {
+      o.destroy();
+    }
+    this.rings.length = 0;
+    this.discs.length = 0;
+    this.shardBodies.length = 0;
+    this.shardShadows.length = 0;
   }
 }

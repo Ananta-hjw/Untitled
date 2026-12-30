@@ -12,6 +12,12 @@ class SoftCameraShake extends Phaser.Cameras.Scene2D.Effects.Shake {
   /** 그리는 동안만 카메라 자리에서 빼 둔 만큼 */
   private readonly lent = { x: 0, y: 0 };
   private readonly shift = { x: 0, y: 0 };
+  private readonly onPostRender = (): void => { this.giveBack(); };
+
+  constructor(camera: Phaser.Cameras.Scene2D.Camera) {
+    super(camera);
+    camera.on(Phaser.Cameras.Scene2D.Events.POST_RENDER, this.onPostRender);
+  }
 
   override start(duration = 100, intensity: number | Phaser.Math.Vector2 = 0.05): Phaser.Cameras.Scene2D.Camera {
     const { width } = this.camera;
@@ -24,7 +30,7 @@ class SoftCameraShake extends Phaser.Cameras.Scene2D.Effects.Shake {
   override update(_time: number, delta: number): void {
     this.giveBack();
     if (!this.isRunning) return;
-    const { x, y } = this.kicks.step(delta);
+    const { x, y } = this.kicks.step(Math.min(delta, 50));
     this.shift.x = x;
     this.shift.y = y;
     this.isRunning = this.kicks.running;
@@ -46,6 +52,12 @@ class SoftCameraShake extends Phaser.Cameras.Scene2D.Effects.Shake {
     this.shift.x = 0;
     this.shift.y = 0;
     this.isRunning = false;
+  }
+
+  override destroy(): void {
+    this.giveBack();
+    this.camera?.off(Phaser.Cameras.Scene2D.Events.POST_RENDER, this.onPostRender);
+    super.destroy();
   }
 
   private giveBack(): void {

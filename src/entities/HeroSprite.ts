@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { HERO_BLADE_WIDTH_SCALE, HERO_HURT_FEEL } from '../config';
 import { heroHurtRecoil } from '../combat/hitFeel';
-import { armorTexture, paintAhead, planArmorTextures, type ArmorFrame, type HeroSheet } from './armorAppearance';
+import { armorTexture, evictUnusedArmorTextures, paintAhead, planArmorTextures, type ArmorFrame, type HeroSheet } from './armorAppearance';
 import { attackBodyMotion } from './attackBodyMotion';
 import { guardMotion, type GuardMode } from './guardMotion';
 import { locomotionBodyMotion, type LocomotionGait } from './locomotion';
@@ -241,8 +241,15 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     this.dressed = true;
     this.painted.clear();
     // 막기·회피·공격 자세를 처음 보일 때 멈칫하지 않도록, 이 차림의 그림을 먼저 쓰일 것부터 조금씩 칠해 둔다.
-    planArmorTextures(this.scene, PAINT_ORDER.filter(key => this.scene.textures.exists(key)).map(key => this.sheetOf(key)));
+    const nextSheets = PAINT_ORDER.filter(key => this.scene.textures.exists(key)).map(key => this.sheetOf(key));
+    planArmorTextures(this.scene, nextSheets);
     this.applyFrame();
+    const keep = new Set<string>([this.image.texture.key]);
+    for (const s of nextSheets) {
+      const tint = s.weapon && s.weapon !== 'iron-sword' ? s.weapon : undefined;
+      keep.add(s.palette || tint ? `${s.key}-${s.palette ?? 'base'}${tint ? `-${tint}` : ''}` : s.key);
+    }
+    evictUnusedArmorTextures(this.scene, keep);
   }
 
   /** 이 차림으로 원화 한 장을 어떻게 칠하는지 */

@@ -16,7 +16,7 @@ import {
   escortActive, gorgeBurning, gorgeNight, gorgeRestOpen, hoistActive, hoistOpen, lowerRoadStep, priestAt, wagonHeading, wagonSpot, whiteCartPeople, whiteSpringRoadText,
 } from '../../story/chapterNine';
 import { GORGE_TO_TOWN } from '../../story/chapterTen';
-import { gorgeRoadOpen } from '../../story/chapterTenSteps';
+import { gorgeRoadOpen, kargasActive } from '../../story/chapterTenSteps';
 import { FIT_STEPS, FitCare } from '../../story/careSteps';
 import { CartHoist, HOIST_LOAD, STONES } from '../../story/cartHoist';
 import { poseOnRoad, roadLength } from '../../story/cartRide';
@@ -347,7 +347,7 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
         team?.update(dt);
         if (wasRolling && !team?.rolling && !caring) careIdle();
         if (care.visible) positionCare();
-        omen.setNear(ctx.hero.x > 1650);
+        omen.setNear(!kargasActive(ctx.quests) && ctx.hero.x > 1650);
         omen.update(dt * 1000);
         if (hoistActive(ctx.quests) && !ctx.isLeaving(ctx.npcById(PRIEST)!) && hoist.puzzle.hintDue(dt * 1000)) {
           ctx.speak([say(PRIEST, '순례 사제', '빈 수레가 여덟, 탄 사람이 셋, 자루가 하나씩이라오. 우리는 아가씨 하나에 자루 둘이지. …셈은 젊은이에게 맡기리다.')]);

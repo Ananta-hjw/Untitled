@@ -194,5 +194,6 @@ export const SHUTTER_WATCH_ENCOUNTER: EncounterDefinition<Enemy, ShutterWatch> =
   id: 'shutter-watch',
   // 낮에 마을에 들어와 같은 장면에서 밤의 방어전까지 이어질 수 있다.
   preloadSpawns: (quests, mapId) => (mapId === SUNLIT_VILLAGE || villageNight(quests)) ? [{ key: CLIMBER }] : [],
+  nextArena: quests => shutterActive(quests) ? SHUTTER_ARENA : undefined,
   create: host => new ShutterWatch(host),
 };

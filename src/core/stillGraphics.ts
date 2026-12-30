@@ -32,14 +32,22 @@ export function replayStillGraphics(): void {
     if (!tape.unchanged(commandBuffer) || nodes.Submitter || graphics.lighting) return draw(renderer, graphics, context, parent);
 
     const { calc } = Phaser.GameObjects.GetCalcMatrix(graphics, context.camera!, parent, !context.useCanvas);
-    if (tape.fits(calc, graphics.alpha)) context.camera!.addToRenderList(graphics);
+    const savedAlpha = graphics.alpha;
+    if (tape.fits(calc, savedAlpha)) context.camera!.addToRenderList(graphics);
     else {
-      tape.begin(calc, graphics.alpha);
+      // 항상 불투명도 1 기준으로 삼각형을 적어 두면 페이드인·맥동(Math.sin)처럼 알파가 올라가는 프레임에서도
+      // 정밀도 손실 없이 100% DrawTape 캐시를 재사용한다.
+      tape.begin(calc, 1);
       writing = tape;
       nodes.Submitter = recorder;
+      graphics.alpha = 1;
       try { draw(renderer, graphics, context, parent); }
-      finally { delete nodes.Submitter; writing = undefined; }
+      finally {
+        graphics.alpha = savedAlpha;
+        delete nodes.Submitter;
+        writing = undefined;
+      }
     }
-    if (tape.indexes.length > 0) graphics.defaultRenderNodes.Submitter.batch(context, tape.indexes, tape.placed(calc), tape.tinted(graphics.alpha), false);
+    if (tape.indexes.length > 0) graphics.defaultRenderNodes.Submitter.batch(context, tape.indexes, tape.placed(calc), tape.tinted(savedAlpha), false);
   };
 }

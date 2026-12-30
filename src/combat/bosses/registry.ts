@@ -23,7 +23,7 @@ import { LotusPainter } from './LotusPainter';
 import { PillarWardenPainter, wardenArt } from './PillarWardenPainter';
 import { PillarWardenSkills } from './PillarWardenSkills';
 import { RuanDuelSkills } from './RuanDuelSkills';
-import { StoneCladPainter } from './StoneCladPainter';
+import { StoneCladPainter, stoneCladArt } from './StoneCladPainter';
 import { StoneCladSkills } from './StoneCladSkills';
 import { UndyingGardenerSkills } from './UndyingGardenerSkills';
 
@@ -46,7 +46,7 @@ export type SkilledBossId = keyof BossSkillBook;
 const SKILLS: { readonly [K in SkilledBossId]: (scene: Phaser.Scene, body: BossBody, steelFx?: BramDuelFx) => BossSkillBook[K] } = {
   executioner: (_scene, body) => new ExecutionerSkills(body),
   'undying-gardener': (_scene, body) => new UndyingGardenerSkills(body),
-  'bram-duel': (scene, body) => new BramDuelSkills(body, new BramDuelFx(scene)),
+  'bram-duel': (scene, body, steelFx) => new BramDuelSkills(body, steelFx ?? new BramDuelFx(scene)),
   'frost-mane': (scene, body) => new FrostManeSkills(body, new FrostManePainter(scene)),
   'lotus-mother': (scene, body) => new LotusMotherSkills(body, new LotusPainter(scene, body.stats.height)),
   'ruan-duel': (_scene, body, steelFx) => new RuanDuelSkills(body, steelFx),
@@ -61,6 +61,7 @@ const SKILLS: { readonly [K in SkilledBossId]: (scene: Phaser.Scene, body: BossB
 const ART: Partial<Record<SkilledBossId, (textures: Phaser.Textures.TextureManager) => Array<() => void>>> = {
   'pillar-warden': wardenArt,
   kargas: kargasArt,
+  'stone-clad': stoneCladArt,
 };
 export const bossArt = (scene: Phaser.Scene, id: SkilledBossId | undefined): Array<() => void> => (id && ART[id]?.(scene.textures)) ?? [];
 

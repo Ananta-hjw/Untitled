@@ -105,12 +105,12 @@ export function hasCustomMapArt(map: GameMap): boolean {
   return Object.hasOwn(URLS, id) || !!map.indoorThreshold;
 }
 
-/** 이전 맵에 남아 있던 대형 바닥·보스 결계 텍스처를 GPU 메모리에서 해제해 모바일 VRAM 누적을 막는다. */
+/** 이전 맵에 남아 있던 대형 바닥·보스 결계·무대 베이킹 텍스처를 GPU 메모리에서 해제해 모바일 VRAM 누적을 막는다. */
 export function evictUnusedMapArt(scene: Phaser.Scene, keepKeys: ReadonlySet<string>): void {
   for (const key of scene.textures.getTextureKeys()) {
     if (key.startsWith('map-art-') && !keepKeys.has(key)) {
       scene.textures.remove(key);
-    } else if (key.startsWith('boss-arena-')) {
+    } else if (key.startsWith('boss-arena-') || key.startsWith('kargas-edge-ring-') || key.startsWith('sanctum-old-lanterns-')) {
       scene.textures.remove(key);
     }
   }

@@ -79,24 +79,43 @@ class SheetPainting implements PaintJob {
 
 /** 칠한 그림은 게임이 도는 동안 남으므로(맵을 옮겨도) 순서표도 게임마다 하나다 */
 const queues = new WeakMap<Phaser.Textures.TextureManager, PaintQueue>();
+const paintedKeys = new WeakMap<Phaser.Textures.TextureManager, Set<string>>();
 function queueOf({ textures }: Phaser.Scene): PaintQueue {
   let queue = queues.get(textures);
   if (!queue) queues.set(textures, queue = new PaintQueue(() => performance.now()));
   return queue;
+}
+function trackedKeys(textures: Phaser.Textures.TextureManager): Set<string> {
+  let set = paintedKeys.get(textures);
+  if (!set) paintedKeys.set(textures, set = new Set());
+  return set;
 }
 
 /** 지금 그릴 그림의 이름. 아직 안 칠했으면 바로 칠한다. */
 export function armorTexture(scene: Phaser.Scene, sheet: HeroSheet): string {
   const key = sheetKey(sheet);
   if (!scene.textures.exists(key)) queueOf(scene).finish(key, () => new SheetPainting(scene, sheet));
+  if (key !== sheet.key) trackedKeys(scene.textures).add(key);
   return key;
 }
 
 /** 곧 쓸 그림들을 차례대로 미리 칠해 두게 한다. 실제로 칠하는 일은 paintAhead가 프레임마다 조금씩 한다. */
 export function planArmorTextures(scene: Phaser.Scene, sheets: readonly HeroSheet[]): void {
   const needed = new Map(sheets.map(sheet => [sheetKey(sheet), sheet]));
+  for (const [key, sheet] of needed) if (key !== sheet.key) trackedKeys(scene.textures).add(key);
   for (const key of needed.keys()) if (scene.textures.exists(key)) needed.delete(key);
   queueOf(scene).plan([...needed.keys()], key => new SheetPainting(scene, needed.get(key)!));
+}
+
+/** 다른 갑옷·무기 차림으로 갈아입었을 때 이전 차림의 재채색 캔버스 텍스처를 VRAM에서 해제한다. */
+export function evictUnusedArmorTextures(scene: Phaser.Scene, keepKeys: ReadonlySet<string>): void {
+  const tracked = paintedKeys.get(scene.textures);
+  if (!tracked) return;
+  for (const key of [...tracked]) {
+    if (keepKeys.has(key)) continue;
+    if (scene.textures.exists(key)) scene.textures.remove(key);
+    tracked.delete(key);
+  }
 }
 
 /** 한 프레임에 칠하는 시간. 전투가 버벅이지 않을 만큼만 쓴다. */

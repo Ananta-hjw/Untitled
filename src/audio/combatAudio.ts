@@ -58,12 +58,16 @@ function decodeDataUrl(url: string): ArrayBuffer | undefined {
   return bytes.buffer;
 }
 
+import { getSharedAudioContext } from './sharedContext';
+
 export class CombatAudio {
+  private static readonly MAX_VOICES = 28;
   private ctx?: AudioContext;
   private master?: GainNode;
   private echoBright?: GainNode;
   private echoDark?: GainNode;
   private volume = 1;
+  private activeVoices = 0;
   private noise?: AudioBuffer;
   private swingBuffers?: AudioBuffer[];
   private swingLoadStarted = false;
@@ -154,13 +158,26 @@ export class CombatAudio {
     return this.echoDark;
   }
 
-  private connectOut(ctx: AudioContext, node: AudioNode, echoWet = 0, echoStyle: 'bright' | 'dark' = 'dark'): void {
+  private connectOut(ctx: AudioContext, node: AudioNode, echoWet = 0, echoStyle: 'bright' | 'dark' = 'dark'): GainNode | undefined {
     node.connect(this.output(ctx));
     if (echoWet > 0) {
       const send = ctx.createGain();
       send.gain.value = echoWet;
       node.connect(send).connect(this.echoBus(ctx, echoStyle));
+      return send;
     }
+    return undefined;
+  }
+
+  private cleanupOnEnd(source: AudioScheduledSourceNode, nodes: readonly (AudioNode | undefined)[]): void {
+    this.activeVoices++;
+    source.onended = () => {
+      this.activeVoices = Math.max(0, this.activeVoices - 1);
+      for (const n of nodes) {
+        if (!n) continue;
+        try { n.disconnect(); } catch { /* ignore */ }
+      }
+    };
   }
 
   /** A quiet plucked tune that ends as soon as the south gate alarm sounds. */
@@ -187,6 +204,9 @@ export class CombatAudio {
     source.buffer = buffer;
     source.loop = true;
     source.connect(gain).connect(this.output(ctx));
+    source.onended = () => {
+      try { source.disconnect(); gain.disconnect(); } catch { /* ignore */ }
+    };
     source.start();
     return () => {
       const now = ctx.currentTime;
@@ -214,6 +234,7 @@ export class CombatAudio {
     if (ctx.state === 'suspended') {
       void ctx.resume().catch(() => {});
     }
+    this.ensureNoise(ctx);
     this.loadSwingBuffers(ctx);
     this.preloadSamples(ctx);
   }
@@ -351,6 +372,7 @@ export class CombatAudio {
       filter.frequency.setValueAtTime(heavy ? 1750 : 2800, now);
       gain.gain.value = heavy ? 0.44 : 0.30;
       src.connect(filter).connect(gain).connect(this.output(ctx));
+      this.cleanupOnEnd(src, [src, filter, gain]);
       src.start(now);
       if (heavy) {
         this.playNoise(ctx, now, 0.08, 2200, 'bandpass', 1.2, 0.12);
@@ -769,14 +791,12 @@ export class CombatAudio {
     this.playSweptNoise(ctx, start, 0.28, 3000, 760, 'bandpass', 0.8, 0.28 * intensity, echoWet);
     this.playSweptNoise(ctx, start + 0.008, 0.20, 5600, 2200, 'highpass', 0.85, 0.16 * intensity, echoWet * 0.7);
     this.playSweptNoise(ctx, start + 0.016, 0.15, 1450, 480, 'bandpass', 1.3, 0.18 * intensity, echoWet * 0.8);
-    // 2) 바닥·공기에 연이어 튀는 젖은 핏방울 스플래터('후두둑-툭툭!')
+    // 2) 바닥·공기에 연이어 튀는 젖은 핏방울 스플래터('후두둑-툭툭!') — 동시 보이스 수 상한을 고려해 4쌍으로 정제
     const drops: readonly [number, number, number, number, number][] = [
-      [0.048, 0.034, 1950, 340, 0.20],
-      [0.092, 0.030, 1380, 290, 0.18],
-      [0.138, 0.036, 2450, 380, 0.15],
-      [0.186, 0.028, 1220, 260, 0.13],
-      [0.238, 0.032, 1820, 310, 0.11],
-      [0.295, 0.026, 1540, 270, 0.085],
+      [0.048, 0.034, 1950, 340, 0.21],
+      [0.105, 0.032, 1380, 290, 0.18],
+      [0.175, 0.034, 2320, 370, 0.14],
+      [0.255, 0.028, 1520, 275, 0.10],
     ];
     for (const [delay, dur, freq, popHz, gain] of drops) {
       const at = start + delay;
@@ -951,7 +971,8 @@ export class CombatAudio {
     swing.buffer = buffer;
     swing.playbackRate.value = playbackRate;
     swing.connect(gain);
-    this.connectOut(ctx, gain, echoWet, echoStyle);
+    const send = this.connectOut(ctx, gain, echoWet, echoStyle);
+    this.cleanupOnEnd(swing, [swing, gain, send]);
     swing.start(ctx.currentTime);
     return true;
   }
@@ -977,15 +998,17 @@ export class CombatAudio {
     src.playbackRate.value = playbackRate;
     const gain = ctx.createGain();
     gain.gain.value = gainValue * (spec?.gain ?? 1);
+    let filter: BiquadFilterNode | undefined;
     if (lowpassHz > 0) {
-      const filter = ctx.createBiquadFilter();
+      filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.value = lowpassHz;
       src.connect(filter).connect(gain);
     } else {
       src.connect(gain);
     }
-    this.connectOut(ctx, gain, echoWet, echoStyle);
+    const send = this.connectOut(ctx, gain, echoWet, echoStyle);
+    this.cleanupOnEnd(src, [src, filter, gain, send]);
     src.start(ctx.currentTime + delaySec);
     return true;
   }
@@ -1000,8 +1023,9 @@ export class CombatAudio {
     }
   }
 
-  /** 잠긴(suspended) 상태에서는 소리를 t=0에 쌓지 않도록 실행 중인 컨텍스트만 반환한다. */
+  /** 잠긴(suspended) 상태나 음소거(volume=0) 상태에서는 노드를 만들지 않도록 실행 중인 컨텍스트만 반환한다. */
   private readyContext(): AudioContext | undefined {
+    if (this.volume <= 0) return undefined;
     const ctx = this.ensureContext();
     if (!ctx || ctx.state !== 'running') return undefined;
     return ctx;
@@ -1010,14 +1034,10 @@ export class CombatAudio {
   private ensureContext(): AudioContext | undefined {
     if (typeof window === 'undefined') return undefined;
     if (!this.ctx) {
-      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Ctor) return undefined;
-      try {
-        this.ctx = new Ctor();
-        this.preloadSamples(this.ctx);
-      } catch {
-        return undefined;
-      }
+      const ctx = getSharedAudioContext();
+      if (!ctx) return undefined;
+      this.ctx = ctx;
+      this.preloadSamples(this.ctx);
     }
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume().catch(() => {});
@@ -1071,6 +1091,7 @@ export class CombatAudio {
     echoWet = 0,
     echoStyle: 'bright' | 'dark' = 'dark',
   ): void {
+    if (this.activeVoices >= CombatAudio.MAX_VOICES) return;
     const osc = ctx.createOscillator();
     const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
@@ -1084,7 +1105,8 @@ export class CombatAudio {
     gain.gain.linearRampToValueAtTime(peakGain, start + 0.005);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
     osc.connect(filter).connect(gain);
-    this.connectOut(ctx, gain, echoWet, echoStyle);
+    const send = this.connectOut(ctx, gain, echoWet, echoStyle);
+    this.cleanupOnEnd(osc, [osc, filter, gain, send]);
     osc.start(start);
     osc.stop(start + duration + 0.02);
   }
@@ -1101,6 +1123,7 @@ export class CombatAudio {
     echoWet = 0,
     echoStyle: 'bright' | 'dark' = 'dark',
   ): void {
+    if (this.activeVoices >= CombatAudio.MAX_VOICES) return;
     const src = ctx.createBufferSource();
     src.buffer = this.ensureNoise(ctx);
     src.loop = true;
@@ -1114,7 +1137,8 @@ export class CombatAudio {
     gain.gain.linearRampToValueAtTime(peakGain, start + Math.min(0.015, duration * 0.2));
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
     src.connect(filter).connect(gain);
-    this.connectOut(ctx, gain, echoWet, echoStyle);
+    const send = this.connectOut(ctx, gain, echoWet, echoStyle);
+    this.cleanupOnEnd(src, [src, filter, gain, send]);
     src.start(start);
     src.stop(start + duration + 0.02);
   }
@@ -1130,6 +1154,7 @@ export class CombatAudio {
     echoWet = 0,
     echoStyle: 'bright' | 'dark' = 'dark',
   ): void {
+    if (this.activeVoices >= CombatAudio.MAX_VOICES) return;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = type;
@@ -1139,7 +1164,8 @@ export class CombatAudio {
     gain.gain.linearRampToValueAtTime(peakGain, start + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
     osc.connect(gain);
-    this.connectOut(ctx, gain, echoWet, echoStyle);
+    const send = this.connectOut(ctx, gain, echoWet, echoStyle);
+    this.cleanupOnEnd(osc, [osc, gain, send]);
     osc.start(start);
     osc.stop(start + duration + 0.02);
   }
@@ -1155,6 +1181,7 @@ export class CombatAudio {
     echoWet = 0,
     echoStyle: 'bright' | 'dark' = 'dark',
   ): void {
+    if (this.activeVoices >= CombatAudio.MAX_VOICES) return;
     const src = ctx.createBufferSource();
     src.buffer = this.ensureNoise(ctx);
     src.loop = true;
@@ -1166,7 +1193,8 @@ export class CombatAudio {
     gain.gain.setValueAtTime(peakGain, start);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
     src.connect(filter).connect(gain);
-    this.connectOut(ctx, gain, echoWet, echoStyle);
+    const send = this.connectOut(ctx, gain, echoWet, echoStyle);
+    this.cleanupOnEnd(src, [src, filter, gain, send]);
     src.start(start);
     src.stop(start + duration + 0.02);
   }

@@ -27,6 +27,7 @@ export interface HoldoutRun {
 
 /** 종소리가 가라앉은 뒤 사당 마당을 다시 열 때까지 (ms) */
 export const HOLDOUT_RELOAD_MS = 2600;
+const HOLDOUT_MARKERS: readonly number[] = [0.25, 0.5];
 
 export class MistHoldoutFight<E> implements Encounter<E> {
   /** 도는 버티기 */
@@ -81,7 +82,7 @@ export class MistHoldoutFight<E> implements Encounter<E> {
     if (!run) return;
     run.update(now, host.heroDodging());
     if (run.heroCaught) host.stopHero();
-    if (run.busy) host.holdoutBar(run.progress, run.label, run.detail, [0.25, 0.5]);
+    if (run.busy) host.holdoutBar(run.progress, run.label, run.detail, HOLDOUT_MARKERS);
   }
 
   owns(enemy: E): boolean {
@@ -134,5 +135,6 @@ export class MistHoldoutFight<E> implements Encounter<E> {
 
 export const MIST_HOLDOUT_ENCOUNTER: EncounterDefinition<Enemy, MistHoldoutFight<Enemy>> = {
   id: 'mist-holdout',
+  nextArena: (quests, map) => holdoutActive(quests, map) ? HOLDOUT_ARENA : undefined,
   create: host => new MistHoldoutFight(host),
 };

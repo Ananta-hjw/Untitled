@@ -7,6 +7,7 @@ import { CLAD_ARMOR, CLAD_CRASH, CLAD_EFFECT, CLAD_MOTION, registerStoneClad, ty
 import { STONE_CLAD, STONE_PARTS, spikeSpots, type SpikeRows, type StoneArmor, type StonePart } from '../stoneClad';
 import type { Vec } from './BossSkills';
 import type { CladCast, CladRock, CladShard } from './StoneCladSkills';
+import { bakeTexture } from '../../world/bakedTexture';
 
 /** 그림이 보는 보스의 지금 */
 export interface CladView {
@@ -62,6 +63,26 @@ export type CladBurst = keyof typeof BURST_ART;
 interface Burst extends Vec { at: number; kind: CladBurst }
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
+const CLAD_RING_KEY = 'clad-ring-tex';
+const CLAD_DISC_KEY = 'clad-disc-tex';
+const CLAD_TEX_SIZE = 160;
+
+/** 돌을 껴입는 자의 예고 고리·그림자 원반 텍스처. 경고 중 미리 나눠 굽는다(registry.ts). */
+export const stoneCladArt = (textures: Phaser.Textures.TextureManager): Array<() => void> => [
+  () => bakeTexture(textures, CLAD_RING_KEY, CLAD_TEX_SIZE, CLAD_TEX_SIZE, pen => {
+    pen.strokeStyle = '#ffffff';
+    pen.lineWidth = 7;
+    pen.beginPath();
+    pen.arc(CLAD_TEX_SIZE / 2, CLAD_TEX_SIZE / 2, CLAD_TEX_SIZE / 2 - 5, 0, Math.PI * 2);
+    pen.stroke();
+  }),
+  () => bakeTexture(textures, CLAD_DISC_KEY, CLAD_TEX_SIZE, CLAD_TEX_SIZE, pen => {
+    pen.fillStyle = '#ffffff';
+    pen.beginPath();
+    pen.arc(CLAD_TEX_SIZE / 2, CLAD_TEX_SIZE / 2, CLAD_TEX_SIZE / 2 - 2, 0, Math.PI * 2);
+    pen.fill();
+  }),
+];
 
 /** 필요한 만큼만 만들어 돌려쓰는 그림들: begin … next … end */
 class ArtPool {
@@ -82,6 +103,11 @@ class ArtPool {
     for (let i = this.used; i < this.images.length && this.images[i]!.visible; i++) this.images[i]!.setVisible(false);
   }
   clear(): void { this.begin(); this.end(); }
+  destroy(): void {
+    for (const art of this.images) art.destroy();
+    this.images.length = 0;
+    this.used = 0;
+  }
 }
 
 /** 돌을 껴입는 자의 그림: 몸짓(파고들기·뛰어오르기), 몸에 붙은 돌, 베기 궤적, 떨어지고 솟고 나는 돌, 예고 */
@@ -97,6 +123,8 @@ export class StoneCladPainter {
   private readonly rockArt: ArtPool;
   private readonly shardArt: ArtPool;
   private readonly spikeArt: ArtPool;
+  private readonly ringArt: ArtPool;
+  private readonly discArt: ArtPool;
   private readonly pieces: readonly Phaser.GameObjects.Image[];
   private readonly bursts: Burst[] = [];
   private readonly cut: Phaser.GameObjects.Image;
@@ -110,6 +138,7 @@ export class StoneCladPainter {
 
   constructor(scene: Phaser.Scene) {
     registerStoneClad(scene);
+    for (const bake of stoneCladArt(scene.textures)) bake();
     this.crashArt = new BossEffectBursts(scene, CLAD_CRASH);
     this.gravel = new BossEffectBursts(scene, QUARRY_EFFECTS);
     this.ground = scene.add.graphics().setDepth(GROUND).setName('clad-ground');
@@ -122,6 +151,8 @@ export class StoneCladPainter {
     this.shardArt = new ArtPool(() => rock('shard', 'falling').setTint(WORN_TINT));
     const motion = (name: string, frame: CladMotionFrame) => scene.add.image(0, 0, CLAD_MOTION, frame).setName(name).setVisible(false);
     this.spikeArt = new ArtPool(() => motion('clad-rising-stone', 'spike').setOrigin(0.5, 0.94));
+    this.ringArt = new ArtPool(() => scene.add.image(0, 0, CLAD_RING_KEY).setDepth(GROUND).setName('clad-ring').setVisible(false));
+    this.discArt = new ArtPool(() => scene.add.image(0, 0, CLAD_DISC_KEY).setDepth(GROUND).setName('clad-disc').setVisible(false));
     this.cut = motion('clad-cut', 'dash');
     this.burrowArt = motion('clad-burrow-trail', 'burrow');
     const effect = (frame: string, name: string) => scene.add.image(0, 0, CLAD_EFFECT, frame).setName(name).setVisible(false);
@@ -184,18 +215,30 @@ export class StoneCladPainter {
     this.crashArt.clear();
     this.bursts.length = 0;
     this.risen.length = 0;
-    for (const pool of [this.rockArt, this.shardArt, this.spikeArt]) pool.clear();
+    for (const pool of [this.rockArt, this.shardArt, this.spikeArt, this.ringArt, this.discArt]) pool.clear();
     for (const art of [...Object.values(this.plates), this.mantle, ...this.pieces]) art.setVisible(false);
+  }
+
+  private putRing(x: number, y: number, w: number, h: number, tint: number, alpha: number): void {
+    this.ringArt.next().setPosition(x, y).setDisplaySize(w, h).setTint(tint).setAlpha(alpha);
+  }
+
+  private putDisc(x: number, y: number, w: number, h: number, tint: number, alpha: number): void {
+    this.discArt.next().setPosition(x, y).setDisplaySize(w, h).setTint(tint).setAlpha(alpha);
   }
 
   draw(view: CladView, now: number): void {
     this.settle();
+    this.ringArt.begin();
+    this.discArt.begin();
     const { cast, body } = view, blink = 0.5 + 0.5 * Math.sin(now / 60);
     const lift = this.poseBody(body, cast, now);
     this.drawArmor(view, lift, now);
     this.drawRocks(view.rocks, now, blink);
     this.drawShards(view.shards, now);
     if (cast) this.drawCast(view, cast, now, blink);
+    this.ringArt.end();
+    this.discArt.end();
     this.drawRisen(now);
     this.drawBursts(now);
     this.gravel.update(now);
@@ -331,20 +374,18 @@ export class StoneCladPainter {
   }
 
   private sweep({ x, y }: Vec, p: number, blink: number): void {
-    this.dirty = true;
     const { rx, ry } = STONE_CLAD.tail;
-    this.ground.fillStyle(RED, 0.08 + 0.18 * p).fillEllipse(x, y, rx * 2 * p, ry * 2 * p);
-    this.ground.lineStyle(4, RED, 0.5 + 0.4 * blink).strokeEllipse(x, y, rx * 2, ry * 2);
+    if (p > 0.02) this.putDisc(x, y, rx * 2 * p, ry * 2 * p, RED, 0.08 + 0.18 * p);
+    this.putRing(x, y, rx * 2, ry * 2, RED, 0.5 + 0.4 * blink);
   }
 
   /** 내리꽂힐 자리: 쫓는 동안은 옅은 그림자, 굳으면 테가 짙어진다 */
   private landing({ x, y }: Vec, elapsed: number, windupMs: number, blink: number): void {
     const { leapMs, lockMs, rx, ry } = STONE_CLAD.dive;
     if (elapsed < leapMs * 0.6) return;
-    this.dirty = true;
     const left = windupMs - elapsed, locked = left <= lockMs, p = locked ? 1 - left / lockMs : 0;
-    this.ground.fillStyle(SHADOW, 0.2 + 0.3 * p).fillEllipse(x, y, rx * 2 * (0.55 + 0.45 * p), ry * 2 * (0.55 + 0.45 * p));
-    this.ground.lineStyle(locked ? 5 : 2, WARN, locked ? 0.6 + 0.4 * blink : 0.45).strokeEllipse(x, y, rx * 2, ry * 2);
+    this.putDisc(x, y, rx * 2 * (0.55 + 0.45 * p), ry * 2 * (0.55 + 0.45 * p), SHADOW, 0.2 + 0.3 * p);
+    this.putRing(x, y, rx * 2, ry * 2, WARN, locked ? 0.6 + 0.4 * blink : 0.45);
   }
 
   /** 돌창이 솟을 띠 (결계 모양으로 잘라 그린다) */
@@ -402,10 +443,9 @@ export class StoneCladPainter {
     const { rockArt } = this, { rx, ry } = STONE_CLAD.rock;
     rockArt.begin();
     for (const { x, y, kind, from, landsAt } of rocks) {
-      this.dirty = true;
       const p = clamp((now - from) / (landsAt - from)), left = landsAt - now;
-      this.ground.fillStyle(SHADOW, 0.14 + 0.28 * p).fillEllipse(x, y, rx * 2 * (0.4 + 0.6 * p), ry * 2 * (0.4 + 0.6 * p));
-      this.ground.lineStyle(4, WARN, 0.5 + 0.4 * blink).strokeEllipse(x, y, rx * 2, ry * 2);
+      this.putDisc(x, y, rx * 2 * (0.4 + 0.6 * p), ry * 2 * (0.4 + 0.6 * p), SHADOW, 0.14 + 0.28 * p);
+      this.putRing(x, y, rx * 2, ry * 2, WARN, 0.5 + 0.4 * blink);
       if (kind !== 'fall' || left > FALL_MS) continue;
       const drop = Math.max(0, left / FALL_MS), stone = rockArt.next();
       stone.setPosition(x, y - DROP_FROM * drop * drop).setDepth(y + 1).setScale(108 / stone.width);
@@ -420,8 +460,8 @@ export class StoneCladPainter {
       this.dirty = true;
       const fade = clamp((range - gone) / 90), art = shardArt.next();
       art.setPosition(x, y - 54).setDepth(y).setScale(46 / art.width).setRotation(Math.atan2(dy, dx) - Math.PI / 2 + Math.sin(now / 50 + gone) * 0.06).setAlpha(fade);
-      this.ground.fillStyle(SHADOW, 0.3 * fade).fillEllipse(x, y, 40, 18);
-      this.ground.fillStyle(ICE, 0.16 * fade).fillEllipse(x, y, 62, 30);
+      this.putDisc(x, y, 40, 18, SHADOW, 0.3 * fade);
+      this.putDisc(x, y, 62, 30, ICE, 0.16 * fade);
       this.air.lineStyle(9, GRAIN, 0.3 * fade).lineBetween(x - dx * 62, y - 54 - dy * 62, x, y - 54);
     }
     if (shards.length) this.air.setDepth(shards[0]!.y - 1);
@@ -454,5 +494,24 @@ export class StoneCladPainter {
       art.setFrame(frames[p < 0.43 ? 0 : 1]!).setPosition(burst.x, burst.y).setDepth(burst.y + (lands ? 12 : 190))
         .setOrigin(0.5, lands ? 0.86 : 0.5).setScale((size / art.width) * (0.83 + 0.25 * p)).setAlpha(1 - p * p);
     });
+  }
+
+  destroy(): void {
+    this.clear();
+    this.gravel.destroy();
+    this.crashArt.destroy();
+    this.ground.destroy();
+    this.air.destroy();
+    this.mantle.destroy();
+    this.cut.destroy();
+    this.burrowArt.destroy();
+    for (const p of Object.values(this.plates)) p.destroy();
+    for (const o of this.pieces) o.destroy();
+    for (const o of this.grain) o.destroy();
+    this.rockArt.destroy();
+    this.shardArt.destroy();
+    this.spikeArt.destroy();
+    this.ringArt.destroy();
+    this.discArt.destroy();
   }
 }

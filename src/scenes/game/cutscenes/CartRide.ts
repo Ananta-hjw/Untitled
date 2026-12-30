@@ -68,7 +68,7 @@ export class CartRide {
     this.hidden = [];
     for (const other of this.bystanders) if (other.active) other.setVisible(true);
     this.bystanders = [];
-    host.scene.cameras.main.startFollow(host.hero, true, 0.12, 0.12, 0, host.cameraOffsetY);
+    host.scene.cameras.main.startFollow(host.hero, false, 0.12, 0.12, 0, host.cameraOffsetY);
     host.clearAttackInput();
     host.resume();
     host.refreshQuests();

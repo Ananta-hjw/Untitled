@@ -972,7 +972,8 @@ export class GameScene extends Phaser.Scene {
     // 느린 추적 시 1px 계단 끊김을 없앤다.
     this.cameras.main.startFollow(this.player, false, 0.12, 0.12, 0, CAMERA_FOLLOW_OFFSET_Y);
     // 전투 시작 첫 프레임에 7,700셀 NavGrid를 동기 생성하며 툭 멈추지 않게 맵 로드 시 미리 구축한다.
-    if (this.enemies.length > 0) this.rebuildNavigation();
+    // 조용한 보스/이벤트 전투 맵(enemies.length === 0)에서도 사건이 있으면 미리 구축한다.
+    if (this.enemies.length > 0 || this.encounters.activeIds.length > 0) this.rebuildNavigation();
     if (this.fromTitle) this.cameras.main.fadeIn(TITLE_FADE_MS, 0, 0, 0);
     else if (this.arrival) this.cameras.main.fadeIn(this.arrivalFadeInMs ?? TRAVEL_FADE_MS, 0, 0, 0);
     if (this.playOpening) this.cutscenes.opening();
@@ -998,6 +999,8 @@ export class GameScene extends Phaser.Scene {
       this.ui.destroy();
       this.registry.set('quick-item-cooldown', this.economy.useCarryMs(this.now));
       this.transitions.closeCampfire(false);
+      this.miniGame?.destroy();
+      this.shatterSkill?.destroy();
       this.stages.destroy();
       this.encounters.destroy();
       this.resetState();
@@ -1135,6 +1138,9 @@ export class GameScene extends Phaser.Scene {
       this.clearAttackInput();
       this.dodgeButton?.consumePress();
       this.ui.clearDodgeKey();
+      this.shield?.clear();
+      this.heroInput.dropBlock();
+      this.blockButton?.consumePress();
       this.hero.flash.update(time);
       this.encounters.afterHero(time, dt);
     } else {
@@ -1620,8 +1626,9 @@ export class GameScene extends Phaser.Scene {
         for (const e of this.enemies) if (e.character.alive && e.kind !== kind) e.kill();
       },
       vanish: enemy => {
-        enemy.kill();
-        enemy.character.setVisible(false);
+        enemy.destroy();
+        const idx = this.enemies.indexOf(enemy);
+        if (idx >= 0) this.enemies.splice(idx, 1);
       },
       openArena: (fixed, clearPeople) => this.openArena(fixed, clearPeople),
       closeArena: () => this.closeArena(),
@@ -1727,6 +1734,11 @@ export class GameScene extends Phaser.Scene {
       healHero: () => {
         if (!this.player) return;
         this.player.hp = this.player.maxHp;
+        this.player.knockback.set(0, 0);
+        this.player.invulnerableUntil = 0;
+        this.player.endAttack();
+        this.heroHurt.clearInternal();
+        this.heroHurt.cleanse();
         this.drawHud();
       },
       hurtCompanionIn: (inside, source, damage) => {
@@ -2056,7 +2068,7 @@ export class GameScene extends Phaser.Scene {
           partner: partnerId === this.companionId ? this.companion : partnerId ? this.npcById(partnerId) : undefined,
           armorStage: armorAppearanceStage(this.character.gear),
           sound: cue => this.combatAudio.playRestCue(cue),
-          followHero: () => this.cameras.main.startFollow(this.player, true, 0.12, 0.12, 0, CAMERA_FOLLOW_OFFSET_Y),
+          followHero: () => this.cameras.main.startFollow(this.player, false, 0.12, 0.12, 0, CAMERA_FOLLOW_OFFSET_Y),
           walkable: (x, y) => this.walkArea.contains(x, y),
         });
       },
@@ -3450,7 +3462,7 @@ export class GameScene extends Phaser.Scene {
     this.dialogue.open(lines, () => {
       if (fork) {
         for (const object of hiddenForFork) if (object.active) object.setVisible(true);
-        camera.startFollow(this.player, true, 0.12, 0.12, 0, CAMERA_FOLLOW_OFFSET_Y);
+        camera.startFollow(this.player, false, 0.12, 0.12, 0, CAMERA_FOLLOW_OFFSET_Y);
       }
       cue?.();
       this.recordInspection(spot);
