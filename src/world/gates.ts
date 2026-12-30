@@ -27,14 +27,11 @@ export interface Gate {
 
 /** 현장에서 여는 지름길. id는 예전 저장 키에서 'untitled-rpg.'를 뺀 것이다. */
 export const SHORTCUT_GATES: Gate[] = [
-  { id: 'rowen-field-forest', kind: 'shortcut', label: '숲길 통나무 다리' },
-  { id: 'east-pass-ladder', kind: 'shortcut', label: '고갯길 밧줄 사다리' },
   { id: 'ferry-back-gate', kind: 'shortcut', label: '모르간 창고 뒷문' },
-  { id: 'reed-swamp-deck', kind: 'shortcut', label: '늪 나무 데크' },
   { id: 'gorge-rope-ladder', kind: 'shortcut', label: '순례 협곡 밧줄 사다리' },
 ];
 
-/** 능력이 있어야 여는 숨은 구역 14곳 (1~14장 맵 전역에 4대 능력별로 배치). */
+/** 능력이 있어야 여는 숨은 구역 21곳 (1~14장 맵 전역에 6단계 능력별로 배치). */
 export const HIDDEN_GATES: Gate[] = [
   // ① 파쇄 일격 (13장 해금 · 즉시 진입 가능, 5곳)
   { id: 'forest-cracked-wall', kind: 'hidden-area', label: '이끼 낀 금 간 바위', needs: 'shatter' },
@@ -54,6 +51,15 @@ export const HIDDEN_GATES: Gate[] = [
   { id: 'forest-void-barrier', kind: 'hidden-area', label: '짙은 부식 덩굴 결계', needs: 'void' },
   { id: 'sanctum-void-door', kind: 'hidden-area', label: '봉인된 심층 결계 문', needs: 'void' },
   { id: 'gorge-void-rift', kind: 'hidden-area', label: '채석장 끝 잿빛 균열', needs: 'void' },
+  // ⑤ 근원의 울림 (37장 해금 · 빛+허무 이중 봉인, 4곳)
+  { id: 'blizzard-origin-seal', kind: 'hidden-area', label: '이중 문양의 설벽 문', needs: 'origin-pulse' },
+  { id: 'spring-origin-gate', kind: 'hidden-area', label: '샘터 너머 이중 봉인문', needs: 'origin-pulse' },
+  { id: 'ruins-origin-vault', kind: 'hidden-area', label: '오르웬 이중 봉인 서고', needs: 'origin-pulse' },
+  { id: 'plateau-origin-gate', kind: 'hidden-area', label: '절벽 속 이중 봉인문', needs: 'origin-pulse' },
+  // ⑥ 시간 감속 (43장 근원의 울림 업그레이드 해금 · 시간제한/고속 닫힘 석문, 3곳)
+  { id: 'willow-time-gate', kind: 'hidden-area', label: '빠르게 닫히는 옛 석문', needs: 'time-slow' },
+  { id: 'lily-time-arch', kind: 'hidden-area', label: '순식간에 닫히는 백합 석문', needs: 'time-slow' },
+  { id: 'camp-time-vault', kind: 'hidden-area', label: '기계장치 시간 석문', needs: 'time-slow' },
 ];
 
 export const hiddenGateFor = (id: string): Gate | undefined => HIDDEN_GATES.find(gate => gate.id === id);

@@ -56,7 +56,6 @@ export const GORGE_LADDER: RopeLadder = {
 };
 
 export const GORGE_CLIFF_TEXTURES = ['gorge-cliff-a', 'gorge-cliff-b'] as const;
-export const GORGE_BROKEN_BRIDGE_TEXTURE = 'gorge-broken-bridge';
 export const GORGE_SCORCHED_ROCK_TEXTURE = 'gorge-scorched-rock';
 
 const cliffs = (y: number): VillageProp[] => [330, 1000, 1670, 2340, 3010, 3300].map((x, i) =>
@@ -65,8 +64,6 @@ const cliffs = (y: number): VillageProp[] => [330, 1000, 1670, 2340, 3010, 3300]
 const PROPS: VillageProp[] = [
   ...cliffs(252),
   ...cliffs(CLIFF.bottom),
-  { id: 'gorge-broken-bridge', frame: 'gorge-broken-bridge', texture: GORGE_BROKEN_BRIDGE_TEXTURE, x: 3318, y: 740, width: 252,
-    footprint: { rx: 35, ry: 18 } },
   { frame: 'sign', x: 330, y: 1960, width: 90, label: '순례자 아랫길', footprint: { rx: 16, ry: 12 } },
   ...([[640, 1720], [1130, 1700], [1880, 1720], [2300, 1790], [700, 2440], [1250, 2380], [1980, 2430], [2700, 2380], [3240, 2300], [3330, 2020]] as const).map(([x, y]) =>
     ({ frame: 'pine' as const, x, y, width: 230, footprint: { rx: 33, ry: 22 } })),
@@ -110,8 +107,6 @@ export const PILGRIM_GORGE_MAP: GameMap = {
       label: '▲ 바위 고원', labelAt: { x: 3060, y: 275 } },
   ],
   interactables: [
-    { id: 'gorge-broken-bridge', x: 3300, y: 780, radius: 115, markerHeight: 90,
-      inspect: { label: '끊어진 다리', text: '협곡을 건너던 다리가 가운데부터 끊겨 있다. 건너편 바위 틈이 보이지만, 뛰어서 닿을 거리가 아니다.' } },
     { id: 'gorge-cracked-wall', x: 1550, y: 385, radius: 95, markerHeight: 100,
       inspect: { label: '갈라진 화산암 벽', text: '절벽에 검게 그을린 금이 길게 나 있다. 틈 사이로 뜨거운 공기가 새어 나온다.' } },
   ],

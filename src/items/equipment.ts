@@ -287,7 +287,9 @@ export type GearId =
   // 14장 서브 「봉한 꾸러미」: 라젠이 심부름 값으로 준 매듭
   | 'untied-knot'
   // 메트로배니아 숨은 구역 고유 장신구 (팔 수 없다)
-  | 'stream-pebble-charm' | 'old-ferry-seal' | 'void-iron-ring';
+  | 'stream-pebble-charm' | 'old-ferry-seal' | 'void-iron-ring'
+  | 'origin-echo-pendant' | 'twin-seal-band'
+  | 'hourglass-charm' | 'stasis-crest';
 
 export interface GearDef {
   id: GearId;
@@ -342,6 +344,10 @@ export const GEAR: Record<GearId, GearDef> = {
   'stream-pebble-charm': { id: 'stream-pebble-charm', name: '급류 조약돌 부적', description: '동쪽 개울가 급류 너머 섬에서 주운 매끈한 조약돌 부적. 거센 물살을 버텨 낸 듯 발걸음이 가벼워진다.', kind: 'accessory', stats: { dex: 8, vit: 6 }, sellPrice: 0 },
   'old-ferry-seal': { id: 'old-ferry-seal', name: '옛 나루 인장', description: '강가 길 끊어진 다리 너머 창고에서 찾은 청동 인장. 낡았지만 무게감이 손끝에 착 감긴다.', kind: 'accessory', stats: { str: 8, dex: 6 }, sellPrice: 0 },
   'void-iron-ring': { id: 'void-iron-ring', name: '소멸의 검은 반지', description: '서쪽 숲길 깊은 결계 너머에서 얻은 검붉은 쇠반지. 차갑지만 쥐고 있으면 흔들림이 사라진다.', kind: 'accessory', stats: { str: 10, dex: 8, def: 6 }, sellPrice: 0 },
+  'origin-echo-pendant': { id: 'origin-echo-pendant', name: '근원의 울림 펜던트', description: '눈보라 고개의 이중 봉인실에 잠들어 있던 맑고 깊은 펜던트. 두 울림이 고르게 맞물려 몸놀림을 깨운다.', kind: 'accessory', stats: { str: 11, dex: 11, vit: 8 }, sellPrice: 0 },
+  'twin-seal-band': { id: 'twin-seal-band', name: '이중 봉인 팔찌', description: '바위 고원 절벽 속 단련실에서 거둔 팔찌. 밝은 고리와 어두운 고리가 엮여 굳건한 버팀을 준다.', kind: 'accessory', stats: { str: 12, def: 10, vit: 10 }, sellPrice: 0 },
+  'hourglass-charm': { id: 'hourglass-charm', name: '모래시계 부적', description: '버들밭 시간봉인 석실에서 찾은 작은 유리 모래시계. 모래가 아주 천천히 떨어져 찰나의 틈을 읽게 해 준다.', kind: 'accessory', stats: { str: 10, dex: 13, vit: 8 }, sellPrice: 0 },
+  'stasis-crest': { id: 'stasis-crest', name: '정지된 찰나의 문장', description: '고대 시간 무기고를 지키던 수호자 너머에서 얻은 청은 문장. 흔들림 없는 호흡과 날카로운 반격을 이끌어 낸다.', kind: 'accessory', stats: { str: 14, dex: 13, def: 10, vit: 10 }, sellPrice: 0 },
 };
 export const GEAR_IDS = Object.keys(GEAR) as GearId[];
 export const MAX_GEAR_STACK = 9;

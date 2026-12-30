@@ -15,19 +15,17 @@ import { chapterCanTalk, raidDoorBlock } from '../story/chapterOne.ts';
 import { ferryBackGateUnlocked, ferryNight, islandBoatBlock, warehouseDoorBlock } from '../story/chapterTwo.ts';
 import { stationDoorBlock } from '../story/chapterFour.ts';
 import { SHRINE_BELL_ID, SIA_APPARITION_ID } from '../story/talkPlan.ts';
-import { FOREST_BRIDGE_LEVER } from './rowenShortcut.ts';
 import { ladderAt } from './ropeLadders.ts';
 import { lilyGateDone } from '../story/chapterFive.ts';
 import { WHITE_SPRING_HALL_ID } from './whiteSpringTown.ts';
-import { FERRY_GATE_LATCH, SWAMP_DECK_WINCH, SWAMP_GATE_LATCH } from './ferrySwampShortcuts.ts';
+import { FERRY_GATE_LATCH, SWAMP_GATE_LATCH } from './ferrySwampShortcuts.ts';
 
 /**
  * 가까운 자리 하나에 대해 주 행동 버튼이 무엇이 되는지(9단계, docs/refactor-plan.md).
  * 아이콘(`action`), 버튼 글(`label`), 머리 위 표시 글(`marker`)과 문 표시(`badge`), 누르면 할 일(`use`).
  */
 export type InteractionUse =
-  | 'bridge'          // 통나무 다리 내리기
-  | 'swamp-shortcut'  // 창고 뒷문 빗장·나무 데크
+  | 'swamp-shortcut'  // 창고 뒷문 빗장
   | 'ladder-top' | 'ladder-bottom' // 밧줄 사다리의 위·아래 자리
   | 'door'            // 문·배·나가기 (travel)
   | 'act'             // 맵 연출의 물건 다루기 (MapStage.use)
@@ -58,6 +56,8 @@ const ABILITY_GATE_MARKERS: Record<AbilityId, string> = {
   'gap-dash': '도약 점프로',
   light: '희미한 빛으로',
   void: '허무의 힘으로',
+  'origin-pulse': '근원의 울림으로',
+  'time-slow': '시간 감속으로',
 };
 
 export const ABILITY_GATE_HINTS: Record<AbilityId, string> = {
@@ -65,6 +65,8 @@ export const ABILITY_GATE_HINTS: Record<AbilityId, string> = {
   'gap-dash': '걸어서는 건널 수 없다 · 기술 칸의 「도약 점프」로 뛰어넘어 보자',
   light: '어둠에 감춰진 봉인이다 · 기술 칸의 「희미한 빛」을 비춰 보자',
   void: '검붉은 결계가 막고 있다 · 기술 칸의 「허무」로 흩어 보자',
+  'origin-pulse': '빛과 허무가 얽힌 이중 봉인이다 · 기술 칸의 「근원의 울림」으로 울려 보자',
+  'time-slow': '찰나 만에 닫히는 석문이다 · 「근원의 울림(시간 감속)」으로 흐름을 늦춰 통과하자',
 };
 
 export function interactionButton(target: Interactable, context: InteractionContext): InteractionButton {
@@ -74,23 +76,21 @@ export function interactionButton(target: Interactable, context: InteractionCont
   // 실내에서 바깥으로 나가는 문은 "나가기"
   const leaving = !!enter && !enter.to.startsWith('in-') && !boat && !enter.inward;
   const observingPatient = id === 'npc-linea' && !chapterCanTalk('linea', context.quests);
-  const bridgeLever = id === FOREST_BRIDGE_LEVER.id;
   const climbing = ladderAt(id);
   const swampGate = id === SWAMP_GATE_LATCH.id || id === FERRY_GATE_LATCH.id;
-  const swampDeck = id === SWAMP_DECK_WINCH.id;
-  const inspecting = !!target.inspect || !!target.act || bridgeLever || !!climbing || swampGate || swampDeck
+  const inspecting = !!target.inspect || !!target.act || !!climbing || swampGate
     || id.startsWith('story-') || id === SHRINE_BELL_ID || id === SIA_APPARITION_ID || observingPatient;
   const action: ActionIcon = leaving ? 'exit' : enter ? 'enter' : inspecting ? 'inspect'
     : id.startsWith('rest-') ? 'rest' : id.startsWith('heal-') ? 'heal' : 'talk';
   const ladderLabel = !context.ladderDown ? '사다리 내리기' : climbing?.top ? '내려가기' : '올라가기';
   const needs = target.needs;
   const needsShatter = needs === 'shatter';
-  const label = target.act ? target.act.button : swampGate ? (ferryBackGateUnlocked(context.quests) ? '문 빗장 열기' : '살펴보기') : swampDeck ? '데크 내리기'
-    : climbing ? ladderLabel : bridgeLever ? '다리 내리기' : leaving ? '나가기' : boat ? '배 타기' : enter ? enter.button ?? '들어가기'
+  const label = target.act ? target.act.button : swampGate ? (ferryBackGateUnlocked(context.quests) ? '문 빗장 열기' : '살펴보기')
+    : climbing ? ladderLabel : leaving ? '나가기' : boat ? '배 타기' : enter ? enter.button ?? '들어가기'
     : id === SHRINE_BELL_ID ? '종 울리기' : action === 'inspect' ? '살펴보기' : action === 'rest' ? '쉬기' : action === 'heal' ? '치료받기' : '대화';
-  const marker = target.act ? target.act.marker : swampGate ? '창고 뒷문' : swampDeck ? '나무 데크' : climbing ? climbing.ladder.marker : bridgeLever ? '통나무 다리'
+  const marker = target.act ? target.act.marker : swampGate ? '창고 뒷문' : climbing ? climbing.ladder.marker
     : leaving ? '▼ 나가기' : enter ? `▲ ${enter.label}` : needs ? ABILITY_GATE_MARKERS[needs] : target.inspect?.label ?? '···';
-  const use: InteractionUse = target.act ? (needsShatter ? 'needs-shatter' : needs ? 'needs-ability' : 'act') : bridgeLever ? 'bridge' : swampGate || swampDeck ? 'swamp-shortcut'
+  const use: InteractionUse = target.act ? (needsShatter ? 'needs-shatter' : needs ? 'needs-ability' : 'act') : swampGate ? 'swamp-shortcut'
     : climbing ? (climbing.top ? 'ladder-top' : 'ladder-bottom')
     : enter && isMapId(enter.to) ? 'door' : needsShatter ? 'needs-shatter' : needs ? 'needs-ability' : target.inspect ? 'inspect' : 'talk';
   return { action, label, marker, badge: leaving ? 'exit' : enter ? 'enter' : 'talk', use };

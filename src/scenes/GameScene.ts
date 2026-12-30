@@ -1983,7 +1983,6 @@ export class GameScene extends Phaser.Scene {
         this.clearAttackInput();
         return pressed;
       },
-      lowerBridge: () => this.gates.lowerForestBridge(this.gatesHost()),
       openSwampShortcut: (target) => this.gates.openFerrySwampShortcut(this.gatesHost(), target),
       useLadder: (fromTop) => this.gates.useLadder(this.gatesHost(), fromTop),
       openDialogue: (target) => this.openDialogue(target),

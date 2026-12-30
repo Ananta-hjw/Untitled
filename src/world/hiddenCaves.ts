@@ -14,7 +14,11 @@ export type HiddenCaveId =
   // 희미한 빛 (23장, 3곳)
   | 'field-vault' | 'island-shrine-vault' | 'backwood-vault'
   // 허무 (29장, 3곳)
-  | 'forest-void-nest' | 'sanctum-archive' | 'gorge-rift-chamber';
+  | 'forest-void-nest' | 'sanctum-archive' | 'gorge-rift-chamber'
+  // 근원의 울림 (37장, 4곳)
+  | 'blizzard-echo-vault' | 'spring-origin-sanctum' | 'ruins-origin-chamber' | 'plateau-origin-forge'
+  // 시간 감속 (43장, 3곳)
+  | 'willow-time-vault' | 'lily-time-sanctum' | 'camp-time-armory';
 
 /** 바닥 그림과 같은 점 (tools/build_chapter_thirteen_ground.py) */
 export const CAVE_FLOOR: readonly (readonly [number, number])[] = [
@@ -196,6 +200,96 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
       hpScale: 1.7,
       damageScale: 1.2,
       tint: 0xa892c4,
+    },
+  },
+
+  // ⑤ 근원의 울림 (37장 해금 · 빛+허무 이중 봉인, 4곳)
+  {
+    id: 'blizzard-echo-vault', wall: 'blizzard-origin-seal', name: '설원 이중 봉인실',
+    hint: '설원 이중 봉인실 · 찬 서리 속으로 두 갈래 울림이 감돈다',
+    outside: { map: 'blizzard-pass', at: { x: 640, y: 500 } }, tint: 0xb8c8e2,
+    enemies: [{ key: 'frost-bat', x: 400, y: 360 }, { key: 'rock-shell', x: 1100, y: 360 }],
+  },
+  {
+    id: 'spring-origin-sanctum', wall: 'spring-origin-gate', name: '샘 밑 이중 석실',
+    hint: '샘 밑 이중 석실 · 맑은 물소리와 묵직한 울림이 겹쳐 흐른다',
+    outside: { map: 'spring-source', at: { x: 2400, y: 530 } }, tint: 0xaec4d8,
+    enemies: [],
+    boss: {
+      id: 'hidden-origin-keeper',
+      key: 'channel-keeper',
+      name: '심원의 고대 수로지기',
+      epithet: '이중 봉인 아래 잠든 깊은 물길',
+      level: 48,
+      entrance: '빛과 어둠의 봉인이 풀리자 샘 밑바닥에서 고대의 수로지기가 솟아오른다!',
+      hpScale: 1.85,
+      damageScale: 1.25,
+      tint: 0xd0b8ff,
+    },
+  },
+  {
+    id: 'ruins-origin-chamber', wall: 'ruins-origin-vault', name: '북쪽 유적 이중 서고',
+    hint: '북쪽 유적 이중 서고 · 두 고리가 새겨진 오래된 석판들이 줄지어 있다',
+    outside: { map: 'north-ruins-outer', at: { x: 2320, y: 520 } }, tint: 0xbec0d4,
+    enemies: [{ key: 'moss-statue', x: 400, y: 360 }, { key: 'rock-shell', x: 1100, y: 360 }],
+  },
+  {
+    id: 'plateau-origin-forge', wall: 'plateau-origin-gate', name: '절벽 속 고대 단련실',
+    hint: '절벽 속 고대 단련실 · 식지 않은 열기와 두 빛깔 울림이 부딪힌다',
+    outside: { map: 'plateau-foot', at: { x: 2780, y: 715 } }, tint: 0xc2b0cc,
+    enemies: [],
+    boss: {
+      id: 'hidden-origin-roller',
+      key: 'ash-roller',
+      name: '고원의 잿빛 폭주수',
+      epithet: '절벽 깊은 곳에 봉인된 맹렬한 바퀴',
+      level: 49,
+      entrance: '이중 봉인이 깨지자 뜨거운 재를 일으키며 거대한 폭주수가 굴러 나온다!',
+      hpScale: 1.85,
+      damageScale: 1.25,
+      tint: 0xdab0ff,
+    },
+  },
+
+  // ⑥ 시간 감속 (43장 근원의 울림 업그레이드 해금 · 3곳)
+  {
+    id: 'willow-time-vault', wall: 'willow-time-gate', name: '버들밭 시간봉인 석실',
+    hint: '버들밭 시간봉인 석실 · 물방울마저 느리게 떨어지는 듯 고요하다',
+    outside: { map: 'willow-field', at: { x: 1150, y: 375 } }, tint: 0xaad4dc,
+    enemies: [{ key: 'moss-statue', x: 400, y: 360 }, { key: 'channel-keeper', x: 1100, y: 360 }],
+  },
+  {
+    id: 'lily-time-sanctum', wall: 'lily-time-arch', name: '백합길 시간의 전당',
+    hint: '백합길 시간의 전당 · 공중에 멈춘 듯 떠도는 흰 꽃잎이 보인다',
+    outside: { map: 'lily-pilgrim-road', at: { x: 1580, y: 480 } }, tint: 0xb6d6e8,
+    enemies: [],
+    boss: {
+      id: 'hidden-time-phantom',
+      key: 'mist-phantom',
+      name: '찰나의 안개 환영',
+      epithet: '닫히는 석문 틈에 머무는 서늘한 그림자',
+      level: 52,
+      entrance: '멈춘 듯한 공기가 갈라지며 찰나의 그림자가 날카롭게 모습을 드러낸다!',
+      hpScale: 2.0,
+      damageScale: 1.3,
+      tint: 0x9ce8ff,
+    },
+  },
+  {
+    id: 'camp-time-armory', wall: 'camp-time-vault', name: '고대 시간 무기고',
+    hint: '고대 시간 무기고 · 오래된 돌톱니가 묵직한 침묵 속에 멈춰 있다',
+    outside: { map: 'graben-camp', at: { x: 1760, y: 820 } }, tint: 0x9ec4d8,
+    enemies: [],
+    boss: {
+      id: 'hidden-time-executioner',
+      key: 'corrosion-executioner',
+      name: '정지된 시간의 집행자',
+      epithet: '고대 무기고를 지키는 서늘한 검날',
+      level: 53,
+      entrance: '돌톱니의 울림이 멎는 순간, 무기고 깊은 곳에서 낡은 집행자가 깨어난다!',
+      hpScale: 1.9,
+      damageScale: 1.3,
+      tint: 0x8adfff,
     },
   },
 ];

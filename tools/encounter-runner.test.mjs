@@ -106,13 +106,17 @@ test('지금 맵에 등록된 사건만 등록 순서대로 부르고, 적의 �
 
 test('습격 무리는 로웬 두 맵, 늪에서 달아나기는 늪, 정원지기는 연못골, 두 버티기는 안개섬과 뒷숲, 브람과의 결투는 고갯길과 야영지와 역참, 서리갈기 곰은 고갯길, 수련 어미는 샘의 근원, 루안과의 대련은 로웬 광장, 마음속 수련은 제 자리에, 탁본 지키기는 북쪽 유적에, 석주 파수꾼은 안쪽 성소에, 하얀 수레 호위와 카르가스는 순례 협곡에, 병실의 손님은 치유원 병실에, 방패선은 벽 밑 길에, 돌 언덕과 돌을 껴입는 자는 바위 협곡에, 천장이 버티는 동안은 옛 갱도에, 덧문이 열리는 동안은 해받이 마을에, 숨은 보스 5곳은 각 보스 굴에 등록된다', () => {
   assert.deepEqual(Object.keys(MAP_ENCOUNTERS).sort(), [
-    'blizzard-pass', 'forest-void-nest', 'frost-ridge-road', 'gorge-rift-chamber', 'graben-camp',
-    'in-white-spring-hospice-ward', 'island-shrine-vault', 'jaeneomi-station', 'mind-ring', 'mist-island',
-    'north-ruins-outer', 'north-ruins-sanctum', 'old-mine', 'pilgrim-gorge', 'plateau-foot',
-    'pond-backwood', 'pond-village', 'reed-swamp', 'refugee-camp', 'ridge-cave',
-    'spring-source', 'stone-gorge', 'sunlit-village', 'swamp-isle', 'village', 'village-north',
+    'blizzard-pass', 'camp-time-armory', 'forest-void-nest', 'frost-ridge-road', 'gorge-rift-chamber',
+    'graben-camp', 'in-white-spring-hospice-ward', 'island-shrine-vault', 'jaeneomi-station', 'lily-time-sanctum',
+    'mind-ring', 'mist-island', 'north-ruins-outer', 'north-ruins-sanctum', 'old-mine',
+    'pilgrim-gorge', 'plateau-foot', 'plateau-origin-forge', 'pond-backwood', 'pond-village',
+    'reed-swamp', 'refugee-camp', 'ridge-cave', 'spring-origin-sanctum', 'spring-source',
+    'stone-gorge', 'sunlit-village', 'swamp-isle', 'village', 'village-north',
   ]);
-  for (const id of ['ridge-cave', 'swamp-isle', 'island-shrine-vault', 'forest-void-nest', 'gorge-rift-chamber']) {
+  for (const id of [
+    'ridge-cave', 'swamp-isle', 'island-shrine-vault', 'forest-void-nest', 'gorge-rift-chamber',
+    'spring-origin-sanctum', 'plateau-origin-forge', 'lily-time-sanctum', 'camp-time-armory',
+  ]) {
     assert.deepEqual(MAP_ENCOUNTERS[id].map(e => e.id), ['hidden-cave-boss']);
   }
   assert.deepEqual(MAP_ENCOUNTERS['spring-source'], [LOTUS_MOTHER_ENCOUNTER]);

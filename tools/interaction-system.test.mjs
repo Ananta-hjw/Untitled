@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { InteractionSystem } from '../src/scenes/game/systems/InteractionSystem.ts';
 import { doorLock } from '../src/world/interactionButton.ts';
-import { FOREST_BRIDGE_LEVER } from '../src/world/rowenShortcut.ts';
+import { FERRY_GATE_LATCH } from '../src/world/ferrySwampShortcuts.ts';
 
 const spot = (id, x = 0, extra = {}) => ({ id, x, y: 0, radius: 110, markerHeight: 100, ...extra });
 
@@ -21,7 +21,6 @@ function makeHost(over = {}) {
     showMarker: (t, text, badge) => log.push(['marker', t.id, text, badge]),
     talkPressed() { const t = this.talk; this.talk = false; return t; },
     takePress() { const p = this.press; this.press = false; return p; },
-    lowerBridge: () => log.push(['bridge']),
     openSwampShortcut: (t) => log.push(['swamp', t.id]),
     useLadder: (top) => log.push(['ladder', top]),
     openDialogue: (t) => log.push(['talk', t.id]),
@@ -88,10 +87,10 @@ test('모여 있는 사람: 가리킨 사람만 밝히고, 누르면 누구와 �
 });
 
 test('지름길과 살펴보기 자리', () => {
-  const { host, log, system } = makeHost({ interactables: [FOREST_BRIDGE_LEVER], hero: { x: FOREST_BRIDGE_LEVER.x, y: FOREST_BRIDGE_LEVER.y, alive: true, isAttacking: false } });
+  const { host, log, system } = makeHost({ interactables: [FERRY_GATE_LATCH], hero: { x: FERRY_GATE_LATCH.x, y: FERRY_GATE_LATCH.y, alive: true, isAttacking: false } });
   host.press = true;
   system.update();
-  assert.deepEqual(log.at(-1), ['bridge']);
+  assert.deepEqual(log.at(-1), ['swamp', FERRY_GATE_LATCH.id]);
   const crack = spot('crack', 0, { inspect: { label: '금 간 벽', text: '벽에 금이 가 있다' } });
   const other = makeHost({ interactables: [crack], talk: true });
   other.system.update();

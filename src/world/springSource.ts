@@ -44,6 +44,8 @@ const PROPS: VillageProp[] = [
   rock('boulders', 1716, 330, 260), rock('rock', 330, 900, 110), rock('rock', 3150, 900, 100), rock('rock', 1150, 1950, 90),
   { frame: 'flowers', x: 1000, y: 1500, width: 60 }, { frame: 'flowers', x: 2450, y: 1650, width: 60 },
   { frame: 'shrub', x: 600, y: 700, width: 120 }, { frame: 'shrub', x: 2900, y: 680, width: 120 },
+  // 근원의 울림(37장) 이중 봉인 문
+  { id: 'spring-origin-gate', frame: 'cracked-wall', texture: 'spring-origin-gate-closed', x: 2400, y: 340, width: 220, footprint: { rx: 90, ry: 34 } },
 ];
 
 const POND: Obstacle = { x: SOURCE_POND.x, y: SOURCE_POND.y, rx: SOURCE_POND.rx, ry: SOURCE_POND.ry };
@@ -68,5 +70,17 @@ export const SPRING_SOURCE: GameMap = {
     { to: 'white-spring-hospice', zone: { left: 1580, top: 2180, right: 1850, bottom: 2250 }, arrive: { x: 2600, y: 300 },
       label: '▼ 하얀 샘 치유원', labelAt: { x: 1716, y: 2150 } },
   ],
-  interactables: [],
+  interactables: [
+    {
+      id: 'spring-origin-gate',
+      x: 2400,
+      y: 395,
+      radius: 115,
+      markerHeight: 130,
+      inspect: {
+        label: '샘터 너머 이중 봉인문',
+        text: '맑은 샘물 줄기 뒤편에 빛과 어둠의 고리가 겹쳐진 돌문이 박혀 있다. 둘을 한꺼번에 울려야 열릴 것 같다.',
+      },
+    },
+  ],
 };

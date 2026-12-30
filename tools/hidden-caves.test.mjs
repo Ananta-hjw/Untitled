@@ -36,8 +36,8 @@ test('상자: 굴 14곳과 옛 갱도마다 하나씩, 소모품·강화 재료�
   assert.equal(parseOpenedCaches('깨짐').size, 0);
 });
 
-test('숨은 보스 방 5곳: 유효한 몬스터·스폰 위치·칭호, 처치 저장 직렬화가 정확하다', () => {
-  assert.equal(HIDDEN_BOSS_CAVES.length, 5);
+test('숨은 보스 방 9곳: 유효한 몬스터·스폰 위치·칭호, 처치 저장 직렬화가 정확하다', () => {
+  assert.equal(HIDDEN_BOSS_CAVES.length, 9);
   const bossIds = new Set();
   for (const cave of HIDDEN_BOSS_CAVES) {
     const { boss } = cave;

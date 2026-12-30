@@ -94,6 +94,8 @@ const PROPS: VillageProp[] = [
   // 이정표
   { frame: 'sign', x: 420, y: 1080, width: 80, label: '재너미 역참', footprint: { rx: 14, ry: 10 } },
   { frame: 'sign', x: 3150, y: 520, width: 80, label: '하얀 샘 갈림길', footprint: { rx: 14, ry: 10 } },
+  // 근원의 울림(37장) 이중 봉인 문
+  { id: 'blizzard-origin-seal', frame: 'cracked-wall', texture: 'blizzard-origin-seal-closed', x: 640, y: 310, width: 220, footprint: { rx: 90, ry: 34 } },
 ];
 
 export const BLIZZARD_PASS: GameMap = {
@@ -120,14 +122,14 @@ export const BLIZZARD_PASS: GameMap = {
   ],
   interactables: [
     {
-      id: 'pass-frozen-chasm',
-      x: 1550,
-      y: 2050,
-      radius: 110,
-      markerHeight: 100,
+      id: 'blizzard-origin-seal',
+      x: 640,
+      y: 365,
+      radius: 115,
+      markerHeight: 130,
       inspect: {
-        label: '얼어붙은 절벽 틈',
-        text: '눈바람 너머 건너편 바위 선반에 옛 순례 표식이 서 있다. 발을 딛고 단숨에 건너뛸 방법이 있다면 닿을 수 있을 것 같다.',
+        label: '이중 문양의 설벽 문',
+        text: '서리 낀 돌문에 밝은 문양과 검붉은 금이 맞물려 잠겨 있다. 한쪽 힘만으로는 꿈쩍도 않을 듯하다.',
       },
     },
   ],

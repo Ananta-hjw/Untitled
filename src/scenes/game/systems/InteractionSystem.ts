@@ -42,7 +42,6 @@ export interface InteractionHost<N extends CrowdPerson> {
   /** 주 행동 버튼·공격 키의 누름을 가져가고, 눌려 있으면 놓을 때까지 공격을 막는다 */
   takePress(): boolean;
 
-  lowerBridge(): void;
   openSwampShortcut(target: Interactable): void;
   useLadder(fromTop: boolean): void;
   openDialogue(target: Interactable): void;
@@ -115,7 +114,6 @@ export class InteractionSystem<N extends CrowdPerson> {
     const talk = host.talkPressed();
     if (!pressed && !talk) return;
     switch (button.use) {
-      case 'bridge': host.lowerBridge(); break;
       case 'swamp-shortcut': host.openSwampShortcut(target); break;
       case 'ladder-top': host.useLadder(true); break;
       case 'ladder-bottom': host.useLadder(false); break;

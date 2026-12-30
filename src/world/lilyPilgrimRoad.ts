@@ -36,6 +36,8 @@ const PROPS: VillageProp[] = [
   // 길 끝의 안내판
   { frame: 'sign', x: 480, y: 1020, width: 78, label: '하얀 샘 갈림길', footprint: { rx: 14, ry: 10 } },
   { frame: 'sign', x: 3050, y: 900, width: 78, label: '하얀 샘 성읍', footprint: { rx: 14, ry: 10 } },
+  // 시간 감속(43장) 시간제한 석문
+  { id: 'lily-time-arch', frame: 'cracked-wall', texture: 'lily-time-arch-closed', x: 1580, y: 290, width: 220, footprint: { rx: 90, ry: 34 } },
 ];
 
 export const LILY_PILGRIM_ROAD: GameMap = {
@@ -60,5 +62,17 @@ export const LILY_PILGRIM_ROAD: GameMap = {
     { to: 'white-spring-town', zone: { left: 3370, top: 880, right: 3432, bottom: 1200 }, arrive: { x: 260, y: 1300 },
       label: '하얀 샘 성읍 ▶', labelAt: { x: 3200, y: 870 } },
   ],
-  interactables: [],
+  interactables: [
+    {
+      id: 'lily-time-arch',
+      x: 1580,
+      y: 345,
+      radius: 115,
+      markerHeight: 130,
+      inspect: {
+        label: '순식간에 닫히는 백합 석문',
+        text: '석문 틈새의 빛이 잠깐 번쩍였다가 찰나 만에 닫힌다. 보통 걸음으로는 문턱에 닿기도 전에 닫혀 버린다.',
+      },
+    },
+  ],
 };

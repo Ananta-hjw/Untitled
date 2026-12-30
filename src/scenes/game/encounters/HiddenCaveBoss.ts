@@ -49,6 +49,8 @@ export class HiddenCaveBoss implements Encounter<Enemy> {
           enemy.applyBoost(def.hpScale ?? 1, def.damageScale ?? 1, def.tint, 1.16);
           if (def.key === 'frost-mane') {
             enemy.skillsOf('frost-mane')?.start(host.now());
+          } else if (def.key === 'ash-roller') {
+            enemy.skillsOf('ash-roller')?.start(host.now());
           }
         },
       },

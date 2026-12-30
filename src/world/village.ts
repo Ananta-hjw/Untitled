@@ -29,7 +29,6 @@ import { WalkArea } from './walkArea';
 import { addGroundImage, drawFieldArt, fieldArtKey, hasCustomMapArt, preloadMapArt } from './mapArt';
 import { drawInterior } from './interiorArt';
 import { mapObstacles, mapPolygon, type GameMap, type MapId } from './maps';
-import { ROWEN_SHORTCUT_PROP } from './rowenShortcut';
 import { ROWEN_FIRST_WELL_TEXTURE } from './villageLayout';
 
 const FONT = 'system-ui, "Noto Sans KR", sans-serif';
@@ -42,10 +41,7 @@ const SNOW_PROP_MAPS = new Set<MapId>([
 export function defaultPropsTexture(mapId: MapId): string {
   return SNOW_PROP_MAPS.has(mapId) ? SNOW_PROPS_TEXTURE : 'village-props';
 }
-const shortcutUrls = import.meta.glob<string>('../assets/maps/rowen-shortcut/*.webp', {
-  eager: true, query: '?url', import: 'default',
-});
-const ferryShortcutUrls = import.meta.glob<string>('../assets/maps/ferry-swamp-shortcuts/*.webp', {
+const ferryShortcutUrls = import.meta.glob<string>('../assets/maps/ferry-swamp-shortcuts/ferry-back-gate-*.webp', {
   eager: true, query: '?url', import: 'default',
 });
 const crackedWallUrls = import.meta.glob<string>('../assets/maps/cracked-walls/*-{closed,open}.webp', {
@@ -54,17 +50,9 @@ const crackedWallUrls = import.meta.glob<string>('../assets/maps/cracked-walls/*
 
 export function preloadVillage(scene: Phaser.Scene, map: GameMap): void {
   preloadMapArt(scene, map);
-  const shortcut = map.props.find(prop => prop.id === ROWEN_SHORTCUT_PROP);
-  if (shortcut) {
+  if (map.props.some(prop => prop.frame === 'ferry-back-gate')) {
     for (const state of ['closed', 'open']) {
-      const key = `${shortcut.frame}-${state}`;
-      if (!scene.textures.exists(key)) scene.load.image(key, shortcutUrls[`../assets/maps/rowen-shortcut/${key}.webp`]);
-    }
-  }
-  for (const frame of ['ferry-back-gate', 'swamp-hinged-deck'] as const) {
-    if (!map.props.some(prop => prop.frame === frame)) continue;
-    for (const state of ['closed', 'open']) {
-      const key = `${frame}-${state}`;
+      const key = `ferry-back-gate-${state}`;
       if (!scene.textures.exists(key)) scene.load.image(key, ferryShortcutUrls[`../assets/maps/ferry-swamp-shortcuts/${key}.webp`]);
     }
   }

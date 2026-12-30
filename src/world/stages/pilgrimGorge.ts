@@ -5,7 +5,6 @@ import { PLATEAU_FOOT, PLATEAU_PATH } from '../plateauFoot';
 import type Phaser from 'phaser';
 import cliffAUrl from '../../assets/maps/pilgrim-gorge/objects/cliff-a.webp?url';
 import cliffBUrl from '../../assets/maps/pilgrim-gorge/objects/cliff-b.webp?url';
-import bridgeUrl from '../../assets/maps/pilgrim-gorge/objects/broken-bridge.webp?url';
 import scorchedRockUrl from '../../assets/maps/pilgrim-gorge/objects/scorched-rock.webp?url';
 import fireUrl from '../../assets/maps/pond-village/odel-campfire.webp?url';
 import { preloadMonsters } from '../../combat/MonsterSprite';
@@ -25,7 +24,7 @@ import type { InspectSpot, QuestState } from '../../story/quests';
 import type { Interactable } from '../interactables';
 import type { Point } from '../maps';
 import type { Obstacle } from '../obstacles';
-import { GORGE_BROKEN_BRIDGE_TEXTURE, GORGE_CLIFF_TEXTURES, GORGE_FIRE, GORGE_SCORCHED_ROCK_TEXTURE, HOIST, HOIST_BASKET, HOIST_LEVER, HOIST_STONES, HOIST_TOP, PILGRIM_GORGE, WHITE_SPRING_ROAD } from '../pilgrimGorge';
+import { GORGE_CLIFF_TEXTURES, GORGE_FIRE, GORGE_SCORCHED_ROCK_TEXTURE, HOIST, HOIST_BASKET, HOIST_LEVER, HOIST_STONES, HOIST_TOP, PILGRIM_GORGE, WHITE_SPRING_ROAD } from '../pilgrimGorge';
 import type { WagonPainter, WagonView } from '../wagonPainter';
 import { drawOnce } from '../chapterOneArt';
 import { FIRE, placeFire } from './blizzardPass';
@@ -262,7 +261,6 @@ export const PILGRIM_GORGE_STAGE: StageDefinition<MapStage & WagonPainter> = {
       loadStageImage(scene, path.slice(path.lastIndexOf('/') + 1, -5), url);
     }
     preloadGorgeCliffs(scene);
-    loadStageImage(scene, GORGE_BROKEN_BRIDGE_TEXTURE, bridgeUrl);
     loadStageImage(scene, GORGE_SCORCHED_ROCK_TEXTURE, scorchedRockUrl);
     loadStageImage(scene, FIRE, fireUrl);
     preloadNpcs(scene, whiteCartPeople(quests, PILGRIM_GORGE));

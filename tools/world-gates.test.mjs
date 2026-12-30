@@ -3,14 +3,13 @@ import assert from 'node:assert/strict';
 import { WorldGates } from '../src/scenes/game/systems/WorldGates.ts';
 import { MAPS } from '../src/world/maps.ts';
 import { WORLD_GATES_SAVE_KEY } from '../src/world/gates.ts';
-import { FOREST_BRIDGE_LEVER, ROWEN_SHORTCUT_KEY, ROWEN_SHORTCUT_PROP, rowenShortcutMap } from '../src/world/rowenShortcut.ts';
-import { PASS_LADDER, PASS_LADDER_BOTTOM, PASS_LADDER_BOTTOM_HINT, PASS_LADDER_KEY, PASS_LADDER_PROP, PASS_LADDER_TOP } from '../src/world/eastPass.ts';
+import { GORGE_LADDER, GORGE_LADDER_BOTTOM, GORGE_LADDER_TOP } from '../src/world/pilgrimGorge.ts';
 import { ropeLadderMap } from '../src/world/ropeLadder.ts';
-
-const passLadderMap = (map, opened) => ropeLadderMap(map, PASS_LADDER, opened);
-import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, FERRY_GATE_LATCH, SWAMP_DECK_KEY, SWAMP_DECK_PROP, SWAMP_DECK_WINCH, SWAMP_GATE_LATCH,
+import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, FERRY_GATE_LATCH, SWAMP_GATE_LATCH,
   ferrySwampShortcutMap } from '../src/world/ferrySwampShortcuts.ts';
 import { MISSING_BRONZE_QUEST } from '../src/story/chapterTwo.ts';
+
+const gorgeLadderMap = (map, opened) => ropeLadderMap(map, GORGE_LADDER, opened);
 
 function memoryStorage(initial = {}) {
   const data = new Map(Object.entries(initial));
@@ -46,48 +45,31 @@ const saved = (storage) => JSON.parse(storage.getItem(WORLD_GATES_SAVE_KEY)).ope
 
 test('처음에는 아무 지름길도 열려 있지 않고, 맵은 닫힌 모양이다', () => {
   const gates = new WorldGates(memoryStorage(), session());
-  for (const key of [ROWEN_SHORTCUT_KEY, PASS_LADDER_KEY, FERRY_BACK_GATE_KEY, SWAMP_DECK_KEY]) assert.equal(gates.opened(key), false);
-  assert.deepEqual(gates.mapFor('west-forest', MAPS['west-forest'], {}), rowenShortcutMap(MAPS['west-forest'], false));
-  assert.deepEqual(gates.mapFor('east-pass', MAPS['east-pass'], {}), passLadderMap(MAPS['east-pass'], false));
+  for (const key of [FERRY_BACK_GATE_KEY, GORGE_LADDER.key]) assert.equal(gates.opened(key), false);
+  assert.deepEqual(gates.mapFor('pilgrim-gorge', MAPS['pilgrim-gorge'], {}), gorgeLadderMap(MAPS['pilgrim-gorge'], false));
   assert.equal(gates.opened('untitled-rpg.nothing'), false);
 });
 
 test('예전 키는 새 저장으로 옮겨지고 지워지며, 저장소가 막혀도 이번 실행 동안은 기억한다', () => {
-  const storage = memoryStorage({ [ROWEN_SHORTCUT_KEY]: 'open' });
+  const storage = memoryStorage({ [FERRY_BACK_GATE_KEY]: 'open' });
   const s = session();
   const gates = new WorldGates(storage, s);
-  assert.equal(gates.opened(ROWEN_SHORTCUT_KEY), true);
-  assert.equal(storage.getItem(ROWEN_SHORTCUT_KEY), null);
-  assert.deepEqual(saved(storage), ['rowen-field-forest']);
+  assert.equal(gates.opened(FERRY_BACK_GATE_KEY), true);
+  assert.equal(storage.getItem(FERRY_BACK_GATE_KEY), null);
+  assert.deepEqual(saved(storage), ['ferry-back-gate']);
   // 저장소가 없어도 session(registry)에 남은 기록을 쓴다.
   const again = new WorldGates(undefined, s);
-  assert.equal(again.opened(ROWEN_SHORTCUT_KEY), true);
-});
-
-test('통나무 다리: 소품·맵·손잡이·저장·알림을 차례로 바꾼다', () => {
-  const storage = memoryStorage();
-  const gates = new WorldGates(storage, session());
-  const h = host('west-forest', rowenShortcutMap(MAPS['west-forest'], false));
-  gates.lowerForestBridge(h);
-  assert.deepEqual(h.log.map(entry => entry[0]), ['swap', 'map', 'remove', 'hide', 'callout']);
-  assert.deepEqual(h.log[0], ['swap', ROWEN_SHORTCUT_PROP, true]);
-  assert.equal(h.log[1][1], true);
-  assert.equal(h.log[2][1], FOREST_BRIDGE_LEVER);
-  assert.equal(gates.opened(ROWEN_SHORTCUT_KEY), true);
-  assert.deepEqual(saved(storage), ['rowen-field-forest']);
-  // 손잡이가 없는 맵(이미 연 맵)에서는 아무것도 하지 않는다.
-  const opened = host('west-forest', rowenShortcutMap(MAPS['west-forest'], true));
-  gates.lowerForestBridge(opened);
-  assert.deepEqual(opened.log, []);
+  assert.equal(again.opened(FERRY_BACK_GATE_KEY), true);
 });
 
 test('그림이 없으면 열지도 저장하지도 않는다', () => {
   const storage = memoryStorage();
   const gates = new WorldGates(storage, session());
-  const h = host('west-forest', rowenShortcutMap(MAPS['west-forest'], false), {}, { art: false });
-  gates.lowerForestBridge(h);
+  const quests = { [MISSING_BRONZE_QUEST]: { status: 'done' } };
+  const h = host('ferry-village', ferrySwampShortcutMap(MAPS['ferry-village'], false), quests, { art: false });
+  gates.openFerrySwampShortcut(h, FERRY_GATE_LATCH);
   assert.deepEqual(h.log.map(entry => entry[0]), ['swap']);
-  assert.equal(gates.opened(ROWEN_SHORTCUT_KEY), false);
+  assert.equal(gates.opened(FERRY_BACK_GATE_KEY), false);
   assert.equal(storage.getItem(WORLD_GATES_SAVE_KEY), null);
 });
 
@@ -108,36 +90,26 @@ test('창고 뒷문은 사라진 청동 전에는 잠겨 있고, 뒤에는 열�
   assert.equal(open.log.at(-1)[1], '창고 뒷문이 열렸다 · 갈대밭 늪 지름길 개통');
   assert.equal(gates.ferryBackGateOpened(quests), true);
   assert.equal(gates.ferryBackGateOpened({}), false);
-  assert.deepEqual(gates.mapFor('reed-swamp', MAPS['reed-swamp'], quests), ferrySwampShortcutMap(MAPS['reed-swamp'], true, false));
+  assert.deepEqual(gates.mapFor('reed-swamp', MAPS['reed-swamp'], quests), ferrySwampShortcutMap(MAPS['reed-swamp'], true));
 });
 
-test('늪 입구 데크는 퀘스트와 상관없이 열고, 뒷문 기록은 그대로 둔다', () => {
-  const gates = new WorldGates(memoryStorage(), session());
-  const h = host('reed-swamp', MAPS['reed-swamp']);
-  gates.openFerrySwampShortcut(h, SWAMP_DECK_WINCH);
-  assert.deepEqual(h.log[0], ['swap', SWAMP_DECK_PROP, true]);
-  assert.equal(h.log.at(-1)[1], '나무 데크를 내렸다 · 늪 입구 지름길 개통');
-  assert.equal(gates.opened(SWAMP_DECK_KEY), true);
-  assert.equal(gates.opened(FERRY_BACK_GATE_KEY), false);
-});
-
-test('고갯길 사다리: 아래에서는 내릴 수 없고, 위에서 내린 뒤로는 오르내린다', () => {
+test('순례 협곡 사다리: 아래에서는 내릴 수 없고, 위에서 내린 뒤로는 오르내린다', () => {
   const storage = memoryStorage();
   const gates = new WorldGates(storage, session());
-  const closed = host('east-pass', passLadderMap(MAPS['east-pass'], false));
+  const closed = host('pilgrim-gorge', gorgeLadderMap(MAPS['pilgrim-gorge'], false));
   gates.useLadder(closed, false);
   assert.deepEqual(closed.log, []);
   gates.useLadder(closed, true);
   assert.deepEqual(closed.log.map(entry => entry[0]), ['swap', 'map', 'remove', 'add', 'callout', 'hide']);
-  assert.deepEqual(closed.log[0], ['swap', PASS_LADDER_PROP, false]);
+  assert.deepEqual(closed.log[0], ['swap', GORGE_LADDER.propId, false]);
   assert.equal(closed.log[1][1], false);
-  assert.equal(closed.log[2][1], PASS_LADDER_BOTTOM_HINT);
-  assert.equal(closed.log[3][1], PASS_LADDER_BOTTOM);
-  assert.equal(gates.opened(PASS_LADDER_KEY), true);
+  assert.equal(closed.log[2][1], GORGE_LADDER.bottomHint);
+  assert.equal(closed.log[3][1], GORGE_LADDER_BOTTOM);
+  assert.equal(gates.opened(GORGE_LADDER.key), true);
   assert.ok(closed.map.localShortcut);
 
-  const down = host('east-pass', gates.mapFor('east-pass', MAPS['east-pass'], {}));
+  const down = host('pilgrim-gorge', gates.mapFor('pilgrim-gorge', MAPS['pilgrim-gorge'], {}));
   gates.useLadder(down, true);
   gates.useLadder(down, false);
-  assert.deepEqual(down.log, [['climb', PASS_LADDER_BOTTOM], ['climb', PASS_LADDER_TOP]]);
+  assert.deepEqual(down.log, [['climb', GORGE_LADDER_BOTTOM], ['climb', GORGE_LADDER_TOP]]);
 });

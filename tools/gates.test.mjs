@@ -12,9 +12,9 @@ import { HIDDEN_CAVES } from '../src/world/hiddenCaves.ts';
 import { findInteractable } from '../src/world/interactables.ts';
 import { WorldGates } from '../src/scenes/game/systems/WorldGates.ts';
 
-test('탐색 능력 넷은 처음에 하나도 없고, 저장했다 불러와도 얻은 것만 남으며 모르는 값은 버린다', () => {
+test('탐색 능력 여섯은 처음에 하나도 없고, 저장했다 불러와도 얻은 것만 남으며 모르는 값은 버린다', () => {
   assert.deepEqual([...parseAbilities(null)], []);
-  assert.equal(ABILITIES.length, 4);
+  assert.equal(ABILITIES.length, 6);
   for (const id of ABILITIES) assert.ok(ABILITY_NAMES[id]);
   // 정체를 알기 전이라 화면 이름에 이오르하·눈물을 쓰지 않는다.
   for (const name of Object.values(ABILITY_NAMES)) assert.doesNotMatch(name, /이오르하|눈물|태초/);
@@ -27,30 +27,30 @@ test('탐색 능력 넷은 처음에 하나도 없고, 저장했다 불러와도
   assert.deepEqual([...parseAbilities('깨짐')], []);
 });
 
-test('숨은 문 14곳은 4대 탐색 능력으로 나뉘고, 모르는 id는 열지 않는다', () => {
-  assert.equal(HIDDEN_GATES.length, 14);
+test('숨은 문 21곳은 6단계 탐색 능력으로 나뉘고, 모르는 id는 열지 않는다', () => {
+  assert.equal(HIDDEN_GATES.length, 21);
   const byAbility = new Map();
   for (const item of HIDDEN_GATES) byAbility.set(item.needs, (byAbility.get(item.needs) ?? 0) + 1);
-  assert.deepEqual(Object.fromEntries(byAbility), { shatter: 5, 'gap-dash': 3, light: 3, void: 3 });
+  assert.deepEqual(Object.fromEntries(byAbility), { shatter: 5, 'gap-dash': 3, light: 3, void: 3, 'origin-pulse': 4, 'time-slow': 3 });
   const artDir = path.resolve(import.meta.dirname, '../src/assets/maps/cracked-walls');
   for (const { id } of HIDDEN_GATES) {
     assert.ok(fs.existsSync(path.join(artDir, `${id}-closed.webp`)), `${id}-closed.webp`);
     assert.ok(fs.existsSync(path.join(artDir, `${id}-open.webp`)), `${id}-open.webp`);
   }
-  const state = openGate(emptyWorldGates(), 'rowen-field-forest');
-  assert.ok(gateOpened(state, 'rowen-field-forest'));
-  assert.equal(openGate(state, 'rowen-field-forest'), state, '이미 열린 곳은 같은 상태');
+  const state = openGate(emptyWorldGates(), 'ferry-back-gate');
+  assert.ok(gateOpened(state, 'ferry-back-gate'));
+  assert.equal(openGate(state, 'ferry-back-gate'), state, '이미 열린 곳은 같은 상태');
   assert.equal(openGate(state, 'nowhere'), state, '모르는 id는 열지 않는다');
 });
 
 test('열림 기록은 하나의 저장에 남고, 깨진 값과 모르는 항목은 버린다', () => {
-  const state = openGate(emptyWorldGates(), 'east-pass-ladder');
+  const state = openGate(emptyWorldGates(), 'gorge-rope-ladder');
   const back = parseWorldGates(serializeWorldGates(state));
-  assert.ok(gateOpened(back, 'east-pass-ladder'));
-  const dirty = parseWorldGates(JSON.stringify({ version: 1, opened: ['east-pass-ladder', 'nowhere', 3] }));
-  assert.deepEqual([...dirty.opened], ['east-pass-ladder']);
+  assert.ok(gateOpened(back, 'gorge-rope-ladder'));
+  const dirty = parseWorldGates(JSON.stringify({ version: 1, opened: ['gorge-rope-ladder', 'nowhere', 3] }));
+  assert.deepEqual([...dirty.opened], ['gorge-rope-ladder']);
   assert.deepEqual(parseWorldGates('깨짐'), emptyWorldGates());
-  assert.deepEqual(parseWorldGates('{"version":2,"opened":["east-pass-ladder"]}'), emptyWorldGates());
+  assert.deepEqual(parseWorldGates('{"version":2,"opened":["gorge-rope-ladder"]}'), emptyWorldGates());
 });
 
 test('세 금 간 벽 원화는 맵에 들어올 때 각 벽의 열림 기록을 따른다', () => {
@@ -100,12 +100,12 @@ test('숨은 문 14곳: 배우기 전에는 살펴보기만 하고, 능력을 �
 
 test('지름길마다 따로 쓰던 저장 키는 새 저장으로 옮겨 담고 지운다', () => {
   assert.deepEqual(Object.keys(LEGACY_GATE_KEYS).sort(), [
-    'untitled-rpg.east-pass-ladder', 'untitled-rpg.ferry-back-gate', 'untitled-rpg.gorge-rope-ladder', 'untitled-rpg.reed-swamp-deck', 'untitled-rpg.rowen-field-forest']);
-  assert.equal(SHORTCUT_GATES.length, 5);
-  const old = { 'untitled-rpg.rowen-field-forest': 'open', 'untitled-rpg.reed-swamp-deck': 'open', 'untitled-rpg.east-pass-ladder': 'closed?' };
+    'untitled-rpg.ferry-back-gate', 'untitled-rpg.gorge-rope-ladder']);
+  assert.equal(SHORTCUT_GATES.length, 2);
+  const old = { 'untitled-rpg.gorge-rope-ladder': 'open', 'untitled-rpg.ferry-back-gate': 'closed?' };
   const start = openGate(emptyWorldGates(), 'ferry-back-gate');
   const { state, removeKeys } = migrateLegacyGates(start, key => old[key] ?? null);
-  assert.deepEqual([...state.opened].sort(), ['ferry-back-gate', 'reed-swamp-deck', 'rowen-field-forest']);
+  assert.deepEqual([...state.opened].sort(), ['ferry-back-gate', 'gorge-rope-ladder']);
   assert.deepEqual(removeKeys.sort(), Object.keys(old).sort(), "'open'이 아닌 값도 지운다");
   const none = migrateLegacyGates(start, () => null);
   assert.equal(none.state, start);
@@ -113,11 +113,10 @@ test('지름길마다 따로 쓰던 저장 키는 새 저장으로 옮겨 담고
 });
 
 test('지름길 id는 각 지름길 모듈의 예전 저장 키와 맞는다', async () => {
-  const { ROWEN_SHORTCUT_KEY } = await import('../src/world/rowenShortcut.ts');
-  const { PASS_LADDER_KEY } = await import('../src/world/eastPass.ts');
-  const { FERRY_BACK_GATE_KEY, SWAMP_DECK_KEY } = await import('../src/world/ferrySwampShortcuts.ts');
-  for (const key of [ROWEN_SHORTCUT_KEY, PASS_LADDER_KEY, FERRY_BACK_GATE_KEY, SWAMP_DECK_KEY]) assert.ok(key in LEGACY_GATE_KEYS, key);
-  // 금 간 벽 id는 맵의 살펴보기 지점과 같다.
+  const { FERRY_BACK_GATE_KEY } = await import('../src/world/ferrySwampShortcuts.ts');
+  const { GORGE_LADDER } = await import('../src/world/pilgrimGorge.ts');
+  for (const key of [FERRY_BACK_GATE_KEY, GORGE_LADDER.key]) assert.ok(key in LEGACY_GATE_KEYS, key);
+  // 숨은 문 id는 맵의 살펴보기 지점과 같다.
   for (const item of HIDDEN_GATES) {
     assert.ok(Object.values(MAPS).some(map => map.interactables.some(spot => spot.id === item.id)), item.id);
   }

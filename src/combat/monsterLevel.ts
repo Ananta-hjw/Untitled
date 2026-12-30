@@ -65,6 +65,15 @@ export const AREA_LEVELS: Partial<Record<MapId, LevelRange>> = {
   'forest-void-nest': { min: 44, max: 45 },
   'sanctum-archive': { min: 44, max: 45 },
   'gorge-rift-chamber': { min: 44, max: 45 },
+  // 37장 근원의 울림 숨은 구역
+  'blizzard-echo-vault': { min: 47, max: 48 },
+  'spring-origin-sanctum': { min: 48, max: 49 },
+  'ruins-origin-chamber': { min: 48, max: 49 },
+  'plateau-origin-forge': { min: 49, max: 50 },
+  // 43장 시간 감속 숨은 구역
+  'willow-time-vault': { min: 51, max: 52 },
+  'lily-time-sanctum': { min: 52, max: 53 },
+  'camp-time-armory': { min: 53, max: 54 },
 };
 
 /** 3장 메인 3 연못골의 보스 시들지 않는 정원지기 */

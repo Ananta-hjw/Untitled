@@ -6,11 +6,9 @@ import { findInteractable } from '../src/world/interactables.ts';
 import { FERRY_BUILDINGS } from '../src/world/ferryVillage.ts';
 import { SANCTUM_DOOR } from '../src/world/northSanctum.ts';
 import { MAPS, START_MAP, findExit, insideRect, isIndoorMap, isMapId, mapObstacles, walkable } from '../src/world/maps.ts';
-import { FIELD_BRUSH_HINT, FOREST_BRIDGE_LEVER, rowenShortcutMap } from '../src/world/rowenShortcut.ts';
-import { PASS_LADDER, PASS_LADDER_TOP, PASS_LADDER_BOTTOM, PASS_LADDER_BOTTOM_HINT } from '../src/world/eastPass.ts';
 import { ropeLadderMap } from '../src/world/ropeLadder.ts';
 import { GORGE_LADDER, GORGE_LADDER_TOP, PILGRIM_GORGE } from '../src/world/pilgrimGorge.ts';
-import { ferrySwampShortcutMap, FERRY_GATE_LATCH, SWAMP_GATE_LATCH, SWAMP_DECK_WINCH } from '../src/world/ferrySwampShortcuts.ts';
+import { ferrySwampShortcutMap, FERRY_GATE_LATCH, SWAMP_GATE_LATCH } from '../src/world/ferrySwampShortcuts.ts';
 
 const maps = Object.values(MAPS);
 
@@ -67,54 +65,12 @@ test('마을에는 몬스터가 없고, 사냥터마다 몬스터가 있다', ()
   for (const id of ['south-field', 'west-forest', 'east-stream']) assert.ok(MAPS[id].enemies.length > 0, id);
 });
 
-test('로웬 숲길 지름길은 숲길에서만 개통하고 열린 뒤 양쪽 출구가 연결된다', () => {
-  for (const [id, other, x, blockerY] of [['south-field', 'west-forest', 380, 2186], ['west-forest', 'south-field', 2470, 2125]]) {
-    const closed = rowenShortcutMap(MAPS[id], false);
-    const open = rowenShortcutMap(MAPS[id], true);
-    const exit = open.exits.find(e => e.to === other);
-    const destination = rowenShortcutMap(MAPS[other], true);
-    assert.equal(closed.exits.some(e => e.to === other), false);
-    assert.equal(closed.interactables.includes(FOREST_BRIDGE_LEVER), id === 'west-forest');
-    assert.equal(closed.interactables.includes(FIELD_BRUSH_HINT), id === 'south-field');
-    assert.equal(open.interactables.includes(FOREST_BRIDGE_LEVER), false);
-    assert.equal(open.interactables.includes(FIELD_BRUSH_HINT), false);
-    assert.equal(exit.shortcut, true);
-    assert.equal(walkable(closed, x, blockerY), false);
-    assert.equal(walkable(open, x, blockerY), true);
-    assert.ok(reachable(open, open.spawn).some(p => findExit(open, p.x, p.y) === exit));
-    assert.ok(walkable(destination, exit.arrive.x, exit.arrive.y));
-    assert.equal(findExit(destination, exit.arrive.x, exit.arrive.y), undefined);
-  }
-  const forest = rowenShortcutMap(MAPS['west-forest'], false);
-  assert.ok(reachable(forest, forest.spawn).some(p => findInteractable(p.x, p.y, forest.interactables) === FOREST_BRIDGE_LEVER));
-  const field = rowenShortcutMap(MAPS['south-field'], false);
-  assert.ok(reachable(field, field.spawn).some(p => findInteractable(p.x, p.y, field.interactables) === FIELD_BRUSH_HINT));
-});
-
-test('고갯길 쉼터 사다리는 상단에서만 개통하며 절벽과 기존 길은 양쪽 상태에서 유지된다', () => {
-  const map = MAPS['east-pass'];
-  for (const opened of [false, true]) {
-    const pass = ropeLadderMap(map, PASS_LADDER, opened);
-    const points = reachable(pass, pass.spawn);
-    for (const spot of [PASS_LADDER_TOP, PASS_LADDER_BOTTOM]) {
-      assert.ok(walkable(pass, spot.x, spot.y));
-      assert.ok(points.some(p => Math.hypot(p.x - spot.x, p.y - spot.y) < 45));
-    }
-    assert.equal(walkable(pass, PASS_LADDER_TOP.x, 1360), false);
-    assert.equal(findInteractable(PASS_LADDER_TOP.x, PASS_LADDER_TOP.y, pass.interactables), PASS_LADDER_TOP);
-    assert.equal(findInteractable(PASS_LADDER_BOTTOM.x, PASS_LADDER_BOTTOM.y, pass.interactables), opened ? PASS_LADDER_BOTTOM : PASS_LADDER_BOTTOM_HINT);
-    assert.equal(Boolean(pass.localShortcut), opened);
-    assert.equal(pass.exits, map.exits);
-  }
-});
-
-test('창고 뒷문과 늪 데크는 서로 독립적으로 개통하며 기존 출구와 안전한 도착점을 유지한다', () => {
-  for (const gateOpened of [false, true]) for (const deckOpened of [false, true]) {
-    const swamp = ferrySwampShortcutMap(MAPS['reed-swamp'], gateOpened, deckOpened);
-    const ferry = ferrySwampShortcutMap(MAPS['ferry-village'], gateOpened, deckOpened);
+test('창고 뒷문은 기존 출구와 안전한 도착점을 유지한다', () => {
+  for (const gateOpened of [false, true]) {
+    const swamp = ferrySwampShortcutMap(MAPS['reed-swamp'], gateOpened);
+    const ferry = ferrySwampShortcutMap(MAPS['ferry-village'], gateOpened);
     const swampPoints = reachable(swamp, swamp.spawn);
     assert.equal(swamp.interactables.includes(SWAMP_GATE_LATCH), !gateOpened);
-    assert.equal(swamp.interactables.includes(SWAMP_DECK_WINCH), !deckOpened);
     for (const lever of swamp.interactables) assert.ok(swampPoints.some(p => findInteractable(p.x, p.y, swamp.interactables) === lever));
     assert.ok(!ferry.interactables.includes(SWAMP_GATE_LATCH));
     assert.equal(ferry.interactables.includes(FERRY_GATE_LATCH), !gateOpened);
@@ -122,9 +78,6 @@ test('창고 뒷문과 늪 데크는 서로 독립적으로 개통하며 기존 
       const ferryPoints = reachable(ferry, ferry.spawn);
       assert.ok(ferryPoints.some(p => findInteractable(p.x, p.y, ferry.interactables) === FERRY_GATE_LATCH));
     }
-    assert.equal(Boolean(swamp.localShortcut), deckOpened);
-    assert.equal(walkable(swamp, 700, 1040), deckOpened);
-    assert.equal(walkable(swamp, 860, 1040), false);
     for (const [map, other] of [[swamp, ferry], [ferry, swamp]]) {
       const points = map === swamp ? swampPoints : reachableOn(map);
       assert.equal(map.exits.filter(e => e.shortcut).length, gateOpened ? 1 : 0);

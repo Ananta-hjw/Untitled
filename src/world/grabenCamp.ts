@@ -55,6 +55,8 @@ const PROPS: VillageProp[] = [
   { frame: 'boulders', x: 2220, y: 780, width: 190, footprint: { rx: 76, ry: 32 } },
   { frame: 'boulders', x: 2820, y: 1580, width: 200, footprint: { rx: 80, ry: 34 } },
   tree(320, 760), tree(2600, 720), tree(2940, 1020), tree(420, 1740), tree(2660, 1840),
+  // 시간 감속(43장) 기계장치 시간 석문
+  { id: 'camp-time-vault', frame: 'cracked-wall', texture: 'camp-time-vault-closed', x: 1760, y: 630, width: 220, footprint: { rx: 90, ry: 34 } },
 ];
 
 export const GRABEN_CAMP_MAP: GameMap = {
@@ -85,5 +87,17 @@ export const GRABEN_CAMP_MAP: GameMap = {
     { to: 'sunlit-village', zone: { ...CAMP_TO_VILLAGE }, arrive: { x: 270, y: 1400 },
       label: '▼ 해받이 마을', labelAt: { x: 2390, y: 1850 } },
   ],
-  interactables: [],
+  interactables: [
+    {
+      id: 'camp-time-vault',
+      x: 1760,
+      y: 685,
+      radius: 115,
+      markerHeight: 130,
+      inspect: {
+        label: '기계장치 시간 석문',
+        text: '무거운 돌톱니가 찰칵거리며 순식간에 닫히는 옛 무기고 문이다. 움직임을 붙들어 늦춰야 들어갈 수 있다.',
+      },
+    },
+  ],
 };

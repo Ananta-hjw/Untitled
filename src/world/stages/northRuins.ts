@@ -16,7 +16,7 @@ import { PUZZLE_STATUES, STATUE_GAZES, StatuePuzzle, puzzleLines, type StatueGaz
 import type { QuestState } from '../../story/quests';
 import { MAPS, type Point } from '../maps';
 import {
-  ANCIENT_ORES, BEETLE_PASS, CRACKED_WALL_LOOK, DOOR_STATUES, ENTRANCE_STELE, FAINT_WALL_LOOK, HORIZONTAL_WALLS, NORTH_RUINS, PASS_RUBBLE_FOOTPRINT, PULLEY, PULLEY_GATE,
+  ANCIENT_ORES, BEETLE_PASS, DOOR_STATUES, ENTRANCE_STELE, HORIZONTAL_WALLS, NORTH_RUINS, PASS_RUBBLE_FOOTPRINT, PULLEY, PULLEY_GATE,
   PULLEY_GATE_FOOTPRINT, RUINS_CAMPFIRE, RUINS_FRAME, STATUE_ROW, STONE_DOOR, TABLETS, VERTICAL_WALLS, WAKING_STATUES, WELL_RELIEF,
 } from '../northRuins';
 import type { Interactable } from '../interactables';
@@ -31,7 +31,7 @@ import type { StageChoice, StageDefinition } from './MapStage';
 import { RUINS_ART, buildRuinsWalls, preloadRuinsArt } from './ruinsArt';
 
 const ART = {
-  ...RUINS_ART, ore: 'ruins-ore', cracked: 'ruins-cracked-wall', faint: 'ruins-faint-wall', village: 'ruins-village-gate',
+  ...RUINS_ART, ore: 'ruins-ore', village: 'ruins-village-gate',
 } as const;
 const GAZE_VIEW: Record<StatueGaze | 'front', string> = { front: 'front', well: 'left', road: 'right', door: 'back' };
 
@@ -85,9 +85,6 @@ export const NORTH_RUINS_STAGE: StageDefinition = {
       parts.push(image);
       return image;
     };
-    // 조사 지점은 벽 앞 통로에 두고, 원화는 실제 벽의 발자국 위에 겹친다.
-    stand(ART.cracked, { x: RUINS_FRAME.right - 17, y: CRACKED_WALL_LOOK.y + 62 }, RUINS_FRAME.south + 21);
-    stand(ART.faint, { x: RUINS_FRAME.left + 18, y: FAINT_WALL_LOOK.y + 62 }, RUINS_FRAME.south + 21);
     stand(ART.stele, ENTRANCE_STELE);
     TABLETS.forEach((at, i) => stand(`${ART.tablet}-${i}`, { x: at.x, y: at.y - 22 }).setDisplaySize(140, 131));
     stand(ART.relief, { x: WELL_RELIEF.x, y: WELL_RELIEF.y - 14 }, WELL_RELIEF.y + 1);

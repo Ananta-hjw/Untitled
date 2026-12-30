@@ -6,9 +6,8 @@ import type { Interactable } from '../../../world/interactables.ts';
 import type { VillageProp } from '../../../world/villageLayout.ts';
 import { ropeLadderMap } from '../../../world/ropeLadder.ts';
 import { ladderOn } from '../../../world/ropeLadders.ts';
-import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, FERRY_GATE_LATCH, ferrySwampShortcutMap, SWAMP_DECK_KEY, SWAMP_DECK_PROP,
+import { FERRY_BACK_GATE_KEY, FERRY_BACK_GATE_PROP, FERRY_GATE_LATCH, ferrySwampShortcutMap,
   SWAMP_GATE_LATCH } from '../../../world/ferrySwampShortcuts.ts';
-import { FOREST_BRIDGE_LEVER, ROWEN_SHORTCUT_KEY, ROWEN_SHORTCUT_PROP, rowenShortcutMap } from '../../../world/rowenShortcut.ts';
 import { ABILITY_SAVE_KEY, parseAbilities, type AbilityId } from '../../../entities/abilities.ts';
 import { HIDDEN_GATES, LEGACY_GATE_KEYS, WORLD_GATES_SAVE_KEY, crackedWallMap, emptyWorldGates, gateOpened, migrateLegacyGates, openGate, parseWorldGates,
   serializeWorldGates, type WorldGateState } from '../../../world/gates.ts';
@@ -73,23 +72,15 @@ export class WorldGates {
     const ladder = ladderOn(mapId);
     if (ladder) return ropeLadderMap(map, ladder, this.opened(ladder.key));
     if (mapId === 'ferry-village' || mapId === 'reed-swamp') {
-      return ferrySwampShortcutMap(map, this.ferryBackGateOpened(quests), this.opened(SWAMP_DECK_KEY));
+      return ferrySwampShortcutMap(map, this.ferryBackGateOpened(quests));
     }
-    return rowenShortcutMap(map, this.opened(ROWEN_SHORTCUT_KEY));
+    return map;
   }
 
-  /** 서쪽 숲의 통나무 다리 */
-  lowerForestBridge(host: WorldGatesHost): void {
-    if (!host.map.interactables.includes(FOREST_BRIDGE_LEVER)) return;
-    const opened = rowenShortcutMap(this.withWalls(MAPS['west-forest']), true);
-    if (!this.openPassage(host, opened, ROWEN_SHORTCUT_PROP, FOREST_BRIDGE_LEVER, ROWEN_SHORTCUT_KEY)) return;
-    host.callout('통나무 다리를 내렸다 · 남쪽 들판 지름길 개통');
-  }
-
-  /** 모르간 창고 뒷문(양쪽 빗장)과 늪 입구 나무 데크 */
+  /** 모르간 창고 뒷문(양쪽 빗장) */
   openFerrySwampShortcut(host: WorldGatesHost, lever: Interactable): void {
-    const gate = lever === SWAMP_GATE_LATCH || lever === FERRY_GATE_LATCH;
-    if (gate && !ferryBackGateUnlocked(host.quests)) {
+    if (lever !== SWAMP_GATE_LATCH && lever !== FERRY_GATE_LATCH) return;
+    if (!ferryBackGateUnlocked(host.quests)) {
       host.callout(lever === FERRY_GATE_LATCH
         ? '모르간 창고 뒤로 이어진 문이다 · 지금은 잠겨 있다'
         : '안쪽에서 빗장이 질려 있다 · 열리지 않는다');
@@ -97,15 +88,10 @@ export class WorldGates {
       return;
     }
     const fromFerry = host.mapId === 'ferry-village';
-    const baseMap = fromFerry ? MAPS['ferry-village'] : MAPS['reed-swamp'];
-    const opened = ferrySwampShortcutMap(baseMap, gate || this.ferryBackGateOpened(host.quests),
-      !gate || this.opened(SWAMP_DECK_KEY));
-    const key = gate ? FERRY_BACK_GATE_KEY : SWAMP_DECK_KEY;
-    const prop = gate ? FERRY_BACK_GATE_PROP : SWAMP_DECK_PROP;
-    if (!this.openPassage(host, opened, prop, lever, key)) return;
-    host.callout(gate
-      ? (fromFerry ? '창고 뒷문이 열렸다 · 갈대밭 늪 지름길 개통' : '창고 뒷문이 열렸다 · 물안개 나루 지름길 개통')
-      : '나무 데크를 내렸다 · 늪 입구 지름길 개통');
+    const baseMap = this.withWalls(fromFerry ? MAPS['ferry-village'] : MAPS['reed-swamp']);
+    const opened = ferrySwampShortcutMap(baseMap, true);
+    if (!this.openPassage(host, opened, FERRY_BACK_GATE_PROP, lever, FERRY_BACK_GATE_KEY)) return;
+    host.callout(fromFerry ? '창고 뒷문이 열렸다 · 갈대밭 늪 지름길 개통' : '창고 뒷문이 열렸다 · 물안개 나루 지름길 개통');
   }
 
   /** 밧줄 사다리: 처음에는 위에서 내리고, 내린 뒤로는 위아래를 오간다. */
@@ -150,6 +136,8 @@ export class WorldGates {
       'gap-dash': '틈 너머 발판이 눈에 들어왔다 · 건너갈 수 있다',
       light: '희미한 빛이 숨겨진 문을 드러냈다',
       void: '검붉은 결계가 끊어지며 길이 열렸다',
+      'origin-pulse': '빛과 허무의 울림이 이중 봉인을 열었다',
+      'time-slow': '흐름이 느려진 찰나, 닫히기 전 석문 너머로 길을 확보했다',
     };
     host.callout(note[ability]);
     host.hideTalkMarker();

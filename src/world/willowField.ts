@@ -30,6 +30,8 @@ const PROPS: VillageProp[] = [
   tree('pine', 300, 400, 220), tree('pine', 2000, 250, 220), tree('oak', 520, 1820, 260),
   { frame: 'ashen-willow-stump', texture: ASHEN_WILLOW_STUMP, x: ASHEN_PATCH.x + 90, y: ASHEN_PATCH.y + 40, width: 110, footprint: { rx: 40, ry: 18 } },
   { frame: 'sign', x: 1490, y: 1880, width: 78, label: '버들목', footprint: { rx: 14, ry: 10 } },
+  // 시간 감속(43장) 시간제한 석문
+  { id: 'willow-time-gate', frame: 'cracked-wall', texture: 'willow-time-gate-closed', x: 1150, y: 185, width: 220, footprint: { rx: 90, ry: 34 } },
 ];
 
 export const WILLOW_FIELD: GameMap = {
@@ -56,5 +58,17 @@ export const WILLOW_FIELD: GameMap = {
     { to: 'willow-village', zone: { left: 1110, top: 1990, right: 1400, bottom: 2048 }, arrive: { x: 1770, y: 210 },
       label: '▼ 버들목', labelAt: { x: 1250, y: 1960 } },
   ],
-  interactables: [],
+  interactables: [
+    {
+      id: 'willow-time-gate',
+      x: 1150,
+      y: 240,
+      radius: 115,
+      markerHeight: 130,
+      inspect: {
+        label: '빠르게 닫히는 옛 석문',
+        text: '발판이 밟히자마자 눈 깜짝할 새 돌문이 닫혀 버린다. 주변 흐름을 늦출 수 있어야 안으로 들어갈 수 있겠다.',
+      },
+    },
+  ],
 };

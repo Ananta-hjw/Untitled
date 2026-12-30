@@ -1,21 +1,11 @@
 import type { GameMap } from './maps.ts';
-import type { Interactable } from './interactables.ts';
 import { FERRY_ENTRY } from './ferryVillage.ts';
-import type { RopeLadder } from './ropeLadder.ts';
 import type { VillageProp } from './villageLayout.ts';
 
 export const PASS_SHELTER = { x: 1800, y: 1420, width: 520 };
 export const PASS_FIRE = { x: 1840, y: 1585 };
 /** 도르의 숯가마 (서브 6 "마르타의 풀무"): 쉼터 동쪽에 있는 가마의 지면 기준점. */
 export const PASS_KILN = { x: 2440, y: 1560 };
-export const PASS_LADDER_KEY = 'untitled-rpg.east-pass-ladder';
-export const PASS_LADDER_PROP = 'east-pass-rope-ladder';
-export const PASS_LADDER_TOP: Interactable = { id: 'pass-ladder-top', x: 1250, y: 1210, radius: 105, markerHeight: 76 };
-export const PASS_LADDER_BOTTOM: Interactable = { id: 'pass-ladder-bottom', x: 1250, y: 1500, radius: 105, markerHeight: 90 };
-export const PASS_LADDER_BOTTOM_HINT: Interactable = {
-  id: 'pass-ladder-bottom-hint', x: PASS_LADDER_BOTTOM.x, y: PASS_LADDER_BOTTOM.y, radius: PASS_LADDER_BOTTOM.radius, markerHeight: PASS_LADDER_BOTTOM.markerHeight,
-  inspect: { label: '절벽 아래', text: '절벽 위에 감아 둔 밧줄 사다리가 보인다. 위쪽 쉼터에서 내릴 수 있을 것 같다.' },
-};
 const props: VillageProp[] = [
   { frame: 'stone-shelter', texture: 'east-pass-stone-shelter', ...PASS_SHELTER },
   { frame: 'dead-tree', texture: 'east-pass-dead-tree', x: 2780, y: 2050, width: 240, footprint: { rx: 55, ry: 30 } },
@@ -70,10 +60,4 @@ export const EAST_PASS: GameMap = {
     { id: 'east-pass-cracked-wall', x: 3290, y: 872, radius: 105, markerHeight: 90,
       inspect: { label: '금 간 절벽', text: '절벽 한쪽에 금이 깊게 나 있다. 균열 너머로 빈 공간이 보인다.' } },
   ],
-};
-
-export const PASS_LADDER: RopeLadder = {
-  mapId: 'east-pass', key: PASS_LADDER_KEY, propId: PASS_LADDER_PROP,
-  top: PASS_LADDER_TOP, bottom: PASS_LADDER_BOTTOM, bottomHint: PASS_LADDER_BOTTOM_HINT, footY: 1464,
-  marker: '쉼터 사다리', openedText: '사다리를 내렸다 · 고갯길 지름길 개통',
 };

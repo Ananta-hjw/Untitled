@@ -102,6 +102,49 @@ export const HIDDEN_CACHES: readonly HiddenCache[] = [
     line: '(균열 안쪽의 오래된 무기고 상자다. 장비 승급 재료가 한 꾸러미 가득 들어 있다.)',
   },
 
+  // ⑤ 근원의 울림 숨은 구역 4곳 (37장 해금 · 빛+허무 이중 봉인)
+  {
+    map: 'blizzard-echo-vault', at: CAVE_CACHE_AT, gold: 2600,
+    gear: ['origin-echo-pendant'],
+    items: [{ id: 'iron-shard', count: 2 }, { id: 'resonance-ore', count: 2 }],
+    line: '(서리 낀 이중 봉인함 안에서 맑게 울리는 펜던트와 귀한 승급 재료를 꺼냈다.)',
+  },
+  {
+    map: 'spring-origin-sanctum', at: CAVE_CACHE_AT, gold: 3000,
+    items: [{ id: 'bronze-ingot', count: 2 }, { id: 'resonance-ore', count: 2 }],
+    line: '(심원의 수호자가 지키던 보물함이다. 묵직한 청동 주괴와 공명 광석이 가지런히 담겼다.)',
+  },
+  {
+    map: 'ruins-origin-chamber', at: CAVE_CACHE_AT, gold: 2800,
+    items: [{ id: 'tanned-leather', count: 2 }, { id: 'resonance-ore', count: 2 }],
+    line: '(서고 안쪽 석판에 새겨져 있다. "빛과 어둠이 맞물린 자리에 비로소 닫힘의 길이 열린다.")',
+  },
+  {
+    map: 'plateau-origin-forge', at: CAVE_CACHE_AT, gold: 3500,
+    gear: ['twin-seal-band'],
+    items: [{ id: 'iron-shard', count: 2 }, { id: 'bronze-ingot', count: 1 }, { id: 'tanned-leather', count: 1 }, { id: 'resonance-ore', count: 2 }],
+    line: '(고대 단련실의 화로 옆 상자다. 이중 봉인 팔찌와 최상급 승급 재료 꾸러미가 남아 있다.)',
+  },
+
+  // ⑥ 시간 감속 숨은 구역 3곳 (43장 업그레이드 해금)
+  {
+    map: 'willow-time-vault', at: CAVE_CACHE_AT, gold: 3600,
+    gear: ['hourglass-charm'],
+    items: [{ id: 'tanned-leather', count: 2 }, { id: 'resonance-ore', count: 2 }],
+    line: '(닫히는 석문 너머에 잠들어 있던 모래시계 부적과 귀한 승급 재료를 챙겼다.)',
+  },
+  {
+    map: 'lily-time-sanctum', at: CAVE_CACHE_AT, gold: 4000,
+    items: [{ id: 'iron-shard', count: 2 }, { id: 'bronze-ingot', count: 2 }, { id: 'resonance-ore', count: 2 }],
+    line: '(찰나의 환영이 지키던 전당 상자다. 온전한 최상급 승급 재료들이 고스란히 남았다.)',
+  },
+  {
+    map: 'camp-time-armory', at: CAVE_CACHE_AT, gold: 4500,
+    gear: ['stasis-crest'],
+    items: [{ id: 'iron-shard', count: 2 }, { id: 'bronze-ingot', count: 2 }, { id: 'tanned-leather', count: 2 }, { id: 'resonance-ore', count: 3 }],
+    line: '(고대 시간 무기고의 최심부 궤짝이다. 정지된 찰나의 문장과 승급 재료 꾸러미가 가득하다.)',
+  },
+
   // 13장 옛 갱도 비상 상자
   {
     map: 'old-mine', at: { x: 480, y: 330 }, gold: 500,

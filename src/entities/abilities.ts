@@ -8,9 +8,9 @@
  * Phaser를 쓰지 않아 tools/gates.test.mjs가 직접 불러 검사한다.
  */
 
-export type AbilityId = 'gap-dash' | 'shatter' | 'light' | 'void';
+export type AbilityId = 'gap-dash' | 'shatter' | 'light' | 'void' | 'origin-pulse' | 'time-slow';
 
-export const ABILITIES: readonly AbilityId[] = ['gap-dash', 'shatter', 'light', 'void'];
+export const ABILITIES: readonly AbilityId[] = ['gap-dash', 'shatter', 'light', 'void', 'origin-pulse', 'time-slow'];
 
 /** 화면에 쓰는 이름. 정체를 알기 전이라 빛·허무는 가칭으로 둔다(이오르하·눈물 같은 말은 쓰지 않는다). */
 export const ABILITY_NAMES: Record<AbilityId, string> = {
@@ -18,6 +18,8 @@ export const ABILITY_NAMES: Record<AbilityId, string> = {
   shatter: '파쇄 일격',
   light: '희미한 빛',
   void: '허무',
+  'origin-pulse': '근원의 울림',
+  'time-slow': '시간 감속',
 };
 
 export const ABILITY_SAVE_KEY = 'untitled-rpg.abilities';

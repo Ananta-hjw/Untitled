@@ -60,10 +60,14 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'old-mine': [CEILING_HOLD_ENCOUNTER],
   // 14장 메인 2: 신호를 보내는 동안 등불 지키기
   'sunlit-village': [SHUTTER_WATCH_ENCOUNTER],
-  // 4대 탐색 능력 숨은 보스 방 5곳
+  // 탐색 능력 숨은 보스 방 9곳
   'ridge-cave': [HIDDEN_CAVE_BOSS_ENCOUNTER],
   'swamp-isle': [HIDDEN_CAVE_BOSS_ENCOUNTER],
   'island-shrine-vault': [HIDDEN_CAVE_BOSS_ENCOUNTER],
   'forest-void-nest': [HIDDEN_CAVE_BOSS_ENCOUNTER],
   'gorge-rift-chamber': [HIDDEN_CAVE_BOSS_ENCOUNTER],
+  'spring-origin-sanctum': [HIDDEN_CAVE_BOSS_ENCOUNTER],
+  'plateau-origin-forge': [HIDDEN_CAVE_BOSS_ENCOUNTER],
+  'lily-time-sanctum': [HIDDEN_CAVE_BOSS_ENCOUNTER],
+  'camp-time-armory': [HIDDEN_CAVE_BOSS_ENCOUNTER],
 };

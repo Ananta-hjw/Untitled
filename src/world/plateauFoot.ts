@@ -45,6 +45,8 @@ const PROPS: VillageProp[] = [
   { frame: 'dead-tree', texture: 'east-pass-dead-tree', x: 3050, y: 2130, width: 220, footprint: { rx: 48, ry: 26 } },
   pine(860, 1960), pine(1180, 2160), pine(2050, 2170), pine(2680, 2190), pine(180, 1840), pine(3290, 2010),
   { frame: 'sign', x: 3080, y: 1230, width: 90, label: '그라벤', footprint: { rx: 16, ry: 12 } },
+  // 근원의 울림(37장) 절벽 속 이중 봉인 문
+  { id: 'plateau-origin-gate', frame: 'cracked-wall', texture: 'plateau-origin-gate-closed', x: 2780, y: 525, width: 220, footprint: { rx: 90, ry: 34 } },
 ];
 
 export const PLATEAU_FOOT_MAP: GameMap = {
@@ -69,7 +71,19 @@ export const PLATEAU_FOOT_MAP: GameMap = {
     { to: 'graben', zone: { left: 3322, top: 1200, right: 3432, bottom: 1500 }, arrive: { x: 270, y: 1800 },
       label: '그라벤 ▶', labelAt: { x: 3210, y: 1520 } },
   ],
-  interactables: [],
+  interactables: [
+    {
+      id: 'plateau-origin-gate',
+      x: 2780,
+      y: 580,
+      radius: 115,
+      markerHeight: 130,
+      inspect: {
+        label: '절벽 속 이중 봉인문',
+        text: '거대한 바위 절벽 아래에 흰 빛과 검붉은 금이 얽힌 문이 숨어 있다. 두 힘이 한꺼번에 부딪혀야 열릴 것 같다.',
+      },
+    },
+  ],
 };
 
 /** 협곡 비탈 (글은 이야기에 따라 바뀌어 world/stages/pilgrimGorge.ts가 붙인다) */

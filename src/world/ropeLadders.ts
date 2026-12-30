@@ -1,9 +1,8 @@
-import { PASS_LADDER } from './eastPass.ts';
 import { GORGE_LADDER } from './pilgrimGorge.ts';
 import type { RopeLadder } from './ropeLadder.ts';
 
 /** 밧줄 사다리가 있는 맵들. 사다리를 더하려면 여기와 world/gates.ts의 SHORTCUT_GATES에 한 줄씩 적는다. */
-export const ROPE_LADDERS: readonly RopeLadder[] = [PASS_LADDER, GORGE_LADDER];
+export const ROPE_LADDERS: readonly RopeLadder[] = [GORGE_LADDER];
 
 export const ladderOn = (mapId: string): RopeLadder | undefined => ROPE_LADDERS.find(ladder => ladder.mapId === mapId);
 
