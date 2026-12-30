@@ -1,7 +1,7 @@
 // 6장 서브 「돌아온 제자의 검」의 친선 대련 (story/returnedSword.ts, combat/ruanDuel.ts).
 // 수련장의 루안에게 말을 걸어 시작한다. 둘 다 체력 20% 아래로는 떨어지지 않고, 이기면 퀘스트가 넘어간다. 지면 다시 걸 수 있다.
 import { duelFloor, duelOutcome, heroDuelFloor, type DuelOutcome } from '../../../combat/bramDuel.ts';
-import { RUAN_DUEL, ruanDeflects } from '../../../combat/ruanDuel.ts';
+import { RUAN_ARENA, RUAN_DUEL, ruanDeflects } from '../../../combat/ruanDuel.ts';
 import type { Enemy } from '../../../combat/Enemy';
 import { questStep } from '../../../story/chapterSixParts.ts';
 import { RETURNED_SWORD_QUEST, RUAN_DUEL_STEP, ruanDuelEndSteps, ruanDuelReady } from '../../../story/returnedSword.ts';
@@ -44,6 +44,7 @@ export class RuanDuel implements Encounter<Enemy> {
     this.home = at;
     host.standNpc('ruan', undefined);
     host.warnBoss([{ key: 'ruan-duelist', ...at, level: RUAN_DUEL.level, boss: true, midBoss: 'ruan-duel' }], RUAN_DUEL.name, {
+      arena: RUAN_ARENA,
       barName: RUAN_DUEL.name,
       entrance: () => '루안이 수련검을 비스듬히 든다. "어디, 길에서 뭘 배워 왔는지 보자."',
       phaseTwo: () => host.callout('루안의 칼이 빨라진다! "이제야 땀이 나는군."'),
@@ -93,5 +94,6 @@ export const RUAN_DUEL_ENCOUNTER: EncounterDefinition<Enemy, RuanDuel> = {
   // 대장간에서 나오면 광장을 새로 열므로 겨룰 차례에만 있으면 된다.
   active: quests => questStep(quests, RETURNED_SWORD_QUEST) === RUAN_DUEL_STEP,
   preloadSpawns: () => [{ key: 'ruan-duelist' }],
+  nextArena: (quests, map) => ruanDuelReady(quests, map) ? RUAN_ARENA : undefined,
   create: host => new RuanDuel(host),
 };

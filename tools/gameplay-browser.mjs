@@ -291,13 +291,14 @@ test('들판 나무와 바위 객체는 같은 위치에 충돌이 있고 앞뒤
 
 test('장면을 다섯 번 재시작해도 적·포인터·텍스처 수와 초기 상태가 유지된다', async () => {
   await load();
-  const result = await evaluate(`(() => {
+  const result = await evaluate(`(async () => {
     const g = window.__game, s = g.scene.getScene('game');
     const counts = () => [s.enemies.length, s.input.manager.pointers.length, Object.keys(s.textures.list).length,
       s.events.listenerCount('update'), g.events.listenerCount('blur'), s.attackKeys.reduce((n, key) => n + key.listenerCount('down'), 0)];
-    // 시온의 원화는 프레임 사이에 조금씩 칠한다(core/paintQueue.ts). 다 칠해 텍스처 수가 멈춘 뒤에 센다.
+    // 시온의 그림은 배경 일꾼이 칠해 보낸다(entities/armorAppearance.ts). 답이 올 틈을 주며 돌리고, 텍스처 수가 멈춘 뒤에 센다.
     for (let i = 0, still = 0, last = -1, t = performance.now(); still < 90 && i < 1500; i++) {
       g.headlessStep(t += 16, 16);
+      await new Promise(resolve => setTimeout(resolve, 10));
       const n = Object.keys(s.textures.list).length;
       still = n === last ? still + 1 : 0; last = n;
     }

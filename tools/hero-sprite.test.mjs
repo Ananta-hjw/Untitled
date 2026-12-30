@@ -4,6 +4,7 @@ import test from 'node:test';
 import { ACTION_DURATION, attackVector, dodgeFacingFor, guardFrame, heroFrame, insideAttackLane, movementFacing, parryDeflectFrame, runFrame } from '../src/entities/heroFrames.ts';
 import { PLAYER } from '../src/config.ts';
 import { paintArmorMaterials, paintBakedWeapon } from '../src/entities/armorMaterials.ts';
+import { paintArmorFrame } from '../src/entities/armorPaint.ts';
 import { attackPoseTime, isAttackFollowPause } from '../src/entities/attackTiming.ts';
 
 const root = new URL('../src/assets/hero/academy/', import.meta.url);
@@ -426,4 +427,19 @@ test('양손 막기·차지 가드 전용 6컷 시트(무기 일체형)는 3방�
     const len = Math.hypot(f.blade.tip.x - f.blade.base.x, f.blade.tip.y - f.blade.base.y);
     assert.ok(len >= 55 && len <= 170, `${f.name} 칼날 길이=${len.toFixed(1)}`);
   }
+});
+
+test('갑옷 칠하기: 자세마다 제 자리만 읽고 쓰며, 몸 그림 안에 든 손 덮개는 두 번 칠하지 않는다', () => {
+  const touched = [];
+  const pen = {
+    getImageData: (x, y, w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
+    putImageData: (pixels, x, y) => touched.push([x, y, pixels.width, pixels.height]),
+  };
+  const frames = [
+    { name: 'body', x: 10, y: 20, w: 30, h: 40 },
+    { name: 'inside', x: 12, y: 22, w: 5, h: 5, detail: true },
+    { name: 'apart', x: 60, y: 0, w: 5, h: 5, detail: true },
+  ];
+  for (let i = 0; i < frames.length; i++) paintArmorFrame(pen, { frames, palette: 'bronze', grounded: true }, i);
+  assert.deepEqual(touched, [[10, 20, 30, 40], [60, 0, 5, 5]]);
 });

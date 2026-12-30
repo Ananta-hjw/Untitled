@@ -4,6 +4,9 @@ import { TextureKeeper } from '../core/textureKeeper';
 /** 장면이 다시 시작해도 이어지도록 게임의 텍스처 관리자마다 하나씩 둔다. */
 const keepers = new WeakMap<Phaser.Textures.TextureManager, TextureKeeper>();
 
+/** Phaser.WEBGL (이 파일은 Phaser를 타입으로만 쓴다) */
+const WEBGL = 2;
+
 /** 파일에서 읽은 그림인지. 코드로 그린 캔버스·글자와 Phaser 기본 그림(`__`)은 건드리지 않는다. */
 function isLoadedImage(textures: Phaser.Textures.TextureManager, key: string): boolean {
   return !key.startsWith('__') && textures.get(key).getSourceImage() instanceof HTMLImageElement;
@@ -38,4 +41,23 @@ export function preloadKeepingMemory(
     textures.exists = exists;
   }
   for (const key of keeper.stale(textures.getTextureKeys().filter(key => isLoadedImage(textures, key)))) textures.remove(key);
+}
+
+/**
+ * 원본은 남긴 채 GPU에서만 내린다. 갑옷을 칠해 더는 그리지 않는 시온의 원화처럼, 있는 줄 알아야 하지만 지금은 안 그리는 그림에 쓴다.
+ * 다시 그리려면 먼저 wakeTexture를 부른다.
+ */
+export function restTexture(textures: Phaser.Textures.TextureManager, key: string): void {
+  if (!isLoadedImage(textures, key)) return;
+  for (const source of textures.get(key).source) {
+    if (!source.glTexture) continue;
+    (textures.game.renderer as Phaser.Renderer.WebGL.WebGLRenderer).deleteTexture(source.glTexture);
+    (source as { glTexture: unknown }).glTexture = null;
+  }
+}
+
+/** 내려 둔 그림을 다시 올린다. 올라 있으면 아무 일도 하지 않는다. */
+export function wakeTexture(textures: Phaser.Textures.TextureManager, key: string): void {
+  if (textures.game.renderer.type !== WEBGL) return;
+  for (const source of textures.get(key).source) if (!source.glTexture) source.init(textures.game);
 }

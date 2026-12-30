@@ -16,6 +16,8 @@ export class PaintQueue {
   constructor(clock: () => number) { this.clock = clock; }
 
   get waiting(): number { return this.order.length; }
+  /** 앞으로 칠할 것들 (차례대로) */
+  get keys(): readonly string[] { return this.order; }
 
   /** 앞으로 칠할 것들을 새로 정한다. 목록에서 빠진 것은 하던 만큼 남겨 두었다가 다시 부르면 이어서 칠한다. */
   plan(keys: readonly string[], make: (key: string) => PaintJob): void {

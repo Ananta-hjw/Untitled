@@ -6,7 +6,6 @@ import { KARGAS, fissureLine, ringOrder, wallEnds, type FireTrail, type FireWall
 import type { MonsterSprite } from '../MonsterSprite';
 import { ringStrips } from '../ringStrips';
 import { bakeTexture } from '../../world/bakedTexture';
-import { KARGAS_ARENA } from '../../world/pilgrimGorge';
 import type { Vec } from './BossSkills';
 import type { FireRock, KargasCast, SiphonEmber } from './KargasSkills';
 
@@ -48,11 +47,13 @@ const RING_TEX_KEY = 'kargas-ring-tex';
 const DISC_TEX_KEY = 'kargas-disc-tex';
 const RING_TEX_SIZE = 256;
 
-function bakeKargasEdgeRingTexture(textures: Phaser.Textures.TextureManager, arena: Arena): Phaser.Textures.Texture {
-  const from = K.edge.from, mid = (1 + from) / 2, pad = 28;
-  const w = Math.ceil((arena.rx + pad) * 2 * EDGE_BAKE), h = Math.ceil((arena.ry + pad) * 2 * EDGE_BAKE);
-  const key = `kargas-edge-ring-${Math.round(arena.rx)}x${Math.round(arena.ry)}`;
-  return bakeTexture(textures, key, w, h, pen => {
+const edgeKey = ({ rx, ry }: Arena): string => `kargas-edge-ring-${Math.round(rx)}x${Math.round(ry)}`;
+const EDGE_PAD = 28;
+/** 결계 가장자리의 불: 색이 있는 테두리 띠. 이미 구웠으면 그대로 쓴다. */
+function bakeEdgeRing(textures: Phaser.Textures.TextureManager, arena: Arena): Phaser.Textures.Texture {
+  const from = K.edge.from, mid = (1 + from) / 2;
+  const w = Math.ceil((arena.rx + EDGE_PAD) * 2 * EDGE_BAKE), h = Math.ceil((arena.ry + EDGE_PAD) * 2 * EDGE_BAKE);
+  return bakeTexture(textures, edgeKey(arena), w, h, pen => {
     const ellipse = (scale: number, width: number, color: string): void => {
       pen.strokeStyle = color;
       pen.lineWidth = width * EDGE_BAKE;
@@ -65,8 +66,9 @@ function bakeKargasEdgeRingTexture(textures: Phaser.Textures.TextureManager, are
   });
 }
 
-/** 뿔 불씨와 불똥·예고 고리·가장자리 불 그림. 경고가 떠 있는 동안 미리 나눠 굽는다(registry.ts). */
-export const kargasArt = (textures: Phaser.Textures.TextureManager): Array<() => void> => [
+/** 뿔 불씨, 불똥, 예고 고리, 결계 가장자리의 불 그림. 경고가 떠 있는 동안 미리 나눠 굽는다(registry.ts). */
+export const kargasArt = (textures: Phaser.Textures.TextureManager, arena?: Arena): Array<() => void> => [
+  ...(arena ? [() => { bakeEdgeRing(textures, arena); }] : []),
   () => bakeTexture(textures, HORN_DOT_KEY, 24, 24, pen => {
     pen.fillStyle = 'rgba(255, 90, 34, 0.28)';
     pen.beginPath();
@@ -109,7 +111,6 @@ export const kargasArt = (textures: Phaser.Textures.TextureManager): Array<() =>
     pen.fill();
   }),
   () => bakeKargasRockShadow(textures),
-  () => { bakeKargasEdgeRingTexture(textures, KARGAS_ARENA); },
 ];
 
 /** 카르가스의 그림: 두 뿔과 네 칸의 불, 불고리와 안전한 품, 돌진할 길, 불벽, 불바위, 타는 가장자리. */
@@ -193,7 +194,7 @@ export class KargasPainter {
     const g = this.ground;
     const air = this.air;
     this.flames.begin();
-    // 전투가 본격화되기 전(등장 직후 첫 프레임)에 가장자리 불 그림을 바로 구워 교전 중 스파이크를 막는다.
+    // 가장자리 불의 그림은 경고 때 구워 두었고(kargasArt), 화면에 놓을 것은 나타나자마자 만들어 둔다.
     if (view.arena && !this.edgeRing) this.ensureEdgeRing(view.arena);
     if (view.edge && view.arena) this.edge(view.arena, now);
     else if (this.edgeRing?.visible) this.edgeRing.setVisible(false);
@@ -241,15 +242,12 @@ export class KargasPainter {
   }
 
   private ensureEdgeRing(arena: Arena): void {
-    const size = `${Math.round(arena.rx)}x${Math.round(arena.ry)}`;
-    if (this.edgeRing && this.edgeRingKey === size) return;
+    const key = edgeKey(arena);
+    if (this.edgeRing && this.edgeRingKey === key) return;
     this.edgeRing?.destroy();
-    this.edgeRingKey = size;
-    const { scene } = this, from = K.edge.from, mid = (1 + from) / 2;
-    const pad = 28;
-    const w = Math.ceil((arena.rx + pad) * 2 * EDGE_BAKE), h = Math.ceil((arena.ry + pad) * 2 * EDGE_BAKE);
-    const key = `kargas-edge-ring-${size}`;
-    const texture = bakeKargasEdgeRingTexture(scene.textures, arena);
+    this.edgeRingKey = key;
+    const { scene } = this, from = K.edge.from;
+    const texture = bakeEdgeRing(scene.textures, arena), { width: w, height: h } = texture.source[0]!;
     const band = {
       inRx: Math.max(0, arena.rx * from - 10) * EDGE_BAKE,
       inRy: Math.max(0, arena.ry * from - 10) * EDGE_BAKE,

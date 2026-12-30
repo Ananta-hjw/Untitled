@@ -7,6 +7,7 @@ import type { MonsterKind } from '../monsterTypes';
 import type { MidBossId } from '../midBoss';
 import type { SweepArt } from '../BossStrikeFx';
 import { RUAN_SWEEP_ART, STEEL_SWEEP_FRAMES } from '../bossEffectArt';
+import type { Arena } from '../bossArena';
 import type { BossBody, BossSkills } from './BossSkills';
 import { AshRollerPainter } from './AshRollerPainter';
 import { AshRollerSkills } from './AshRollerSkills';
@@ -58,12 +59,12 @@ const SKILLS: { readonly [K in SkilledBossId]: (scene: Phaser.Scene, body: BossB
 };
 
 /** 나타나기 전에 미리 구워 둘 그림 (한 걸음에 한 장). 여기 없는 보스는 구울 그림이 없다 */
-const ART: Partial<Record<SkilledBossId, (textures: Phaser.Textures.TextureManager) => Array<() => void>>> = {
+const ART: Partial<Record<SkilledBossId, (textures: Phaser.Textures.TextureManager, arena?: Arena) => Array<() => void>>> = {
   'pillar-warden': wardenArt,
   kargas: kargasArt,
   'stone-clad': stoneCladArt,
 };
-export const bossArt = (scene: Phaser.Scene, id: SkilledBossId | undefined): Array<() => void> => (id && ART[id]?.(scene.textures)) ?? [];
+export const bossArt = (scene: Phaser.Scene, id: SkilledBossId | undefined, arena?: Arena): Array<() => void> => (id && ART[id]?.(scene.textures, arena)) ?? [];
 
 /** 몸의 생김새: 바닥 기술의 색, 연계(bossMoves.ts) 없이 기술로만 뻗는 일격의 색 */
 export interface BossLook {

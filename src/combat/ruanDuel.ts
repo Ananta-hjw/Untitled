@@ -3,6 +3,7 @@
 // 틈은 셋: 루안이 칼을 휘두르는 동안과 막 거둔 뒤, 연계를 끝까지 패링해 자세가 무너졌을 때, 그리고 흡수한 기운을 푸는 칼(일섬)이나 반격.
 // 연계(combat/bossMoves.ts의 RUAN_DUEL_MOVES)의 마지막 칼은 칼끝을 한 번 낮췄다가 반 박자 늦게 온다(루안의 버릇, 브람이 훗날 알아본다).
 // 바닥(체력 20%)과 승패는 브람의 결투와 같은 규칙(combat/bramDuel.ts)을 쓴다. Phaser를 쓰지 않는다(tools/returned-sword.test.mjs).
+import type { Arena } from './bossArena.ts';
 import { withinArc } from './bramDuel.ts';
 
 export const RUAN_DUEL = {
@@ -11,6 +12,12 @@ export const RUAN_DUEL = {
   /** 칼을 흘려 내는 앞쪽 범위 (바라보는 방향에서 ±도) */
   deflectHalfDeg: 80,
 } as const;
+
+/**
+ * 수련장 앞 광장의 결계. 집이 많은 광장에서는 빈자리를 찾는 데 오래 걸려 경고가 뜰 때 멈칫하므로,
+ * 루안 앞에서 고르던 자리(chooseArena)를 그대로 적어 두었다. 광장의 집을 옮기면 다시 고른다(tools/returned-sword.test.mjs).
+ */
+export const RUAN_ARENA: Arena = { x: 1371.2, y: 1294.2, rx: 728, ry: 403 };
 
 /** 칼을 겨누고 간격을 재는 상태에서만 흘려 낸다. 휘두르는 중, 거둔 뒤, 자세가 무너진 동안은 맞는다. */
 const READY_STATES: ReadonlySet<string> = new Set(['chase', 'footwork']);

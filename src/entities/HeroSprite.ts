@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { HERO_BLADE_WIDTH_SCALE, HERO_HURT_FEEL } from '../config';
 import { heroHurtRecoil } from '../combat/hitFeel';
-import { armorTexture, evictUnusedArmorTextures, paintAhead, planArmorTextures, type ArmorFrame, type HeroSheet } from './armorAppearance';
+import { armorTexture, evictUnusedArmorTextures, hangArmorTextures, paintAhead, planArmorTextures, type ArmorFrame, type HeroSheet } from './armorAppearance';
 import { attackBodyMotion } from './attackBodyMotion';
 import { guardMotion, type GuardMode } from './guardMotion';
 import { locomotionBodyMotion, type LocomotionGait } from './locomotion';
@@ -123,41 +123,60 @@ const PAINT_FIRST = [
 ];
 const PAINT_ORDER = [...PAINT_FIRST, ...[...ARMOR_FRAMES.keys()].filter(key => ![...PAINT_FIRST, ...PAINT_LAST].includes(key)), ...PAINT_LAST];
 
+/** 시온의 원화 */
+const SHEET_URLS: Record<string, string> = {
+  [POTION_TEXTURE]: potionSheet,
+  'hero-academy-death': deathSheet,
+  'hero-academy-dodge-cardinal': dodgeSheet,
+  'hero-academy-attack-side6': attackSideSheet,
+  'hero-academy-attack2-side6': attack2SideSheet,
+  'hero-academy-attack3-side6': attack3SideSheet,
+  'hero-academy-attack-front6': attack1FrontSheet,
+  'hero-academy-attack2-front6': attack2FrontSheet,
+  'hero-academy-attack3-front6': attack3FrontSheet,
+  'hero-academy-attack-back6': attack1BackSheet,
+  'hero-academy-attack2-back6': attack2BackSheet,
+  'hero-academy-attack3-back6': attack3BackSheet,
+  'hero-academy-shatter': shatterSheet,
+  'hero-academy-iaido': iaidoSheet,
+  'hero-academy-walk': walkSheet,
+  'hero-academy-combat': combatSheet,
+  'hero-academy-diagonal': diagonalSheet,
+  'hero-academy-guard-baked': guardBakedSheet,
+  'hero-academy-parry-deflect': parryDeflectSheet,
+  'hero-academy-run': runSheet,
+};
+
+/** 이 차림으로 원화 한 장을 어떻게 칠하는지 */
+function heroSheet(key: string, weapon: WeaponId | null, armorStage: number): HeroSheet {
+  return {
+    key, frames: ARMOR_FRAMES.get(key)!, url: SHEET_URLS[key],
+    palette: armorStage >= 1 ? 'bronze' : BASE_PALETTE_SHEETS.has(key) ? 'base-match' : undefined,
+    weapon: BAKED_WEAPON_SHEETS.has(key) ? weapon : undefined,
+  };
+}
+/** 이 차림에 쓰는 그림 모두 (먼저 쓰일 것부터) */
+const heroSheets = (weapon: WeaponId | null, armorStage: number): HeroSheet[] =>
+  PAINT_ORDER.filter(key => key in SHEET_URLS).map(key => heroSheet(key, weapon, armorStage));
+
 /** 축하 카드 미리보기용 정면 시온(`walk-0`) 텍스처 키를 돌려준다. */
 export function heroPreviewWalkTexture(scene: Phaser.Scene, stage: number): string {
   const baseKey = 'hero-academy-walk';
   const frames = ARMOR_FRAMES.get(baseKey);
   if (!frames || !scene.textures.exists(baseKey)) return baseKey;
   if (stage >= 1) return armorTexture(scene, { key: baseKey, frames, palette: 'bronze' });
+  armorTexture(scene, { key: baseKey, frames });
   const tex = scene.textures.get(baseKey);
   const f0 = FRAMES.get('walk-0');
   if (f0 && !tex.has('walk-0')) tex.add('walk-0', 0, f0.x, f0.y, f0.w, f0.h);
   return baseKey;
 }
 
-export function preloadHeroSprite(scene: Phaser.Scene): void {
-  if (!scene.textures.exists(POTION_TEXTURE)) scene.load.image(POTION_TEXTURE, potionSheet);
-  if (!scene.textures.exists('hero-academy-death')) scene.load.image('hero-academy-death', deathSheet);
-  if (!scene.textures.exists('hero-academy-dodge-cardinal')) scene.load.image('hero-academy-dodge-cardinal', dodgeSheet);
-  if (!scene.textures.exists('hero-academy-attack-side6')) scene.load.image('hero-academy-attack-side6', attackSideSheet);
-  if (!scene.textures.exists('hero-academy-attack2-side6')) scene.load.image('hero-academy-attack2-side6', attack2SideSheet);
-  if (!scene.textures.exists('hero-academy-attack3-side6')) scene.load.image('hero-academy-attack3-side6', attack3SideSheet);
-  if (!scene.textures.exists('hero-academy-attack-front6')) scene.load.image('hero-academy-attack-front6', attack1FrontSheet);
-  if (!scene.textures.exists('hero-academy-attack2-front6')) scene.load.image('hero-academy-attack2-front6', attack2FrontSheet);
-  if (!scene.textures.exists('hero-academy-attack3-front6')) scene.load.image('hero-academy-attack3-front6', attack3FrontSheet);
-  if (!scene.textures.exists('hero-academy-attack-back6')) scene.load.image('hero-academy-attack-back6', attack1BackSheet);
-  if (!scene.textures.exists('hero-academy-attack2-back6')) scene.load.image('hero-academy-attack2-back6', attack2BackSheet);
-  if (!scene.textures.exists('hero-academy-attack3-back6')) scene.load.image('hero-academy-attack3-back6', attack3BackSheet);
-  if (!scene.textures.exists('hero-academy-shatter')) scene.load.image('hero-academy-shatter', shatterSheet);
-  if (!scene.textures.exists('hero-academy-iaido')) scene.load.image('hero-academy-iaido', iaidoSheet);
-  if (!scene.textures.exists('hero-weapons')) scene.load.image('hero-weapons', weaponSheet);
-  if (!scene.textures.exists('hero-weapons-perspective')) scene.load.image('hero-weapons-perspective', perspectiveSheet);
-  if (!scene.textures.exists('hero-academy-walk')) scene.load.image('hero-academy-walk', walkSheet);
-  if (!scene.textures.exists('hero-academy-combat')) scene.load.image('hero-academy-combat', combatSheet);
-  if (!scene.textures.exists('hero-academy-diagonal')) scene.load.image('hero-academy-diagonal', diagonalSheet);
-  if (!scene.textures.exists('hero-academy-guard-baked')) scene.load.image('hero-academy-guard-baked', guardBakedSheet);
-  if (!scene.textures.exists('hero-academy-parry-deflect')) scene.load.image('hero-academy-parry-deflect', parryDeflectSheet);
-  if (!scene.textures.exists('hero-academy-run')) scene.load.image('hero-academy-run', runSheet);
+/** 시온의 그림을 부르고, 입을 차림대로 칠하는 일을 맵을 불러오는 동안 먼저 시작한다. */
+export function preloadHeroSprite(scene: Phaser.Scene, weapon: string | undefined, armorStage: number): void {
+  const art = { ...SHEET_URLS, 'hero-weapons': weaponSheet, 'hero-weapons-perspective': perspectiveSheet };
+  for (const [key, url] of Object.entries(art)) if (!scene.textures.exists(key)) scene.load.image(key, url);
+  planArmorTextures(scene, heroSheets(weaponId(weapon), armorStage));
 }
 
 /** Clean body frames and detachable weapons share measured foot, hand and blade anchors. */
@@ -238,11 +257,13 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     this.weapon = next;
     this.armorStage = stage;
     if (!changed) { this.applyWeapon(); return; }
-    this.dressed = true;
     this.painted.clear();
-    // 막기·회피·공격 자세를 처음 보일 때 멈칫하지 않도록, 이 차림의 그림을 먼저 쓰일 것부터 조금씩 칠해 둔다.
-    const nextSheets = PAINT_ORDER.filter(key => this.scene.textures.exists(key)).map(key => this.sheetOf(key));
+    // 막기·회피·공격 자세를 처음 보일 때 멈칫하지 않도록, 이 차림의 그림을 먼저 쓰일 것부터 미리 칠해 둔다.
+    const nextSheets = heroSheets(next, stage);
     planArmorTextures(this.scene, nextSheets);
+    // 맵에 막 들어왔을 때는 화면이 아직 어두우니, 불러오는 동안 칠한 것을 한꺼번에 올린다.
+    if (!this.dressed) hangArmorTextures(this.scene);
+    this.dressed = true;
     this.applyFrame();
     const keep = new Set<string>([this.image.texture.key]);
     for (const s of nextSheets) {
@@ -250,16 +271,6 @@ export class HeroSprite extends Phaser.GameObjects.Container {
       keep.add(s.palette || tint ? `${s.key}-${s.palette ?? 'base'}${tint ? `-${tint}` : ''}` : s.key);
     }
     evictUnusedArmorTextures(this.scene, keep);
-  }
-
-  /** 이 차림으로 원화 한 장을 어떻게 칠하는지 */
-  private sheetOf(key: string): HeroSheet {
-    const frames = ARMOR_FRAMES.get(key)!;
-    return {
-      key, frames,
-      palette: this.armorStage >= 1 ? 'bronze' : BASE_PALETTE_SHEETS.has(key) ? 'base-match' : undefined,
-      weapon: BAKED_WEAPON_SHEETS.has(key) ? this.weapon : undefined,
-    };
   }
 
   play(key: string): this {
@@ -683,7 +694,9 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     this.setRotation(bodyAngle);
     const bodyScale = frame.scale * (frame.bodyScale ?? 1);
     let texture = this.painted.get(frame.texture);
-    if (texture === undefined) this.painted.set(frame.texture, texture = armorTexture(this.scene, this.sheetOf(frame.texture)));
+    // 옷을 입기 전(wear)에는 화면에 그리지 않으니 원화의 이름만 빌린다. 내려 둔 원화를 괜히 다시 올리지 않게.
+    if (!this.dressed) texture = frame.texture;
+    else if (texture === undefined) this.painted.set(frame.texture, texture = armorTexture(this.scene, heroSheet(frame.texture, this.weapon, this.armorStage)));
     if (this.image.texture.key !== texture || this.image.frame.name !== frame.name) {
       this.image.setTexture(texture, frame.name);
     }

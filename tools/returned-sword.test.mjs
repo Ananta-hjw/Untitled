@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync } from 'node:fs';
 import { duelFloor } from '../src/combat/bramDuel.ts';
-import { RUAN_DUEL, ruanDeflects } from '../src/combat/ruanDuel.ts';
+import { RUAN_ARENA, RUAN_DUEL, ruanDeflects } from '../src/combat/ruanDuel.ts';
 import { RUAN_DUEL_MOVES, bossMovesFor } from '../src/combat/bossMoves.ts';
 import { footworkId } from '../src/combat/bossFootwork.ts';
 import { MONSTERS } from '../src/combat/monsterTypes.ts';
@@ -13,6 +13,9 @@ import { QUEST_JOURNAL } from '../src/story/questJournal.ts';
 import { talkOffer } from '../src/story/talkOffers.ts';
 import { defenderRecovery } from '../src/story/defenderRecovery.ts';
 import { GEAR } from '../src/items/equipment.ts';
+import { ARENA, arenaOpenness, insideArena } from '../src/combat/bossArena.ts';
+import { MAPS, findExit, mapObstacles, walkable } from '../src/world/maps.ts';
+import { chapterNpcs } from '../src/story/chapterOne.ts';
 
 const DEF = QUESTS.find(q => q.id === RETURNED_SWORD_QUEST);
 const mains = upto => Object.fromEntries(QUESTS.slice(0, QUESTS.findIndex(q => q.id === upto) + 1).filter(q => q.main)
@@ -51,6 +54,16 @@ test('대련은 로웬 광장에서만, 짐승이 내려오는 밤에는 하지 
   assert.equal(ruanDuelReady(night, 'village'), false);
   assert.equal(RUAN_DUEL_ENCOUNTER.active(duelTurn, 'village'), true);
   assert.equal(RUAN_DUEL_ENCOUNTER.active(HOME, 'village'), false);
+});
+
+test('광장의 결계는 미리 정해 둔 자리다: 루안이 안에 들고, 바닥이 넉넉히 트였으며, 겨룰 차례에만 미리 굽는다', () => {
+  const map = MAPS.village, obs = mapObstacles(map), open = (x, y) => walkable(map, x, y, obs) && !findExit(map, x, y);
+  assert.ok(arenaOpenness(RUAN_ARENA.x, RUAN_ARENA.y, open, RUAN_ARENA.rx, RUAN_ARENA.ry) >= ARENA.minOpen);
+  const ruan = chapterNpcs(map.npcs, HOME, 'village').find(n => n.id === 'ruan');
+  assert.ok(insideArena(RUAN_ARENA, ruan.x, ruan.y, ARENA.heroInner), `루안 (${ruan.x}, ${ruan.y})`);
+  const ready = { ...HOME, [RETURNED_SWORD_QUEST]: { status: 'active', count: 0, step: 1 } };
+  assert.equal(RUAN_DUEL_ENCOUNTER.nextArena(ready, 'village'), RUAN_ARENA);
+  assert.equal(RUAN_DUEL_ENCOUNTER.nextArena(HOME, 'village'), undefined);
 });
 
 test('루안은 겨누고 있을 때 정면의 평범한 칼만 흘려 낸다', () => {

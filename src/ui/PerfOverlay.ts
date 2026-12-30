@@ -43,7 +43,7 @@ const mb = (bytes: number) => `${(bytes / 1048576).toFixed(0)}MB`;
 function textureBytes(scene: Phaser.Scene): number {
   let total = 0;
   for (const key of scene.textures.getTextureKeys()) {
-    for (const source of scene.textures.get(key).source) total += source.width * source.height * 4;
+    for (const source of scene.textures.get(key).source) if (source.glTexture) total += source.width * source.height * 4;
   }
   return total;
 }
