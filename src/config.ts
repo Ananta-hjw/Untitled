@@ -235,8 +235,8 @@ export const JUST_DODGE = {
   slowMs: 650,
   rampMs: 250,
   counterMs: 1500,
-  counterDamage: 4.5,
-  counterTierScale: 3,
+  counterDamage: 5.4,
+  counterTierScale: 3.6,
   stunMs: 1300,
   cooldownRefundRatio: 0.3,
 };
@@ -347,8 +347,6 @@ export const STYLE_COMBAT = {
   /** 태세 붕괴(기절) 적에게 브레이크 일섬(처형 일격)이 발동하는 땅 위 거리(px) */
   breakFinisherRange: 235,
   /** 브레이크 일섬 피해 배율과 보너스 공명 조각(구슬 하나 = 3조각, 일섬은 1조각) */
-  /** 브레이크 일섬 기본(0단) 즉시 피해 배율 (단수별 계산은 combat/absorb.ts breakFinisherDamageScale = 단수 × 6배) */
-  breakFinisherDamageScale: 3.0,
   breakFinisherResonanceParts: 1,
   breakFinisherZoomPeak: 1.05,
   breakFinisherSlowMs: 165,

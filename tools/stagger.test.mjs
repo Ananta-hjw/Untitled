@@ -24,6 +24,9 @@ test('노란색 게이지는 정예와 보스만 가지며 1장 보스 부식의
   assert.equal(staggerMaxOf('slime', false), undefined);
   assert.equal(staggerMaxOf('corrosion-tracker', false), undefined);
   assert.equal(staggerMaxOf('slime', true), STAGGER.bossMax);
+  // 뒤로 갈수록 더 오래 버틴다: 정원지기·루안 15, 8·10장 18, 13·15장 20
+  assert.deepEqual(['undying-gardener', 'ruan-duelist', 'pillar-warden', 'kargas', 'stone-clad', 'wall-descender']
+    .map(kind => staggerMaxOf(kind, true)), [15, 15, 18, 18, 20, 20]);
 });
 
 test('정밀 패링 흡수 단수별 노란색 게이지 감소: 0단 0, 1~4단 1, 5~6단 2, 7단 3', () => {

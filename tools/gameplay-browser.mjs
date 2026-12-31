@@ -3804,7 +3804,7 @@ test('1장 보스 부식의 집행자: 경고 뒤 등장하고, 빠르게 두 �
   })()`);
   assert.equal(result.warning, true, '보스 등장 경고가 먼저 뜬다');
   assert.ok(result.appearedAfter >= 2700 && result.appearedAfter <= 3000, String(result.appearedAfter));
-  assert.deepEqual(result.spawned, { kind: 'corrosion-executioner', isBoss: true, hp: 2700, bar: true });
+  assert.deepEqual(result.spawned, { kind: 'corrosion-executioner', isBoss: true, hp: 3000, bar: true });
   assert.ok(Math.abs(result.gap1 - BOSS.chainGapMs) <= 45, `연속 돌진 사이 ${result.gap1}ms`);
   assert.ok(result.gap2 >= 700, `두 번째 돌진 뒤에는 숨을 고른다 ${result.gap2}ms`);
   assert.deepEqual(result.chargePoses, [0, 1, 2, 3], '돌진 준비·타격·제동에 전용 공격 그림을 쓴다');

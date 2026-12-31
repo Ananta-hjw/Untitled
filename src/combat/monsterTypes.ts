@@ -1,4 +1,5 @@
 import { ENEMY, PROGRESSION } from '../config.ts';
+import { GARDENER_LEVEL, LOTUS_LEVEL, RAID_LEVELS, hpAtLevel } from './monsterLevel.ts';
 import { STAGGER } from './stagger.ts';
 
 export type MonsterKind = keyof typeof MONSTERS;
@@ -125,41 +126,41 @@ export const MONSTERS = {
   'channel-keeper': { name: '수로지기', hp: 254, damage: 16, defense: 1.15, xp: 70, height: 165, speed: 90,
     windupMs: 900, strikeMs: 240, returnMs: 300, recoverMs: 1300, color: 0x4f8fa8 },
   // 3장 보스 시들지 않는 정원지기(아우레아 중급 네임드, combat/undyingGardener.ts). 중간 보스로 나와 제 기술을 쓴다.
-  'undying-gardener': { name: '시들지 않는 정원지기', hp: 1512, damage: 18.75, defense: 1.2, xp: 160, height: 290, speed: 0, rank: 'elite', stagger: 14,
+  'undying-gardener': { name: '시들지 않는 정원지기', hp: hpAtLevel(8000, GARDENER_LEVEL), damage: 18.75, defense: 1.2, xp: 160, height: 290, speed: 0, rank: 'elite', stagger: 15,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0x8fc7c4 },
   // 5장 메인 2 샘의 근원의 중간 보스 거듭 피어나는 수련 어미(아우레아 일반 상급, combat/lotusMother.ts). 주 원소 생명을 얕게 다루며 짧게 말을 읊조린다.
   // 꽃이 열린 동안에만 칼이 든다. 뿌리를 내려 걷지 않는다.
-  'lotus-mother': { name: '거듭 피어나는 수련 어미', hp: 1656, damage: 18.75, defense: 1.2, xp: 190, height: 290, speed: 0, rank: 'elite', stagger: 15,
+  'lotus-mother': { name: '거듭 피어나는 수련 어미', hp: hpAtLevel(11000, LOTUS_LEVEL), damage: 18.75, defense: 1.2, xp: 190, height: 290, speed: 0, rank: 'elite', stagger: 15,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0xf0d6e4 },
   // 수련 어미가 둘레에 맺는 봉오리: 움직이지도 치지도 않는다. 모두 베면 꽃이 열린다(encounters/LotusMother.ts).
   'lotus-bud': { name: '수련 봉오리', hp: 8, damage: 0, xp: 0, height: 78, speed: 0,
     windupMs: 0, strikeMs: 0, returnMs: 0, recoverMs: 0, color: 0xf3c9dc },
   // 4장 오해의 결투의 브람 (combat/bramDuel.ts). 자세를 잡고 다가오는 칼잡이라 보통 공격의 시간은 쓰지 않는다. 맞아도 휘청이지 않는다(정예).
   // 체력 20%에서 싸움이 끝나므로 쓰러지지 않는다(경험치 없음).
-  'bram-duelist': { name: '늙은 용병', hp: 1368, damage: 16.1, defense: 1.2, xp: 0, height: 158, speed: 210, rank: 'elite', stagger: 16,
+  'bram-duelist': { name: '늙은 용병', hp: hpAtLevel(8200, 20), damage: 16.1, defense: 1.2, xp: 0, height: 158, speed: 210, rank: 'elite', stagger: 16,
     windupMs: 620, strikeMs: 110, returnMs: 190, recoverMs: 260, color: 0x8c7a62 },
-  // 6장 친선 대련의 루안 (combat/ruanDuel.ts). 자리를 지키며 정면의 칼을 흘려 내므로 체력은 브람보다 적다(경험치 없음).
-  'ruan-duelist': { name: '루안', hp: 760, damage: 13, defense: 1.1, xp: 0, height: 156, speed: 120, rank: 'elite', stagger: 14,
+  // 6장 친선 대련의 루안 (combat/ruanDuel.ts). 자리를 지키며 정면의 칼을 흘려 낸다(경험치 없음).
+  'ruan-duelist': { name: '루안', hp: hpAtLevel(8000, 22), damage: 13, defense: 1.1, xp: 0, height: 156, speed: 120, rank: 'elite', stagger: 15,
     windupMs: 640, strikeMs: 140, returnMs: 220, recoverMs: 700, color: 0x3f4a78 },
   // 8장 보스 잠든 성역의 석주 파수꾼 (combat/pillarWarden.ts): 보통 공격 없이 제 기술만 쓴다. 닫힌 돌 몸은 칼을 덜 받는다.
   // 체력이 바닥나면 무릎을 꿇으므로 쓰러지지 않는다(경험치 없음).
-  'pillar-warden': { name: '잠든 성역의 석주 파수꾼', hp: 1600, damage: 18.75, defense: 1.2, xp: 0, height: 320, speed: 90, rank: 'elite', stagger: 16,
+  'pillar-warden': { name: '잠든 성역의 석주 파수꾼', hp: hpAtLevel(12000, 26), damage: 18.75, defense: 1.2, xp: 0, height: 320, speed: 90, rank: 'elite', stagger: 18,
     windupMs: 950, strikeMs: 220, returnMs: 300, recoverMs: 900, color: 0x9aa7a0 },
   // 10장 보스 잿불 뿔짐승 카르가스 (드라칸 계열 상급, combat/kargas.ts): 보통 공격 없이 제 기술만 쓴다. 전용 자세와 뿔의 불을 사용한다.
-  'kargas': { name: '잿불 뿔짐승 카르가스', hp: 1720, damage: 18.75, defense: 1.2, xp: 210, height: 270, speed: 135, rank: 'elite', stagger: 17,
+  'kargas': { name: '잿불 뿔짐승 카르가스', hp: hpAtLevel(14000, 28), damage: 18.75, defense: 1.2, xp: 210, height: 270, speed: 135, rank: 'elite', stagger: 18,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1000, color: 0x8a3a2a },
   // 13장 메인 3의 보스 돌을 껴입는 자(바르덴 계열 상급, combat/stoneClad.ts). 돌이 있는 쪽은 칼이 덜 든다.
-  'stone-clad': { name: '돌을 껴입는 자', hp: 1500, damage: 18.75, defense: 1.2, xp: 230, height: 265, speed: 98, rank: 'elite', stagger: 18,
+  'stone-clad': { name: '돌을 껴입는 자', hp: hpAtLevel(13000, 31), damage: 18.75, defense: 1.2, xp: 230, height: 265, speed: 98, rank: 'elite', stagger: 20,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0xa9bccb },
   // 15장 메인 3의 보스 벽을 내려온 자(자이레스 계열 상급, combat/wallDescender.ts). 벽에 붙어 있는 동안에는 칼이 닿지 않는다.
-  'wall-descender': { name: '벽을 내려온 자', hp: 1720, damage: 18.75, defense: 1.2, xp: 250, height: 235, speed: 120, rank: 'elite', stagger: 18,
+  'wall-descender': { name: '벽을 내려온 자', hp: hpAtLevel(15000, 33), damage: 18.75, defense: 1.2, xp: 250, height: 235, speed: 120, rank: 'elite', stagger: 20,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0x7d6a80 },
   // 4장 메인 3 하겔의 시험 (combat/hagelTrial.ts): 쓰러뜨릴 수 없는 거인 사령관. 체력은 깎이지 않고 사건(encounters/HagelTrial.ts)이
   // 자리와 방패 기술 자세를 정한다.
   'hagel': { name: '방패의 거인', hp: 9999, damage: 30, defense: 9, xp: 0, height: 300, speed: 95, rank: 'elite', stagger: 99,
     windupMs: 900, strikeMs: 200, returnMs: 300, recoverMs: 1200, color: 0x9fc4dc },
-  // 1장 보스. 레벨 7에서 체력 2700·공격력 41·방어 1.2·노란 게이지 15 (combat/bossPattern.ts의 고속 연쇄 돌진·부식 패턴을 쓴다)
-  'corrosion-executioner': { name: '부식의 집행자', hp: 1080, damage: 21.6, defense: 1.2, xp: 80, height: 150, speed: 155, rank: 'elite', stagger: STAGGER.bossMax,
+  // 1장 보스. 레벨 7에서 체력 3000·공격력 41·방어 1.2·노란 게이지 15 (combat/bossPattern.ts의 고속 연쇄 돌진·부식 패턴을 쓴다)
+  'corrosion-executioner': { name: '부식의 집행자', hp: hpAtLevel(3000, RAID_LEVELS.executioner), damage: 21.6, defense: 1.2, xp: 80, height: 150, speed: 155, rank: 'elite', stagger: STAGGER.bossMax,
     // 돌진 빠르기를 20% 줄였다(strikeMs 175 → 219: 같은 거리를 1/0.8배 시간에 달린다).
     windupMs: 760, strikeMs: 219, returnMs: 160, recoverMs: 750, color: 0x5e5468 },
 } as const;

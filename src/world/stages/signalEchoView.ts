@@ -21,9 +21,10 @@ export class SignalEchoView {
   private readonly flash: Phaser.GameObjects.Image;
   private openUntil = 0;
   private ending = false;
+  private shown?: Beat;
 
   /** nora: 손거울을 든 노라가 선 자리, shutter: 신호대의 덧문을 여닫는다 */
-  constructor(private readonly ctx: StageContext, private readonly active: () => boolean, nora: Point, private readonly shutter: (open: boolean) => void) {
+  constructor(private readonly ctx: StageContext, private readonly active: () => boolean, private readonly nora: Point, private readonly shutter: (open: boolean) => void) {
     this.flash = ctx.scene.add.image(nora.x + 16, nora.y - 74, CURFEW_LIGHTS, 0).setDisplaySize(150, 150).setBlendMode('ADD')
       .setDepth(DEPTH_LIGHTING + 3).setVisible(false).setName('nora-mirror-flash');
   }
@@ -54,8 +55,15 @@ export class SignalEchoView {
       this.ctx.callout(ECHO_LINES.start);
       this.echo.show(now);
     }
-    const lit = active && this.echo.lit(now);
-    if (this.flash.visible !== lit) this.flash.setVisible(lit);
+    const beat = active ? this.echo.shownBeat(now) : undefined;
+    if (beat !== this.shown) {
+      const nora = this.ctx.npcById('nora');
+      this.shown = beat;
+      nora?.setStoryAction(beat === 's' ? 'mirror-short' : beat === 'l' ? 'mirror-long' : undefined);
+      this.flash.setVisible(beat !== undefined);
+      const at = nora ?? this.nora;
+      this.flash.setPosition(at.x + (beat === 'l' ? 28 : 31), at.y - (beat === 'l' ? 96 : 82));
+    }
     if (active) this.shutter(now < this.openUntil);
   }
 

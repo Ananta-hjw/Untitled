@@ -3,6 +3,10 @@
 import type Phaser from 'phaser';
 import closedUrl from '../../assets/chapter6/lantern-box/chest-closed.webp?url';
 import openUrl from '../../assets/chapter6/lantern-box/chest-open.webp?url';
+import sealUrl from '../../assets/effects/frost-cache-seal.webp?url';
+import sealFrames from '../../assets/effects/frost-cache-seal-frames.json';
+import { preloadFrostBehemoth } from '../../combat/MonsterSprite';
+import { registerStageFrames } from './stageArtFrames';
 import type { StageContext } from '../../scenes/game/GameContext';
 import { HIDDEN_CACHES_SAVE_KEY, cacheLines, cacheOn, parseOpenedCaches, serializeOpenedCaches, type HiddenCache } from '../hiddenCaches';
 import { CAVE_GUARDIANS_SAVE_KEY, hiddenCaveOn, guardianFallen } from '../hiddenCaves';
@@ -14,12 +18,19 @@ const ART = { closed: 'hidden-cache-closed', open: 'hidden-cache-open' } as cons
 const WIDTH = 104;
 const SPOT_ID = 'hidden-cache';
 const SEAL_CHECK_MS = 250;
+const SEAL_ART = 'hidden-frost-cache-seal';
+const SEAL_BREAK = ['ice-seal-crack', 'ice-seal-break', 'ice-seal-fade'] as const;
+const SEAL_FRAME_MS = 135;
 
 export const HIDDEN_CACHE_STAGE: StageDefinition = {
   id: 'hidden-cache',
-  preload(scene) {
+  preload(scene, _quests, map) {
     loadStageImage(scene, ART.closed, closedUrl);
     loadStageImage(scene, ART.open, openUrl);
+    if (map === 'ridge-cave') {
+      loadStageImage(scene, SEAL_ART, sealUrl);
+      preloadFrostBehemoth(scene);
+    }
   },
   create: ctx => new HiddenCacheStage(ctx, cacheOn(ctx.mapId)!),
 };
@@ -28,6 +39,8 @@ class HiddenCacheStage implements MapStage {
   liveSpots: readonly Interactable[] = [];
   private readonly image: Phaser.GameObjects.Image;
   private readonly guardianId: string | undefined;
+  private readonly seal?: Phaser.GameObjects.Image;
+  private sealBrokenAt = -Infinity;
   private sealed = false;
   private nextSealCheckAt = 0;
 
@@ -38,15 +51,31 @@ class HiddenCacheStage implements MapStage {
     ctx.addObstacles([{ x, y: y - 14, rx: 46, ry: 18 }]);
     const opened = parseOpenedCaches(ctx.readSave(HIDDEN_CACHES_SAVE_KEY)).has(cache.map);
     this.sealed = !opened && this.guardianId !== undefined && !guardianFallen(ctx.readSave(CAVE_GUARDIANS_SAVE_KEY), this.guardianId);
+    if (ctx.mapId === 'ridge-cave') {
+      registerStageFrames(ctx.scene, SEAL_ART, sealFrames);
+      this.seal = ctx.scene.add.image(x, y - 32, SEAL_ART, 'ice-seal-bound')
+        .setDisplaySize(154, 154 * 224 / 384).setDepth(y + 1).setVisible(this.sealed).setName('frost-cache-seal');
+    }
     this.show(opened);
   }
 
   update(now: number): void {
+    if (this.seal && !this.sealed && this.seal.visible) {
+      const frame = SEAL_BREAK[Math.floor((now - this.sealBrokenAt) / SEAL_FRAME_MS)];
+      if (frame) this.seal.setFrame(frame);
+      else this.seal.setVisible(false);
+    }
     if (!this.sealed || !this.guardianId || now < this.nextSealCheckAt) return;
     this.nextSealCheckAt = now + SEAL_CHECK_MS;
     if (!guardianFallen(this.ctx.readSave(CAVE_GUARDIANS_SAVE_KEY), this.guardianId)) return;
-    this.sealed = false;
+    this.breakSeal(now);
     this.show(false);
+  }
+
+  private breakSeal(now: number): void {
+    this.sealed = false;
+    this.sealBrokenAt = now;
+    this.seal?.setFrame(SEAL_BREAK[0]);
   }
 
   private show(opened: boolean): void {
@@ -69,7 +98,7 @@ class HiddenCacheStage implements MapStage {
         ctx.callout('수호자를 쓰러뜨려야 상자의 봉인이 풀린다');
         return;
       }
-      this.sealed = false;
+      this.breakSeal(ctx.now);
     }
     const opened = parseOpenedCaches(ctx.readSave(HIDDEN_CACHES_SAVE_KEY));
     ctx.writeSave(HIDDEN_CACHES_SAVE_KEY, serializeOpenedCaches(new Set([...opened, cache.map])));
@@ -77,5 +106,5 @@ class HiddenCacheStage implements MapStage {
     ctx.speak(cacheLines(cache), () => ctx.grantBounty(0, cache.gold, cache.gear, cache.items));
   }
 
-  destroy(): void { this.image.destroy(); }
+  destroy(): void { this.image.destroy(); this.seal?.destroy(); }
 }

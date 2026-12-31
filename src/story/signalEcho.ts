@@ -35,15 +35,18 @@ export class SignalEcho {
     return now - this.from < showMs(this.beats) ? 'show' : 'answer';
   }
   /** 노라의 손거울이 지금 반짝이는지 */
-  lit(now: number): boolean {
-    if (this.phase(now) !== 'show') return false;
+  lit(now: number): boolean { return this.shownBeat(now) !== undefined; }
+
+  /** 현재 손거울로 보여 주는 박자. 준비 시간과 박자 사이에는 쉬는 자세를 쓴다. */
+  shownBeat(now: number): Beat | undefined {
+    if (this.phase(now) !== 'show') return undefined;
     let at = now - this.from! - SIGNAL_ECHO.lead;
     for (const beat of this.beats) {
-      if (at < 0) return false;
-      if (at < beatMs(beat)) return true;
+      if (at < 0) return undefined;
+      if (at < beatMs(beat)) return beat;
       at -= beatMs(beat) + SIGNAL_ECHO.gap;
     }
-    return false;
+    return undefined;
   }
   /** 덧문을 한 번 연다 */
   press(beat: Beat, now: number): 'early' | 'ok' | 'wrong' | 'round' | 'done' {

@@ -19,6 +19,10 @@ import kairenBraceUrl from '../assets/chapter13/old-mine/kairen-brace.webp?url';
 import kairenBraceData from '../assets/chapter13/old-mine/kairen-brace-frames.json';
 import kairenGravityUrl from '../assets/chapter15/kairen/gravity.webp?url';
 import kairenGravityData from '../assets/chapter15/kairen/gravity-frames.json';
+import noraMirrorUrl from '../assets/chapter15/village/nora-mirror-signal.webp?url';
+import noraMirrorData from '../assets/chapter15/village/nora-mirror-signal-frames.json';
+import supperActionsUrl from '../assets/chapter15/village/supper-actions.webp?url';
+import supperActionsData from '../assets/chapter15/village/supper-actions-frames.json';
 import jornNoraUrl from '../assets/chapter15/village/jorn-nora.webp?url';
 import masonRestUrl from '../assets/characters/quarry-mason-4/rest.webp?url';
 import masonRestData from '../assets/characters/quarry-mason-4/rest-frames.json';
@@ -236,6 +240,8 @@ const deserterUrls = import.meta.glob<string>('../assets/chapter4/caravan/desert
 const deserterFrames = import.meta.glob<{ frames: StoryFrame[] }>('../assets/chapter4/caravan/deserters/*/surrender-frames.json',
   { eager: true, import: 'default' });
 
+const supperPoses = measuredPoses('npc-sunlit-supper', supperActionsUrl, supperActionsData.frames);
+
 const bramIdleHeight = Math.max(...bramDuel.frames
   .filter(frame => frame.animation === 'walk' && frame.pose === 0).map(frame => frame.h * frame.scale));
 
@@ -262,6 +268,10 @@ const gravityPoses = (suffix: '' | typeof GRAVITY_LEFT): Record<string, StoryAct
 
 const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
   kairen: {
+    'kairen-offer-bowl': {
+      ...supperPoses['kairen-offer-bowl']!,
+      flipX: true,
+    },
     ...Object.fromEntries(Object.entries(measuredPoses('npc-kairen-plateau', kairenPlateauUrl, kairenPlateauData.frames))
       .map(([name, action]) => [name, { ...action, flipX: true, scriptedWalkFrame: 0 }])),
     // 15장: 검을 짚고 무게를 모아 누른다. 그림은 오른쪽을 보므로 GRAVITY_LEFT가 붙은 이름은 뒤집어 쓴다.
@@ -307,6 +317,7 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
     ...measuredPoses('npc-iris-shutter', irisSignalUrl, irisSignalData.frames),
   },
   jorn: {
+    'jorn-ladle': supperPoses['jorn-ladle']!,
     ...measuredPoses('npc-jorn-mirror', jornSignalUrl, jornSignalData.frames),
     // 15장 「꼬마 신호지기」 뒤: 노라와 나란히 서서 신호대를 본다
     'with-nora': {
@@ -315,6 +326,7 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
     },
   },
   nora: {
+    ...measuredPoses('npc-nora-mirror-signal', noraMirrorUrl, noraMirrorData.frames),
     'sun-song': {
       key: 'npc-nora-song', url: noraSignalUrl, frames: noraSignalData.frames,
       bodyHeight: noraSignalData.bodyHeight, fps: 3, onTalk: 'keep',

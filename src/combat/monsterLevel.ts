@@ -97,6 +97,11 @@ export function spawnLevel(map: MapId, index: number, range: LevelRange | undefi
 
 export interface ScalableStats { hp: number; damage: number; xp: number }
 
+/** level에서 싸울 때 체력이 정확히 hp가 되는 레벨 1 체력. 한 레벨로만 나오는 보스의 체력을 최종 값으로 적을 때 쓴다. */
+export function hpAtLevel(hp: number, level: number): number {
+  return hp / (1 + LEVEL_SCALE.hp * Math.max(0, level - 1));
+}
+
 /** 레벨에 맞춘 체력·공격력·경험치 (나머지 값은 그대로) */
 export function scaleMonster<T extends ScalableStats>(base: T, level: number): T {
   const steps = Math.max(0, level - 1);

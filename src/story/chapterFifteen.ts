@@ -94,8 +94,10 @@ function villagePeople(state: QuestState): NpcDef[] {
   }
   if (days === 1) {
     return [
-      stand('jorn', { x: SUPPER_TABLE.x - 130, y: SUPPER_TABLE.y + 10 }, 'right'), stand('iris', { x: SUPPER_TABLE.x + 140, y: SUPPER_TABLE.y + 10 }, 'left'),
-      stand('kairen', { x: SUPPER_TABLE.x + 40, y: SUPPER_TABLE.y - 95 }, 'down'), stand('nora', { x: SUPPER_TABLE.x - 60, y: SUPPER_TABLE.y + 120 }, 'up'),
+      { ...stand('jorn', { x: SUPPER_TABLE.x - 130, y: SUPPER_TABLE.y + 10 }, 'right'), storyAction: 'jorn-ladle' },
+      stand('iris', { x: SUPPER_TABLE.x + 140, y: SUPPER_TABLE.y + 10 }, 'left'),
+      { ...stand('kairen', { x: SUPPER_TABLE.x + 40, y: SUPPER_TABLE.y - 95 }, 'left'), storyAction: 'kairen-offer-bowl' },
+      stand('nora', { x: SUPPER_TABLE.x - 60, y: SUPPER_TABLE.y + 120 }, 'up'),
       stand('sun-villager-a', { x: SUPPER_TABLE.x + 290, y: SUPPER_TABLE.y + 90 }, 'left'), stand('sun-villager-b', { x: SUPPER_TABLE.x + 260, y: SUPPER_TABLE.y - 60 }, 'left'),
     ];
   }

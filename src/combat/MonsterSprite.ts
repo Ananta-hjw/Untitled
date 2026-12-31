@@ -28,6 +28,8 @@ import hagelDiagonalUrl from '../assets/chapter4/hagel/walk_diagonal-60.webp?url
 import hagelShieldUrl from '../assets/chapter4/hagel/shield-skills.webp?url';
 import hagelIdleUrl from '../assets/chapter4/hagel/sd_idle.webp?url';
 import executionerMotion from '../assets/monsters/corrosion-executioner/skill-motion-frames.json';
+import behemothUrl from '../assets/monsters/frost-behemoth/sd_idle.webp?url';
+import behemothData from '../assets/monsters/frost-behemoth/sd_idle-frames.json';
 import bearRearArt from '../assets/monsters/frost-mane/rear-skill-frames.json';
 import gardenerRearArt from '../assets/monsters/undying-gardener/rear-skill-frames.json';
 import { HAWK_STONE_ART } from './cliffHawkArt';
@@ -151,6 +153,11 @@ const SWAMP_MOUTH: Record<Direction8, [number, number]> = {
   'down-left': [-92, -112], 'down-right': [91, -112], 'up-left': [-99, -174], 'up-right': [98, -174],
 };
 /** Load only species that inhabit the current map; textures are reused on revisits. */
+const BEHEMOTH_ART = 'frost-behemoth-idle';
+export function preloadFrostBehemoth(scene: Phaser.Scene): void {
+  if (!scene.textures.exists(BEHEMOTH_ART)) scene.load.image(BEHEMOTH_ART, behemothUrl);
+}
+
 export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: EnemyKey }[]): void {
   const kinds = new Set(spawns.map(s => monsterKind(s.key)).filter((k): k is MonsterKind => !!k).map(ownArt));
   if (kinds.has('lotus-mother')) {
@@ -267,6 +274,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
   private houndBreathFrame?: number;
   private riverPose?: number;
   private riverDefeated = false;
+  private frostBehemoth = false;
   private special?: { name: string; next?: string; remaining: number };
   /** 걷기·공격 대신 보여 줄 기술 자세 (수로지기의 몸 굴리기, 정원지기의 기술): 프레임 이름 앞부분과 칸 번호 */
   private pose?: { name: string; index: number };
@@ -687,6 +695,14 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     return { x: at.x, y: at.y, angle: prop.angle };
   }
 
+  useFrostBehemothIdle(): void {
+    const frame = behemothData.frames[0]!;
+    const texture = this.scene.textures.get(BEHEMOTH_ART);
+    if (!texture.has(frame.name)) texture.add(frame.name, 0, frame.x, frame.y, frame.w, frame.h);
+    this.frostBehemoth = true;
+    this.showFrame();
+  }
+
   private showFrame(): void {
     if (this.hasLotusBudArt) return;
     if (this.kind === 'river-fish-hunter') {
@@ -763,6 +779,18 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
         this.image.setTexture(key).setOrigin(.5, 1)
           .setScale(MONSTERS.hagel.height / frame.cutHeight).setFlipX(flip);
         this.appliedKey = key; this.appliedFrame = '__BASE'; this.appliedFlip = flip;
+      }
+      return;
+    }
+    if (this.frostBehemoth && this.motion === 'idle' && this.attackPose === undefined) {
+      const frame = behemothData.frames[0]!;
+      const flip = this.direction.endsWith('left');
+      if (this.appliedKey !== BEHEMOTH_ART || this.appliedFlip !== flip) {
+        this.image.setTexture(BEHEMOTH_ART, frame.name).setOrigin(frame.originX, frame.originY)
+          .setScale(MONSTERS[this.kind].height / behemothData.bodyHeight).setFlipX(flip);
+        this.appliedKey = BEHEMOTH_ART;
+        this.appliedFrame = frame.name;
+        this.appliedFlip = flip;
       }
       return;
     }

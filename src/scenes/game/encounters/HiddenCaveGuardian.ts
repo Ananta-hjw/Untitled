@@ -12,6 +12,7 @@ import type { Encounter, EncounterDefinition, EncounterHost } from './Encounter'
 /** 굴 입구(y=850)에서 안쪽으로 조금 걸어 들어가면 수호자가 깨어난다 */
 const WAKE_Y = 760;
 const GUARDIAN_SCALE = 1.16;
+const FROST_RISE_MS = 420;
 
 export class HiddenCaveGuardian implements Encounter<Enemy> {
   private readonly host: EncounterHost<Enemy>;
@@ -53,6 +54,11 @@ export class HiddenCaveGuardian implements Encounter<Enemy> {
   private rise(def: CaveGuardian, now: number): Enemy {
     const { host } = this, { x, y } = CAVE_GUARDIAN_AT;
     const guardian = host.spawnStory(def.key, x, y, def.level);
+    const sprite = guardian.character.sprite;
+    if (def.id === 'hidden-frost-behemoth' && 'useFrostBehemothIdle' in sprite) {
+      guardian.interrupt(now, FROST_RISE_MS);
+      sprite.useFrostBehemothIdle();
+    }
     guardian.promote(def.hpScale, def.damageScale, def.tint, GUARDIAN_SCALE);
     guardian.skillsOf('frost-mane')?.start(now);
     guardian.skillsOf('ash-roller')?.start(now);
