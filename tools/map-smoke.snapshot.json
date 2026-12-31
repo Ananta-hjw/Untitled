@@ -239,7 +239,7 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "sanctum-void-door"
+    "sanctum-light-door"
    ],
    "doors": [],
    "exits": {
@@ -471,6 +471,33 @@
    },
    "stages": [
     "sunlit-village"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "dry-gully": {
+   "map": "dry-gully",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk"
+   ],
+   "spots": [
+    "gully-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "dry-gully"
    ],
    "companion": null,
    "shade": false,
@@ -759,6 +786,28 @@
    ],
    "spots": [
     "backwood-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "sanctum-outer-archive": {
+   "map": "sanctum-outer-archive",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "sanctum-outer-archive-way-out",
+    "sanctum-void-door"
    ],
    "doors": [],
    "exits": {},
@@ -2473,7 +2522,7 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "sanctum-void-door"
+    "sanctum-light-door"
    ],
    "doors": [],
    "exits": {
@@ -2705,6 +2754,33 @@
    },
    "stages": [
     "sunlit-village"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "dry-gully": {
+   "map": "dry-gully",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk"
+   ],
+   "spots": [
+    "gully-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "dry-gully"
    ],
    "companion": null,
    "shade": false,
@@ -2993,6 +3069,28 @@
    ],
    "spots": [
     "backwood-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "sanctum-outer-archive": {
+   "map": "sanctum-outer-archive",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "sanctum-outer-archive-way-out",
+    "sanctum-void-door"
    ],
    "doors": [],
    "exits": {},
@@ -4711,7 +4809,7 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "sanctum-void-door"
+    "sanctum-light-door"
    ],
    "doors": [],
    "exits": {
@@ -4943,6 +5041,33 @@
    },
    "stages": [
     "sunlit-village"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "dry-gully": {
+   "map": "dry-gully",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk"
+   ],
+   "spots": [
+    "gully-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "dry-gully"
    ],
    "companion": null,
    "shade": false,
@@ -5231,6 +5356,28 @@
    ],
    "spots": [
     "backwood-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "sanctum-outer-archive": {
+   "map": "sanctum-outer-archive",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "sanctum-outer-archive-way-out",
+    "sanctum-void-door"
    ],
    "doors": [],
    "exits": {},
@@ -6975,7 +7122,7 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "sanctum-void-door"
+    "sanctum-light-door"
    ],
    "doors": [],
    "exits": {
@@ -7207,6 +7354,33 @@
    },
    "stages": [
     "sunlit-village"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "dry-gully": {
+   "map": "dry-gully",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk"
+   ],
+   "spots": [
+    "gully-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "dry-gully"
    ],
    "companion": null,
    "shade": false,
@@ -7495,6 +7669,28 @@
    ],
    "spots": [
     "backwood-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "sanctum-outer-archive": {
+   "map": "sanctum-outer-archive",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "sanctum-outer-archive-way-out",
+    "sanctum-void-door"
    ],
    "doors": [],
    "exits": {},
@@ -14950,7 +15146,7 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "sanctum-void-door",
+    "sanctum-light-door",
     "story-stair-marks"
    ],
    "doors": [],
@@ -15013,7 +15209,7 @@
     "ward-beetle"
    ],
    "spots": [
-    "sanctum-void-door"
+    "sanctum-light-door"
    ],
    "doors": [],
    "exits": {
@@ -15038,7 +15234,7 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "sanctum-void-door",
+    "sanctum-light-door",
     "story-door-socket-0",
     "story-door-socket-1",
     "story-door-socket-2",
@@ -15069,7 +15265,7 @@
    ],
    "enemies": [],
    "spots": [
-    "sanctum-void-door",
+    "sanctum-light-door",
     "story-sanctum-pillar"
    ],
    "doors": [],
@@ -15097,7 +15293,7 @@
    ],
    "enemies": [],
    "spots": [
-    "sanctum-void-door",
+    "sanctum-light-door",
     "story-kneeling-warden"
    ],
    "doors": [],
@@ -15199,7 +15395,7 @@
    "enemies": [],
    "spots": [
     "orwen-asleep",
-    "sanctum-void-door"
+    "sanctum-light-door"
    ],
    "doors": [],
    "exits": {
@@ -15248,7 +15444,7 @@
    "enemies": [],
    "spots": [
     "orwen-asleep",
-    "sanctum-void-door"
+    "sanctum-light-door"
    ],
    "doors": [],
    "exits": {
@@ -20296,7 +20492,9 @@
     "closed-graben-house-north",
     "door-graben-barracks"
    ],
-   "doors": [],
+   "doors": [
+    "door-graben-barracks[progress]"
+   ],
    "exits": {
     "plateau-foot@0,1650": null,
     "graben-street@960,300": null,
@@ -20317,11 +20515,10 @@
   "graben-street": {
    "map": "graben-street",
    "npcs": [
-    "graben-clerk",
+    "graben-clerk[target]",
     "graben-medic",
     "graben-merchant",
     "graben-smith",
-    "iris",
     "razen[sub-new]"
    ],
    "enemies": [],
@@ -20336,7 +20533,9 @@
     "y": 832
    },
    "stages": [
-    "graben-street"
+    "chapter-sixteen-hints",
+    "graben-street",
+    "street-errands"
    ],
    "companion": null,
    "shade": false,
@@ -20344,7 +20543,9 @@
   },
   "in-graben-barracks": {
    "map": "in-graben-barracks",
-   "npcs": [],
+   "npcs": [
+    "iris[progress]"
+   ],
    "enemies": [],
    "spots": [
     "barracks-rules",
@@ -20359,7 +20560,9 @@
     "y": 832
    },
    "stages": [
-    "graben-barracks"
+    "chapter-sixteen-hints",
+    "graben-barracks",
+    "sparrow-desk"
    ],
    "companion": null,
    "shade": false,
@@ -20396,7 +20599,9 @@
     "y": 832
    },
    "stages": [
-    "graben-camp"
+    "chapter-sixteen-hints",
+    "graben-camp",
+    "water-yoke"
    ],
    "companion": null,
    "shade": false,
@@ -20424,6 +20629,7 @@
     "y": 832
    },
    "stages": [
+    "chapter-sixteen-hints",
     "sunlit-village",
     "sunlit-rescue"
    ],
@@ -20447,6 +20653,798 @@
    },
    "stages": [
     "jorn-cellar"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "참새 세 마리 편지": {
+  "graben-street": {
+   "map": "graben-street",
+   "npcs": [
+    "graben-clerk[target]",
+    "graben-medic",
+    "graben-merchant",
+    "graben-smith",
+    "razen[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben@960,2090": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "graben-street",
+    "street-errands"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [
+    "iris[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks",
+    "rest-graben"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "graben-barracks",
+    "sparrow-desk"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "참새 세 마리 겹쳐 보기": {
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [
+    "iris[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks",
+    "rest-graben",
+    "story-sparrow-overlay"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "graben-barracks",
+    "sparrow-desk"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "참새 세 마리 병실의 기억": {
+  "in-white-spring-hospice-ward": {
+   "map": "in-white-spring-hospice-ward",
+   "npcs": [
+    "lily-priest",
+    "linea",
+    "mirel"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-hospice-herb",
+    "door-hospice-prayer",
+    "exit-white-spring-hospice-ward"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "in-white-spring-hospice-ward",
+    "x": 770,
+    "y": 700
+   },
+   "stages": [
+    "in-white-spring-hospice-ward",
+    "linea-ward",
+    "ward-memory"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "세 줄이 만나는 곳 소식 값": {
+  "graben-street": {
+   "map": "graben-street",
+   "npcs": [
+    "graben-clerk[progress]",
+    "graben-medic",
+    "graben-merchant",
+    "graben-smith",
+    "iris[progress]",
+    "razen[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "story-faster-route",
+    "story-razen-price"
+   ],
+   "doors": [],
+   "exits": {
+    "graben@960,2090": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "graben-street",
+    "street-errands"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "세 줄이 만나는 곳 저녁": {
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "iris[progress]",
+    "jorn[target]",
+    "nora[sub-new]",
+    "sun-villager-a",
+    "sun-villager-b"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": "벽 밑의 밤길이다. 오늘은 마을에서 자고 가자"
+   },
+   "restart": {
+    "map": "sunlit-village",
+    "x": 2140,
+    "y": 2090
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "sunlit-village",
+    "sunlit-rescue",
+    "map-table"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "세 줄이 만나는 곳 지도": {
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "iris[progress]",
+    "jorn[sub-new]",
+    "nora[sub-new]",
+    "sun-villager-a",
+    "sun-villager-b"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-sunlit-cellar",
+    "story-three-lines"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": "지도부터 맞춰 보자. 거울 밭 옆 탁자다"
+   },
+   "restart": {
+    "map": "sunlit-village",
+    "x": 1380,
+    "y": 1420
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "sunlit-village",
+    "sunlit-rescue",
+    "map-table"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "세 줄이 만나는 곳 숙소": {
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [
+    "iris[progress]",
+    "kairen[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks",
+    "rest-graben"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "graben-barracks",
+    "sparrow-desk"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben-street": {
+   "map": "graben-street",
+   "npcs": [
+    "graben-clerk[sub-new]",
+    "graben-medic",
+    "graben-merchant",
+    "graben-smith",
+    "razen[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben@960,2090": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "graben-street",
+    "street-errands"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "막힘 모닥불": {
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [
+    "iris[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "plateau-origin-gate"
+   ],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": "밤 순찰조다. 이리스와 벽 밑에 있어야 한다",
+    "graben@3322,1200": "밤 순찰조다. 이리스와 벽 밑에 있어야 한다"
+   },
+   "restart": {
+    "map": "plateau-foot",
+    "x": 1210,
+    "y": 1020
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "plateau-foot",
+    "gully-rocks"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "막힘 돌 더미": {
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [
+    "iris[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "plateau-origin-gate",
+    "story-gully-rocks"
+   ],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": "밤 순찰조다. 이리스와 벽 밑에 있어야 한다",
+    "graben@3322,1200": "밤 순찰조다. 이리스와 벽 밑에 있어야 한다"
+   },
+   "restart": {
+    "map": "plateau-foot",
+    "x": 1210,
+    "y": 1020
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "plateau-foot",
+    "gully-rocks"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "막힘 따라 걷기": {
+  "dry-gully": {
+   "map": "dry-gully",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "gully-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "dry-gully",
+    "x": 640,
+    "y": 3080
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "dry-gully"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "막힘 신발 자국": {
+  "dry-gully": {
+   "map": "dry-gully",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "gully-way-out",
+    "story-small-footprint"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "dry-gully",
+    "x": 910,
+    "y": 1540
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "dry-gully"
+   ],
+   "companion": "iris",
+   "shade": true,
+   "errors": []
+  }
+ },
+ "막힘 구르는 비탈": {
+  "dry-gully": {
+   "map": "dry-gully",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "gully-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "dry-gully",
+    "x": 1060,
+    "y": 1400
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "dry-gully"
+   ],
+   "companion": "iris",
+   "shade": true,
+   "errors": []
+  }
+ },
+ "막힘 끊긴 계단": {
+  "dry-gully": {
+   "map": "dry-gully",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "gully-way-out",
+    "story-broken-stairs"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "dry-gully",
+    "x": 1540,
+    "y": 846
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "dry-gully"
+   ],
+   "companion": "iris",
+   "shade": true,
+   "errors": []
+  }
+ },
+ "막힘 숙소": {
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [
+    "iris[progress]",
+    "kairen[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks",
+    "rest-graben"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "graben-barracks",
+    "sparrow-desk"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben-camp": {
+   "map": "graben-camp",
+   "npcs": [
+    "benya",
+    "bram",
+    "hanna[sub-new]",
+    "ida",
+    "orsa",
+    "pio[sub-new]",
+    "toma"
+   ],
+   "enemies": [
+    "ash-roller",
+    "frost-wolf",
+    "rock-shell"
+   ],
+   "spots": [
+    "camp-time-vault",
+    "story-water-yoke"
+   ],
+   "doors": [],
+   "exits": {
+    "graben@80,1040": null,
+    "stone-gorge@3010,700": null,
+    "sunlit-village@2270,1880": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "graben-camp",
+    "water-yoke"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "cliff-hawk"
+   ],
+   "spots": [
+    "plateau-origin-gate"
+   ],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": null,
+    "graben@3322,1200": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "plateau-foot",
+    "gully-rocks"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "dry-gully": {
+   "map": "dry-gully",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk"
+   ],
+   "spots": [
+    "gully-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "dry-gully"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "막힘 끝": {
+  "graben": {
+   "map": "graben",
+   "npcs": [
+    "graben-gatekeeper",
+    "graben-knight-a",
+    "graben-knight-b[sub-new]",
+    "graben-mason",
+    "kairen"
+   ],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks"
+   ],
+   "doors": [],
+   "exits": {
+    "plateau-foot@0,1650": null,
+    "graben-street@960,300": null,
+    "graben-camp@2140,1640": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben-street": {
+   "map": "graben-street",
+   "npcs": [
+    "graben-clerk[sub-new]",
+    "graben-medic",
+    "graben-merchant",
+    "graben-smith",
+    "iris",
+    "razen[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben@960,2090": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "graben-street",
+    "street-errands"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks",
+    "rest-graben"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "graben-barracks",
+    "sparrow-desk"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben-camp": {
+   "map": "graben-camp",
+   "npcs": [
+    "benya",
+    "bram",
+    "hanna[sub-new]",
+    "ida",
+    "orsa",
+    "pio[sub-new]",
+    "toma"
+   ],
+   "enemies": [
+    "ash-roller",
+    "frost-wolf",
+    "rock-shell"
+   ],
+   "spots": [
+    "camp-time-vault"
+   ],
+   "doors": [],
+   "exits": {
+    "graben@80,1040": null,
+    "stone-gorge@3010,700": null,
+    "sunlit-village@2270,1880": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "graben-camp",
+    "water-yoke"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "jorn[sub-new]",
+    "nora[sub-new]",
+    "sun-villager-a",
+    "sun-villager-b"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "sunlit-village",
+    "sunlit-rescue"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "plateau-foot": {
+   "map": "plateau-foot",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk",
+    "cliff-hawk"
+   ],
+   "spots": [
+    "plateau-origin-gate"
+   ],
+   "doors": [],
+   "exits": {
+    "pilgrim-gorge@0,1200": null,
+    "graben@3322,1200": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "plateau-foot",
+    "gully-rocks"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "dry-gully": {
+   "map": "dry-gully",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "ash-roller",
+    "ash-roller",
+    "cliff-hawk",
+    "cliff-hawk"
+   ],
+   "spots": [
+    "gully-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "chapter-sixteen-hints",
+    "dry-gully"
    ],
    "companion": null,
    "shade": false,
