@@ -13,6 +13,9 @@ import { EMBERS_QUEST, WARD_QUEST, wardStep } from './chapterTenSteps.ts';
 import { HOSPICE_WARD } from '../world/hospiceRooms.ts';
 import { TOWER_NIGHT_AT, VILLAGE_ARRIVAL, VILLAGE_NIGHT_AT } from './chapterFourteen.ts';
 import { GUEST_QUEST, LETTER_QUEST, SUN_QUEST } from './chapterFourteenSteps.ts';
+import { BARRACKS_BY_DAY, PATROL_SUPPER_AT, VILLAGE_DUSK_AT, VILLAGE_MORNING_AT } from './chapterSixteen.ts';
+import { GULLY_QUEST, LINES_QUEST, SPARROW_QUEST } from './chapterSixteenSteps.ts';
+import { DRY_GULLY, GULLY_ENTRY } from '../world/dryGully.ts';
 import { CELLAR_RETRY, DESCENDER_RETRY, RESCUE_ARRIVAL, STREET_NEXT_DAY } from './chapterFifteen.ts';
 import { BEACON_QUEST, CELLAR_QUEST, DAYS_QUEST } from './chapterFifteenSteps.ts';
 import { CELLAR_ENTRY, JORN_CELLAR } from '../world/jornCellar.ts';
@@ -206,6 +209,10 @@ export function talkStepScenes(result: TalkResult | undefined, state: QuestState
   if (result.progressed?.id === CELLAR_QUEST && step?.npc === 'nora') {
     scenes.push({ kind: 'travel', map: SUNLIT_VILLAGE, at: { ...CELLAR_RETRY } });
   }
+  // 16장 메인 2: 요른의 공책을 보고 마을에서 하룻밤 잔다.
+  if (result.progressed?.id === LINES_QUEST && step?.npc === 'jorn') {
+    scenes.push(morning(VILLAGE_MORNING_AT, SUNLIT_VILLAGE, { title: '이튿날 아침', sub: '해받이 마을 거울 밭 · 탁자에 지도를 폈다' }));
+  }
   // 13장 메인 1: 신고를 읽고 곧바로 바위 협곡으로.
   if (result.progressed?.id === KNOCK_QUEST && knockStep(state) === 1) {
     scenes.push(morning(GORGE_FROM_CAMP, STONE_GORGE, { title: '바위 협곡', sub: '그날 한낮 · 그라벤 석공들의 채석장' }, 'graben-camp'));
@@ -342,6 +349,15 @@ export function completionScenes(completed: QuestDef, next?: QuestDef): TalkScen
     // 15장 메인 3: 숙소 규칙판에 새 줄을 적으며 15장과 3부를 마친다. 장 끝 카드가 뒤따른다.
     case DAYS_QUEST:
       return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 15장 끝 · 3부 끝${next ? ` → ${next.title}` : ''}` }];
+    // 16장 메인 1: 이리스가 앉혀서 밥부터 먹이고, 그다음에 라젠을 찾아간다.
+    case SPARROW_QUEST:
+      return [morning(STREET_NEXT_DAY, GRABEN_STREET, { title: '밥을 먹고', sub: '그라벤 종탑 거리 · 이리스와 라젠을 찾아간다' }, 'graben-barracks')];
+    // 16장 메인 2: 밤 순찰조가 되어 벽 밑의 모닥불로.
+    case LINES_QUEST:
+      return [morning(PATROL_SUPPER_AT, PLATEAU_FOOT, { title: '그날 저녁', sub: '벽 밑 길 · 순찰조의 모닥불' }, 'graben-barracks')];
+    // 16장 메인 3: 카이렌이 「막힘」 두 글자를 내려다보며 16장을 마친다. 장 끝 카드가 뒤따른다.
+    case GULLY_QUEST:
+      return [{ kind: 'callout', text: `퀘스트 완료: ${completed.title} · 16장 끝${next ? ` → ${next.title}` : ''}` }];
     // 퀘스트 8을 마치면 그날 밤으로 넘어간다(퀘스트 9: 진짜 종소리에 토비가 사라진다).
     case 'two-bells':
       return [morning(FERRY_NIGHT_START, 'ferry-village', THAT_NIGHT_CAPTION)];
@@ -396,6 +412,19 @@ export function inspectScenes(spot: InspectSpot, islandBefore: number | undefine
     // 15장 메인 3: 국을 먹고 이튿날 그라벤으로 돌아온다.
     case 'supper-again':
       return [morning(STREET_NEXT_DAY, GRABEN_STREET, { title: '이튿날', sub: '그라벤 종탑 거리 · 명령서보다 먼저 돌아왔다' }, 'graben-barracks')];
+    // 16장: 겹친 편지 너머의 며칠 전, 다시 숙소. 라젠의 소식을 듣고 저녁의 해받이 마을, 이튿날의 숙소. 열린 돌 더미 안, 사흘째 낮의 숙소.
+    case 'sparrow-overlay':
+      return [morning(WARD_AT_NIGHT, HOSPICE_WARD, { title: '며칠 전', sub: '하얀 샘 치유원 병실 · 리네아의 창가' })];
+    case 'ward-memory':
+      return [morning(BARRACKS_BY_DAY, GRABEN_BARRACKS, { title: '다시, 그라벤', sub: '기사단 숙소 · 겹친 편지를 손에 들고' }, 'graben-barracks')];
+    case 'razen-price':
+      return [morning(VILLAGE_DUSK_AT, SUNLIT_VILLAGE, { title: '그날 저녁', sub: '해받이 마을 · 이리스와 반나절을 걸었다' })];
+    case 'three-lines':
+      return [morning(BARRACKS_BY_DAY, GRABEN_BARRACKS, { title: '이튿날 낮', sub: '그라벤 기사단 숙소 · 카이렌이 서류를 보고 있다' }, 'graben-barracks')];
+    case 'gully-rocks':
+      return [morning(GULLY_ENTRY, DRY_GULLY, { title: '그날 밤', sub: '마른 물골 · 돌 더미 뒤에 골짜기가 있었다' })];
+    case 'broken-stairs':
+      return [morning(BARRACKS_BY_DAY, GRABEN_BARRACKS, { title: '사흘째 낮', sub: '그라벤 기사단 숙소 · 순찰을 마치고 돌아왔다' }, 'graben-barracks')];
     // 9장 메인 1: 찻물을 마시고 쉼터에서 하룻밤, 이튿날 나루로. 강을 건너면 하얀 수레가 기다리는 동쪽 강변.
     case 'dor-tea':
       return [morning(FERRY_ARRIVAL, 'ferry-village', { title: '이튿날 한낮', sub: '물안개 나루 · 강바람이 분다' }, 'shelter')];

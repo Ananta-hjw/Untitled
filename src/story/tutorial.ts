@@ -19,7 +19,7 @@ export type LessonId = 'dodge' | 'parry' | 'potion' | 'resonance' | 'charge-parr
 /** 땅 위에 그려 보여 주는 범위 안내 */
 export type RangeHintId = 'attack-range' | 'parry-range';
 /** 처음 맞붙는 특별한 싸움 앞에서 한 번 띄우는 안내 창 */
-export type FightGuideId = 'mist-holdout' | 'hagel-trial' | 'ward-visitor' | 'shield-line' | 'two-gaps' | 'pio-spar' | 'ceiling-hold' | 'stone-clad' | 'shutter-watch' | 'roof-swarm' | 'wall-descender';
+export type FightGuideId = 'mist-holdout' | 'hagel-trial' | 'ward-visitor' | 'shield-line' | 'two-gaps' | 'pio-spar' | 'ceiling-hold' | 'stone-clad' | 'shutter-watch' | 'roof-swarm' | 'wall-descender' | 'rolling-slope';
 export type GuideId = LessonId | RangeHintId | FightGuideId;
 /** 반짝여 알려 줄 버튼 */
 export type GuideButton = 'attack' | 'dodge' | 'block' | 'item' | 'resonance';
@@ -269,6 +269,15 @@ export const FIGHT_GUIDES: Readonly<Record<FightGuideId, FightGuide>> = {
     ], [
       '놈이 떨어지면 카이렌이 저절로 눌러 틈을 늘려 줍니다. 여섯 번뿐이지만, 다 써도 틈은 짧게 납니다.',
       '놈이 절벽 위로 달아나면 요른과 이리스가 신호대에 불을 켭니다. 불빛 밑으로 떨어지니 비켜섰다가 치세요.',
+    ]],
+  },
+  // 16장 메인 3 (combat/rollingSlope.ts)
+  'rolling-slope': {
+    id: 'rolling-slope', badge: '싸움 안내 · 이리스와 함께', title: '구르는 비탈',
+    pages: [[
+      '잿돌 구르미의 등은 칼을 튕깁니다. 어딘가에 부딪혀 뒤집히면 무른 배가 드러나고, 그때 베면 됩니다.',
+      '벼랑 매가 떨군 돌은 잠시 길에 남습니다. 돌을 사이에 두고 서면 구르미가 돌에 부딪힙니다.',
+      '금 간 바위 뿌리 둘을 파쇄 일격으로 치면 바위 턱이 솟습니다. 골짜기의 벽에 부딪히게 하거나, 구르는 순간 정밀하게 받아쳐도 뒤집힙니다.',
     ]],
   },
   // 12장 서브 2 (combat/pioSpar.ts)

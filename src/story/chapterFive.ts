@@ -14,6 +14,7 @@ import { CLOUDED_BASIN, CORNER_BED, HOSPICE_HERB_ROOM, HOSPICE_WARD, HOSPICE_PRA
 import { leftForWhiteCart } from './chapterNine.ts';
 import { visitorCast } from './chapterEleven.ts';
 import { CHAPTER_TEN_CAST, whiteSpringCast } from './chapterTen.ts';
+import { memoryCast } from './wardMemory.ts';
 import { CHAPTER_SIX_INSPECTIONS, CHAPTER_SIX_SPOT_LABELS, chapterSixSpots } from './chapterSix.ts';
 import { CLOUDED_FOES, MIREL_AT_SPRING, SPRING_FROM_HOSPICE, SPRING_ROOTS } from '../world/springSource.ts';
 import {
@@ -200,8 +201,8 @@ function hospiceMirel(state: QuestState): NpcDef | undefined {
 export function chapterFiveNpcs(state: QuestState, map: MapId): NpcDef[] | undefined {
   const residents = residentNpcs(state, map);
   if (!residents) return undefined;
-  // 10장에 온 사람들과, 11장에 밤마다 들르는 손님
-  const casts = [whiteSpringCast(state, map), visitorCast(state, map)].filter(cast => cast !== undefined);
+  // 10장에 온 사람들과, 11장에 밤마다 들르는 손님, 16장의 며칠 전
+  const casts = [whiteSpringCast(state, map), visitorCast(state, map), memoryCast(state, map)].filter(cast => cast !== undefined);
   const gone = leftForWhiteCart(state, map);
   const stand = casts.flatMap(cast => cast.stand).map(s => {
     const placed = at(CHAPTER_FIVE_CAST.find(d => d.id === s.id)!, s.at, s.facing);

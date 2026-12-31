@@ -29,6 +29,7 @@ import type { MorningCaption } from './Transitions';
 import { CartRide, type CartRideTools } from './CartRide';
 import { ForgeBellows, type ForgeBellowsTools } from './ForgeBellows';
 import { RiverCrossing, type RiverCrossingTools } from './RiverCrossing';
+import { StageGame, type StageGameTools } from './StageGame';
 import { FestivalGames, type FestivalGameTools } from './FestivalGames';
 import { hideScreenUi, restoreScreenUi, type Hideable } from './screenUi';
 
@@ -87,6 +88,7 @@ export interface CutsceneHost {
   readonly cartTools: CartRideTools;
   readonly forgeTools: ForgeBellowsTools;
   readonly crossingTools: RiverCrossingTools;
+  readonly stageGameTools: StageGameTools;
 }
 
 /** 짧은 연출에서 시온이 걷는 빠르기 (쓰지는 않지만 대본 실행기가 받는다) */
@@ -118,6 +120,8 @@ export class Cutscenes {
   readonly forgeBellows: ForgeBellows;
   /** 9장 「강과 고개를 넘어」의 강 건너기 */
   readonly riverCrossing: RiverCrossing;
+  /** 맵 연출이 직접 여는 놀이 (16장의 탁자 놀이와 물지게) */
+  readonly stageGame: StageGame;
 
   constructor(host: CutsceneHost) {
     this.host = host;
@@ -125,10 +129,11 @@ export class Cutscenes {
     this.cartRide = new CartRide(host, host.cartTools);
     this.forgeBellows = new ForgeBellows(host, host.forgeTools);
     this.riverCrossing = new RiverCrossing(host, host.crossingTools);
+    this.stageGame = new StageGame(host, host.stageGameTools);
   }
 
   /** 지금 게임을 멈추고 하는 놀이 (연 날리기, 축제 놀이, 손수레 밀기) */
-  get miniGame(): MiniGame | undefined { return this.kiteStage ?? this.festivalGames.stage ?? this.cartRide.stage ?? this.forgeBellows.stage ?? this.riverCrossing.stage; }
+  get miniGame(): MiniGame | undefined { return this.kiteStage ?? this.festivalGames.stage ?? this.cartRide.stage ?? this.forgeBellows.stage ?? this.riverCrossing.stage ?? this.stageGame.stage; }
 
   /** 게임 시계로 대본과 연출 그림을 한 걸음 돌린다. */
   update(time: number): void {

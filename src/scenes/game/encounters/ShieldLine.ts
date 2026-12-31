@@ -3,6 +3,7 @@
 import { insideArena } from '../../../combat/bossArena.ts';
 import { ORDER_CALLS, SHIELD_LINE, ShieldLineRun, type ShieldEvent } from '../../../combat/shieldLine.ts';
 import { patrolOnPlateau, shieldLineActive } from '../../../story/chapterElevenSteps.ts';
+import { patrolSupper } from '../../../story/chapterSixteenSteps.ts';
 import { SHIELD_ARENA } from '../../../world/plateauFoot.ts';
 import type { Enemy } from '../../../combat/Enemy';
 import type { Point } from '../../../world/maps';
@@ -20,7 +21,7 @@ export class ShieldLine implements Encounter<Enemy> {
 
   private get active(): boolean { return shieldLineActive(this.host.quests()); }
 
-  quietMap(): boolean { return patrolOnPlateau(this.host.quests()); }
+  quietMap(): boolean { const quests = this.host.quests(); return patrolOnPlateau(quests) || patrolSupper(quests); }
   owns(enemy: Enemy): boolean { return this.foes.includes(enemy); }
   busy(): boolean { return !!this.run; }
   exitBlock(): string | undefined { return this.active ? '방패선을 두고 갈 수는 없어' : undefined; }

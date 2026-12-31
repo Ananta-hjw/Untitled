@@ -14,6 +14,7 @@ import {
 } from './chapterTwelveSteps.ts';
 import { partyAtGorge } from './chapterThirteenSteps.ts';
 import { irisAway } from './chapterFifteenSteps.ts';
+import { irisOnLeave } from './chapterSixteenSteps.ts';
 import { guestStep, towerNight, villageStay } from './chapterFourteenSteps.ts';
 import type { DialogueLine } from './dialogues.ts';
 import type { QuestState } from './quests.ts';
@@ -89,8 +90,8 @@ const CAMP_IDA_AT: Point = { x: 960, y: 870 };
 /** 이리스가 12장 동안 종탑 거리에 나와 있어야 하는지 (그렇지 않으면 기사단 숙소에 있다) */
 export function irisOnGrabenStreet(state: QuestState): boolean {
   // 14장: 카이렌에게 휴가를 여쭈러 광장에 함께 가 있거나, 해받이 마을에 가 있다.
-  // 15장: 해받이 마을을 구하러 떠날 채비를 하거나 그 마을에 가 있다.
-  if (partyAtGorge(state) || guestStep(state) === 4 || villageStay(state) || irisAway(state)) return false;
+  // 15장: 해받이 마을을 구하러 떠날 채비를 하거나 그 마을에 가 있다. 16장: chapterSixteen.ts가 따로 세운다.
+  if (partyAtGorge(state) || guestStep(state) === 4 || villageStay(state) || irisAway(state) || irisOnLeave(state)) return false;
   const token = tokenStep(state);
   if (token === 2 || token === 4) return true;
   if (curfewStep(state) !== undefined) return true;
@@ -143,7 +144,7 @@ export function chapterTwelveNpcs(state: QuestState, map: MapId): NpcDef[] {
       ];
     }
     case GRABEN_BARRACKS:
-      return !irisOnGrabenStreet(state) && guestStep(state) !== 4 && !firstBountyActive(state) && !partyAtGorge(state) && !villageStay(state) && !irisAway(state)
+      return !irisOnGrabenStreet(state) && guestStep(state) !== 4 && !firstBountyActive(state) && !partyAtGorge(state) && !villageStay(state) && !irisAway(state) && !irisOnLeave(state)
         ? [{ id: 'iris', name: '이리스', role: '그라벤 정찰병', skin: 'graben-folk', visualSkin: 'iris', height: 145, dialogue: 'npc-iris', x: BARRACKS_DESK.x - 150, y: BARRACKS_DESK.y + 60, facing: 'down-right' }]
         : [];
     default:

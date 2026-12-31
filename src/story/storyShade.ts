@@ -10,6 +10,7 @@ import { gorgeDusk } from './chapterThirteenSteps.ts';
 import { curfewDusk } from './chapterTwelveSteps.ts';
 import { grabenNight, letterDusk, villageDusk, villageNight } from './chapterFourteenSteps.ts';
 import { beforeDeparture, descenderActive, reliefNight, rescueDawn } from './chapterFifteenSteps.ts';
+import { gullyNight, jornDusk, patrolSupper } from './chapterSixteenSteps.ts';
 import { wardNight } from './chapterTenSteps.ts';
 import { HOSPICE_HERB_ROOM, HOSPICE_WARD } from '../world/hospiceRooms.ts';
 import { springPromiseStep } from './chapterFive.ts';
@@ -73,6 +74,9 @@ export function shadeFor(quests: QuestState, map: MapId, interior: boolean, arri
   if ((map === 'graben-street' || map === 'graben' || map === 'in-graben-barracks') && beforeDeparture(quests)) return interior ? 'ferry-night-indoor' : 'ferry-night';
   if (map === 'sunlit-village' && (rescueDawn(quests) || descenderActive(quests))) return 'dusk';
   if (map === 'sunlit-village' && reliefNight(quests)) return 'camp-night';
+  // 16장: 요른을 찾아간 저녁, 벽 밑의 저녁과 마른 물골의 밤
+  if ((map === 'sunlit-village' && jornDusk(quests)) || (map === 'plateau-foot' && patrolSupper(quests))) return 'dusk';
+  if (map === 'dry-gully' && gullyNight(quests)) return 'camp-night';
   if (map === 'white-spring-town' && !interior
     && (springPromiseStep(quests) === 7 || (quests['return-square']?.status === 'active' && (quests['return-square'].step ?? 0) === 0))) return 'dusk';
   if ((isDusk(quests) || (ferryDusk(quests) && map === 'ferry-village')) && !interior) return 'dusk';

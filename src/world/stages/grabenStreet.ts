@@ -15,6 +15,7 @@ import {
   bountyBoardOpen, chapterTwelveDone, CURFEW_QUEST, curfewDusk, curfewNight, curfewStep, firstBountyActive, tokenStep,
 } from '../../story/chapterTwelveSteps';
 import { CHAPTER_FOURTEEN_FOLK, LETTER_CLOTH, chapterFourteenNpcs } from '../../story/chapterFourteen';
+import { chapterSixteenNpcs } from '../../story/chapterSixteen';
 import { chapterFifteenDone, chapterFifteenStarted, daysStep } from '../../story/chapterFifteenSteps';
 import { DESKS, DESK_DONE, DESK_ORDER, DESK_WRONG, STAMPS, THREE_DAYS_SPOT_ID, desk, type DeskId, type Stamp } from '../../story/threeDaysRoad';
 import { chapterFourteenDone, letterDusk, letterStep, razenAtGraben, towerNight, vouching } from '../../story/chapterFourteenSteps';
@@ -111,7 +112,7 @@ class GrabenStreetStage implements MapStage {
   sync(): void {
     if ((curfewStep(this.ctx.quests) ?? 0) > 1) this.patrol.settle();
     this.refreshVisuals();
-    syncPeople(this.ctx, [...chapterTwelveNpcs(this.ctx.quests, this.ctx.mapId), ...chapterFourteenNpcs(this.ctx.quests, this.ctx.mapId)], id => STREET_FOLK_IDS.has(id));
+    syncPeople(this.ctx, [...chapterTwelveNpcs(this.ctx.quests, this.ctx.mapId), ...chapterFourteenNpcs(this.ctx.quests, this.ctx.mapId), ...chapterSixteenNpcs(this.ctx.quests, this.ctx.mapId)], id => STREET_FOLK_IDS.has(id));
   }
 
   dialogueCue(talk: StageTalk): ((line?: number) => void) | undefined {

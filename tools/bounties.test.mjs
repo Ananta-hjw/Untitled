@@ -51,6 +51,8 @@ test('여러 건을 동시에 수주하고 한 번에 보고할 수 있으며, 6
     [ROSTER_QUEST]: { status: 'done', count: 1, step: 5 },
   };
   assert.equal(activeBountiesOnMap(save, afterMain2, 'plateau-foot').length, 3);
+  assert.deepEqual([0, 1, 2].map(step => activeBountiesOnMap(save, { ...afterMain2, 'blocked-gully': { status: 'active', count: 0, step } }, 'plateau-foot').length), [0, 0, 3],
+    '16장의 밤 순찰조가 모닥불에 모인 동안에는 현상금 마물이 끼어들지 않는다');
   assert.equal(activeBountiesOnMap(save, afterMain2, 'pilgrim-gorge').length, 1);
   assert.equal(activeBountiesOnMap(save, afterMain2, 'graben-camp').length, 2);
 

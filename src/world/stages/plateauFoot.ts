@@ -10,6 +10,7 @@ import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import { CHAPTER_ELEVEN_FOLK, KAIREN_IN_LINE, LINE_KNIGHTS, MIRROR_SIGNAL_ID, chapterElevenNpcs, iris } from '../../story/chapterEleven';
 import { patrolStep, shieldLineActive } from '../../story/chapterElevenSteps';
+import { chapterSixteenNpcs } from '../../story/chapterSixteen';
 import { hero } from '../../story/chapterSixParts';
 import { BOARD, FACINGS, FACING_NAMES, MIRRORS, MIRROR_ROCKS, MirrorSignal, type Cell } from '../../story/mirrorSignal';
 import { PuzzleHint } from '../../story/puzzleHint';
@@ -119,7 +120,7 @@ class PlateauFoot implements PlateauFootStage {
   sync(quests: QuestState): void {
     this.lightFire(quests);
     // 싸우는 동안의 자리는 구령이 정한다. 동료로 싸우는 이리스는 동료 쪽이 세운다.
-    syncPeople(this.ctx, chapterElevenNpcs(quests, this.ctx.mapId), id => FOLK_IDS.has(id));
+    syncPeople(this.ctx, [...chapterElevenNpcs(quests, this.ctx.mapId), ...chapterSixteenNpcs(quests, this.ctx.mapId)], id => FOLK_IDS.has(id));
   }
 
   update(now: number, dt: number): void {

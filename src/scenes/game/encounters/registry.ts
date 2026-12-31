@@ -27,6 +27,7 @@ import { PIO_SPAR_ENCOUNTER } from './PioSpar.ts';
 import { CEILING_HOLD_ENCOUNTER } from './CeilingHold.ts';
 import { HILL_STIRS_ENCOUNTER } from './HillStirs.ts';
 import { STONE_CLAD_ENCOUNTER } from './StoneClad.ts';
+import { ROLLING_SLOPE_ENCOUNTER } from './RollingSlope.ts';
 import { ROOF_SWARM_ENCOUNTER } from './RoofSwarm.ts';
 import { WALL_DESCENDER_ENCOUNTER } from './WallDescender.ts';
 import { HIDDEN_CAVE_GUARDIAN } from './HiddenCaveGuardian.ts';
@@ -61,6 +62,7 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'stone-gorge': [HILL_STIRS_ENCOUNTER, STONE_CLAD_ENCOUNTER],
   'old-mine': [CEILING_HOLD_ENCOUNTER],
   // 14장 메인 2: 신호를 보내는 동안 등불 지키기, 15장: 지붕 위의 떼와 보스 벽을 내려온 자
+  'dry-gully': [ROLLING_SLOPE_ENCOUNTER],
   'sunlit-village': [SHUTTER_WATCH_ENCOUNTER, ROOF_SWARM_ENCOUNTER, WALL_DESCENDER_ENCOUNTER],
   // 탐색 능력 수호자가 지키는 숨은 굴 9곳
   'ridge-cave': [HIDDEN_CAVE_GUARDIAN],

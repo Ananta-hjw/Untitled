@@ -135,6 +135,7 @@ export function regionOf(mapId: MapId): RegionId {
   if (mapId.startsWith('in-graben-') || mapId === 'graben-street') return 'graben';
   if (mapId.startsWith('in-') || mapId === 'village-north') return 'village';
   if (mapId === 'old-mine') return 'stone-gorge';
+  if (mapId === 'dry-gully') return 'plateau-foot'; // 벽 밑 길의 돌 더미 뒤
   const cave = HIDDEN_CAVES.find(c => c.id === mapId);
   if (cave) return regionOf(cave.outside.map);
   if (mapId === 'north-ruins-sanctum') return 'north-ruins'; // 외곽 회랑의 돌문 안

@@ -13226,3 +13226,168 @@ test('기억 속의 대련: 이기거나 겨루기를 마치면 결과를 보여
   }
   await evaluate(`__saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.save'); __saves.removeItem('untitled-rpg.inventory'); __saves.removeItem('untitled-rpg.boss-rematch'); true`);
 });
+
+// ---------------------------------------------------------------- 16장 「참새 세 마리」
+const SPARROW_KIT = `
+  const game = () => s.miniGame;
+  /** 화면에 뜬 놀이의 단추를 이름으로 누른다 (같은 이름이 여럿이면 몇 번째인지) */
+  const press = (label, nth = 0) => {
+    const found = [], walk = list => { for (const o of list) { if (o.type === 'Text' && o.text === label && o.visible) found.push(o); if (o.list) walk(o.list); } };
+    walk(s.children.list);
+    if (!found[nth]) throw Error('없는 단추: ' + label);
+    found[nth].emit('pointerup'); step(2);
+  };
+  const played = async () => { for (let i = 0; i < 300 && game(); i++) step(2); step(2); };
+`;
+
+test('16장 메인 1: 얇은 종이 석 장을 겹치면 한 줄이 떠오르고, 며칠 전의 병실을 보고 숙소로 돌아온다', { timeout: 170000 }, async () => {
+  await load('in-graben-barracks&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}${RESCUE_KIT}${SPARROW_KIT}
+    const at = () => stepOf('three-sparrows');
+    await open('in-graben-barracks', 'three-sparrows', { x: 820, y: 700, step: 1 });
+    talk('story-sparrow-letter'); flush(); step(2);
+    const read = at();
+    talk('story-sparrow-overlay'); step(20);
+    const table = !!game(), hud = s.hud.calloutActive;
+    press('그만두기'); step(4);
+    const quit = { open: !!game(), step: at() };
+    talk('story-sparrow-overlay'); step(20);
+    press('창에 대 보기'); step(4);
+    const wrong = { open: !!game(), done: game().overlay.solved === true };
+    for (let i = 0; i < 2; i++) for (let k = 0; k < 12; k++) {
+      const sheet = game().overlay.sheets[i + 1];
+      if (sheet.turn === 0 && !sheet.flipped) break;
+      press(sheet.flipped ? '뒤집기' : '돌리기', i);
+    }
+    press('창에 대 보기'); await played();
+    const spoke = s.dialogue.isOpen;
+    flush(); await ready('in-white-spring-hospice-ward', () => at() === 3);
+    step(6);
+    const memory = { hero: s.player.visible, people: s.npcs.map(n => n.def.id).sort(), talking: s.dialogue.isOpen };
+    flush(); await ready('in-graben-barracks', () => at() === 4);
+    step(4);
+    const back = { hero: s.player.visible, iris: !!s.npcById('iris') };
+    talk('npc-iris'); flush(); await ready('graben-street');
+    return { read, table, quit, wrong, spoke, memory, back, end: at(), next: stepOf('three-lines'), keepsake: s.inventory.items['overlaid-letter'] };
+  })()`, 155000);
+  assert.deepEqual(result, { read: 2, table: true, quit: { open: false, step: 2 }, wrong: { open: true, done: false }, spoke: true,
+    memory: { hero: false, people: ['lily-priest', 'linea', 'mirel'], talking: true }, back: { hero: true, iris: true }, end: 'done', next: 0, keepsake: 1 });
+});
+
+test('16장 메인 2: 라젠의 값을 돈이나 이야기로 치르고, 지도에서 다른 놈의 것을 치우고 세 줄을 맞춘다', { timeout: 170000 }, async () => {
+  await load('graben-street&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}${RESCUE_KIT}${SPARROW_KIT}
+    const { RAZEN_PRICE_TEXT } = await import('/src/story/chapterSixteen.ts');
+    const at = () => stepOf('three-lines');
+    __saves.setItem('untitled-rpg.inventory', JSON.stringify({ version: 1, gold: 100, items: {} }));
+    // 벽 밑 길의 현상금을 받아 두어도 순찰조의 모닥불에는 나오지 않는다
+    __saves.setItem('untitled-rpg.bounties', JSON.stringify({ status: { 'wall-roller': 'accepted', 'cliff-plume': 'accepted' }, badgeClaimed: false }));
+    await open('graben-street', 'three-lines', { x: 1400, y: 1600, step: 0 });
+    talk('npc-razen'); flush(); step(4);
+    const haggling = { step: at(), talkable: s.interactables.some(p => p.id === 'npc-razen') };
+    chosen('story-razen-price', RAZEN_PRICE_TEXT.pay);
+    const short = { step: at(), gold: s.inventory.gold };
+    chosen('story-razen-price', RAZEN_PRICE_TEXT.tell);
+    await ready('sunlit-village', () => at() === 2);
+    step(4);
+    const dusk = s.interactables.some(p => p.id === 'story-three-lines');
+    talk('npc-jorn'); flush(); await ready('sunlit-village', () => at() === 3);
+    step(4); talk('story-three-lines'); flush(); step(20);
+    const table = !!game();
+    press('다른 놈의 것'); const kept = game().lines.traces.length;
+    game().pick(game().lines.traces.find(t => t.id === 'frame')); press('다른 놈의 것');
+    const left = game().lines.traces.length;
+    for (let i = 0; i < 40; i++) {
+      const trace = game()?.lines.traces.find(t => !game().lines.fits(t.id)); if (!trace) break;
+      game().pick(trace); press('줄 돌리기');
+    }
+    await played(); flush(); await ready('in-graben-barracks', () => at() === 4);
+    step(4); talk('npc-kairen'); flush(); await ready('plateau-foot');
+    step(4);
+    return { haggling, short, dusk, table, kept, left, end: at(), next: stepOf('blocked-gully'), fire: s.children.getByName('night-patrol-fire')?.visible, foes: s.enemies.length };
+  })()`, 155000);
+  assert.deepEqual(result, { haggling: { step: 1, talkable: false }, short: { step: 1, gold: 100 }, dusk: false, table: true, kept: 4, left: 3, end: 'done', next: 0, fire: true, foes: 0 });
+});
+
+test('16장 메인 3: 돌 더미를 깨고 검은 떼를 따라가면 들켜도 덤비지 않고, 비탈의 마물을 뒤집어 베면 끊긴 계단에 닿는다', { timeout: 170000 }, async () => {
+  await load('plateau-foot&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}${RESCUE_KIT}${SPARROW_KIT}
+    const { SHELTERS, SLOPE_FIELD, SLOPE_RETRY } = await import('/src/world/dryGully.ts');
+    const at = () => stepOf('blocked-gully');
+    __saves.setItem('untitled-rpg.guide', JSON.stringify([...(JSON.parse(__saves.getItem('untitled-rpg.guide') ?? '[]')), 'rolling-slope']));
+    await open('plateau-foot', 'blocked-gully', { x: 1500, y: 1000, step: 1 });
+    const closed = s.stages.liveSpots.some(p => p.id === 'plateau-gully-door');
+    talk('story-gully-rocks'); flush(); await ready('dry-gully', () => at() === 2);
+    step(6); const whispered = s.dialogue.isOpen; flush(); step(4);
+    // 들키면 그 자리에서 다시 할 뿐, 덤비지 않는다
+    const tail = () => s.stages.stealth?.view.guards[0].sentry;
+    for (let i = 0; i < 900 && !s.stages.stealth.view.caught; i++) { s.player.placeAt(tail().x, tail().y + 150); step(1); }
+    const hp = s.player.hp; flush(); step(4);
+    const caught = { hp: hp === s.player.maxHp, step: at(), foes: s.enemies.length, again: !s.stages.stealth.view.caught && tail().toward === 1 };
+    const seen = [];
+    for (const [i, { shade }] of SHELTERS.entries()) {
+      s.player.placeAt(shade.x, shade.y);
+      for (let k = 0; k < 1500 && tail() && tail().toward <= i + 1; k++) step(1);
+      seen.push(!!s.stages.stealth?.view.caught);
+    }
+    for (let i = 0; i < 1500 && !s.dialogue.isOpen; i++) step(1);
+    flush(); step(4);
+    const followed = { step: at(), iris: s.companionId, seen: seen.some(Boolean) };
+    talk('story-small-footprint'); flush(); step(4);
+    const ledges = s.stages.liveSpots.map(p => p.id).filter(id => id.startsWith('gully-ledge')).length;
+    s.stages.use('gully-ledge-1'); step(2);
+    const built = s.stages.liveSpots.filter(p => p.id.startsWith('gully-ledge')).length;
+    const slope = () => enc('rolling-slope');
+    s.player.placeAt(SLOPE_FIELD.x, SLOPE_FIELD.y); step(6);
+    const started = !!slope().run, floor = s.player.hpFloor;
+    for (let i = 0; i < 300 && slope().foes.length < 2; i++) { guard(); step(1); }
+    const roller = slope().foes.find(f => f.kind === 'ash-roller');
+    const shell = !!roller.contactRule(s.player, false, 1)?.blocked;
+    roller.skills.cast = { skill: 'roll', step: 'belly', at: s.now, knocked: 1 };
+    const belly = roller.contactRule(s.player, false, 1);
+    s.player.hp = 1; step(3);
+    const knelt = { hp: s.player.hp > 1, back: Math.hypot(s.player.x - SLOPE_RETRY.x, s.player.y - SLOPE_RETRY.y) < 60, step: at(), glow: !!s.afterglowSave?.spot };
+    s.player.placeAt(SLOPE_FIELD.x, SLOPE_FIELD.y); let most = 0;
+    for (let i = 0; i < 3000 && !s.dialogue.isOpen; i++) {
+      guard(); step(1); const foes = slope()?.foes ?? []; most = Math.max(most, foes.length);
+      if (i % 20 === 0) for (const f of [...foes]) if (f.character.alive) s.resolveEnemyHit(f, f.character.hurt(1e6), 1, 0, 0);
+    }
+    flush(); step(4);
+    const cleared = { step: at(), floor: s.player.hpFloor };
+    talk('story-broken-stairs'); flush(); await ready('in-graben-barracks', () => at() === 6);
+    step(4); talk('npc-kairen'); flush(); step(4);
+    return { closed, whispered, caught, followed, ledges, built, started, floor, shell, belly: belly === undefined, knelt, most, cleared, end: at() };
+  })()`, 155000);
+  assert.deepEqual(result, { closed: false, whispered: true, caught: { hp: true, step: 2, foes: 0, again: true }, followed: { step: 3, iris: 'iris', seen: false },
+    ledges: 2, built: 1, started: true, floor: 1, shell: true, belly: true, knelt: { hp: true, back: true, step: 4, glow: false }, most: 4, cleared: { step: 5, floor: 0 }, end: 'done' });
+});
+
+test('16장 서브: 여섯 집을 한 번씩 지나는 길을 짜고, 박자를 맞춰 물지게를 지면 두 통이 남는다', { timeout: 120000 }, async () => {
+  await load('graben-street&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}${RESCUE_KIT}${SPARROW_KIT}
+    await open('graben-street', 'faster-route', { x: 700, y: 900, step: 0 });
+    const paper = s.children.getByName('street-route-map').visible;
+    talk('story-faster-route'); step(20);
+    press('종탑지기'); press('빵집'); press('의무실');
+    const stuck = game().route.route.length;
+    for (const name of ['종탑지기', '의무실', '빵집', '대장간', '성문', '잡화점']) press(name);
+    await played(); flush(); step(2);
+    const routed = stepOf('faster-route');
+    talk('npc-graben-clerk'); flush(); step(2);
+    const route = stepOf('faster-route');
+    await open('graben-camp', 'pail-and-half', { x: 760, y: 1760, step: 0 });
+    const gold = s.inventory.gold;
+    talk('story-water-yoke'); step(4);
+    let held = false;
+    for (let i = 0; i < 4000 && game(); i++) { const { run } = game(); if (run.phase > 0.94 && !held) { held = true; run.press(); } else if (run.phase < 0.5) held = false; step(1); }
+    step(4);
+    const water = { step: stepOf('pail-and-half'), bonus: s.inventory.gold - gold };
+    talk('npc-hanna'); flush(); step(2);
+    return { paper, stuck, routed, route, water, end: stepOf('pail-and-half'), ring: s.character.gear.bag['yoke-ring'] };
+  })()`, 105000);
+  assert.deepEqual(result, { paper: true, stuck: 1, routed: 1, route: 'done', water: { step: 1, bonus: 150 }, end: 'done', ring: 1 });
+});

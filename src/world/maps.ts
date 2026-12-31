@@ -24,6 +24,7 @@ import { GRABEN_CAMP, GRABEN_CAMP_MAP } from './grabenCamp.ts';
 import { OLD_MINE_MAP } from './oldMine.ts';
 import { OLD_MINE, STONE_GORGE, STONE_GORGE_MAP } from './stoneGorge.ts';
 import { SUNLIT_VILLAGE, SUNLIT_VILLAGE_MAP } from './sunlitVillage.ts';
+import { DRY_GULLY, DRY_GULLY_MAP } from './dryGully.ts';
 import { JORN_CELLAR, JORN_CELLAR_MAP, type SunlitRoomId } from './jornCellar.ts';
 import { HIDDEN_CAVE_MAPS, type HiddenCaveId } from './hiddenCaves.ts';
 import { BLIZZARD_PASS } from './blizzardPass.ts';
@@ -78,6 +79,8 @@ export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' 
   | 'plateau-foot' | 'graben' | 'graben-street' | 'graben-camp' | GrabenRoomId
   // 13장 (docs/story-part3.md 제13장): 채석장과 옛 갱도, 예전 맵의 금 간 벽 너머
   | 'stone-gorge' | 'old-mine' | 'sunlit-village' | SunlitRoomId | HiddenCaveId
+  // 16장 (docs/story-part4.md 제16장)
+  | 'dry-gully'
   // 5장 (docs/story-chapter5.md)
   | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | StationOfficeId | ApothecaryId | WhiteSpringRoomId | HospiceRoomId;
 
@@ -433,6 +436,7 @@ export const MAPS = {
   [GRABEN_CAMP]: GRABEN_CAMP_MAP,
   [STONE_GORGE]: STONE_GORGE_MAP,
   [SUNLIT_VILLAGE]: SUNLIT_VILLAGE_MAP,
+  [DRY_GULLY]: DRY_GULLY_MAP,
   [JORN_CELLAR]: JORN_CELLAR_MAP,
   [OLD_MINE]: OLD_MINE_MAP,
   ...HIDDEN_CAVE_MAPS,

@@ -613,6 +613,14 @@ const SCENARIOS = [
       if (!pinned && Math.hypot(x, y) > 60) { api.stick(x, y); return; }
       fighter(api, { aggressive: true, parryAt: 80, noAttack: !pinned && api.frame % 900 > 60 });
     }],
+  // 16장: 구르는 놈이 다가오면 받아치고, 뒤집히면 벤다. 매는 틈마다 벤다.
+  ['구르는 비탈', 'dry-gully', '', { ...storage(mainAt('blocked-gully', 4), 36), 'untitled-rpg.guide': JSON.stringify([...JSON.parse(guide), 'rolling-slope']) }, 3000,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(1300, 1040); },
+    api => {
+      if (api.p.hp < api.p.maxHp * 0.5) { api.p.hp = api.p.maxHp; api.say('setup heal'); }
+      const open = api.s.enemies.some(e => e.skillsOf('ash-roller')?.casting?.step === 'belly') || api.s.enemies.some(e => e.kind === 'cliff-hawk' && e.character.alive);
+      fighter(api, { aggressive: true, parryAt: 80, noAttack: !open && api.frame % 900 > 90 });
+    }],
   ['벽을 내려온 자의 벽 기술', 'sunlit-village', '', { ...storage(mainAt('three-days', 0), 36), 'untitled-rpg.guide': JSON.stringify([...JSON.parse(guide), 'wall-descender']) }, 4600,
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(2620, 1000); },
     api => { tough(api, 'wall-descender'); sturdy(api, 'wall-descender', { x: 2620, y: 900, reach: 420 }); }],

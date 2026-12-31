@@ -12,6 +12,7 @@ import type { StageContext } from '../../scenes/game/GameContext';
 import { CHAPTER_FOURTEEN_FOLK, JORN_AT_MIRROR, chapterFourteenNpcs } from '../../story/chapterFourteen';
 import { sunStep, villageNight } from '../../story/chapterFourteenSteps';
 import { CHAPTER_FIFTEEN_FOLK, NORA_BY_LAMP, chapterFifteenNpcs } from '../../story/chapterFifteen';
+import { chapterSixteenNpcs } from '../../story/chapterSixteen';
 import { beaconStep, mirrorBent, reliefNight, signalerStep, villageRescue } from '../../story/chapterFifteenSteps';
 import { scene as narrate } from '../../story/chapterSixParts';
 import { LIGHT_LINES, LIGHT_REPLY, LIGHT_WORDS, LIGHT_WORDS_SPOT_ID, LightWordsRun, TOWER_MESSAGE, beatText, lightWord, type Beat, type LightWordId } from '../../story/lightWords';
@@ -160,7 +161,7 @@ class SunlitVillage implements SunlitVillageStage {
 
   sync(quests: QuestState): void {
     if ((sunStep(quests) ?? 0) > 3) this.words.settle();
-    syncPeople(this.ctx, [...chapterFourteenNpcs(quests, this.ctx.mapId), ...chapterFifteenNpcs(quests, this.ctx.mapId)], id => FOLK_IDS.has(id));
+    syncPeople(this.ctx, [...chapterFourteenNpcs(quests, this.ctx.mapId), ...chapterFifteenNpcs(quests, this.ctx.mapId), ...chapterSixteenNpcs(quests, this.ctx.mapId)], id => FOLK_IDS.has(id));
     this.show(quests);
   }
 

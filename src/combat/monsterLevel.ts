@@ -48,6 +48,8 @@ export const AREA_LEVELS: Partial<Record<MapId, LevelRange>> = {
   'stone-gorge': { min: 30, max: 31 },
   // 14장 (docs/story-part3.md 제14장)
   'sunlit-village': { min: 31, max: 32 },
+  // 16장: 벽 밑 길의 돌 더미 뒤에 숨은 골
+  'dry-gully': { min: 33, max: 34 },
   'forest-cave': { min: 30, max: 31 },
   'pass-cave': { min: 30, max: 31 },
   'foundry-cave': { min: 30, max: 31 },

@@ -7,8 +7,9 @@ import type { Npc } from '../../entities/Npc';
 import type { GearId } from '../../items/equipment';
 import type { ItemId } from '../../items/inventory';
 import type { DialogueLine } from '../../story/dialogues';
-import type { QuestEvent, QuestState } from '../../story/quests';
+import type { InspectSpot, QuestEvent, QuestState } from '../../story/quests';
 import type { GameMap, MapId, Point } from '../../world/maps';
+import type { MiniGame } from '../../world/MiniGame';
 import type { NpcDef } from '../../world/npcs';
 import type { Obstacle } from '../../world/obstacles';
 
@@ -62,6 +63,19 @@ export interface Cast {
   sendNpcAway(npc: Npc, path: Point[], speed?: number, keepStoryAction?: boolean): void;
 }
 
+/** 맵 연출이 여는 놀이의 소리: 누름, 맞음, 어긋남 */
+export type StageGameCue = 'tap' | 'good' | 'bad';
+
+/** 맵 연출이 여는 놀이(world/tableGames/, WaterYokeStage)가 빌리는 일 */
+export interface StageGameHost {
+  readonly scene: Phaser.Scene;
+  cue(kind: StageGameCue): void;
+  /** 게임 시계가 멈춘 동안 시온을 그 자리로 한 걸음 옮긴다 */
+  strideHero(x: number, y: number, speed: number, stepMs: number): void;
+  /** 놀이를 걷고 화면을 되돌린 뒤 after를 한다. 두 번 불러도 한 번만 듣는다 */
+  finish(after?: () => void): void;
+}
+
 /** 맵 연출이 만들어질 때 받는 것 */
 export interface StageContext extends Clock, StoryView, HeroView, Notices, Terrain, Cast {
   readonly scene: Phaser.Scene;
@@ -72,6 +86,12 @@ export interface StageContext extends Clock, StoryView, HeroView, Notices, Terra
   placeHero(at: Point): void;
   /** 퀘스트 사건을 기록한다 (실시간 살펴보기 완료 등) */
   record(event: QuestEvent): void;
+  /** 살펴보기를 끝낸 것으로 적고, 뒤따르는 화면 전환까지 한다 (story/talkScenes.ts의 inspectScenes) */
+  inspected(spot: InspectSpot): void;
+  /** 골드를 치른다. 모자라면 아무것도 하지 않고 false */
+  spend(gold: number): boolean;
+  /** 게임을 멈추고 작은 놀이를 띄운다 (scenes/game/cutscenes/StageGame.ts) */
+  startGame(open: (host: StageGameHost) => MiniGame): void;
   /** 진행 저장의 한 조각 읽기·쓰기 (현상금 등) */
   readSave(key: string): string | null;
   writeSave(key: string, value: string): void;

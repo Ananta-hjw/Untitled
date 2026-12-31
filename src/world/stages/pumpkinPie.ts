@@ -1,5 +1,5 @@
 // 1장 서브 「사라지는 호박파이」의 연출 (story/pumpkinPie.ts): 여관 부엌의 접시와 통, 광장의 뒤쫓기, 습격 뒤 루안 곁의 파이.
-import { preloadNpcs, type Npc } from '../../entities/Npc';
+import { Npc, preloadNpcs } from '../../entities/Npc';
 import {
   HOODED_FIGURE, PIE_BARREL, PIE_BESIDE_RUAN, PIE_CAUGHT_LINES, PIE_CHASE_PATH, PIE_CHASE_START, PIE_HIDEOUT, PIE_PLATE, PIE_UNMASK_LINE,
   pieBesideRuan, pieChase, pumpkinPieStep,
@@ -42,7 +42,7 @@ export const PIE_CHASE: StageDefinition = {
   },
   create(ctx) {
     const sneaker = new Sneaker(PIE_CHASE_PATH);
-    let view: StealthStage | undefined = new StealthStage(ctx.scene, [{ post: sneaker, look: HOODED_FIGURE }], mapObstacles(ctx.map));
+    let view: StealthStage | undefined = new StealthStage(ctx.scene, [{ post: sneaker, body: new Npc(ctx.scene, { ...HOODED_FIGURE, x: sneaker.x, y: sneaker.y }) }], mapObstacles(ctx.map));
     let thief: Npc | undefined;
     const stop = () => { view?.destroy(); view = undefined; };
     const stage: MapStage = {

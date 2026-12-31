@@ -1,7 +1,5 @@
 import Phaser from 'phaser';
 import { DEPTH_LIGHTING } from '../config';
-import { Npc } from '../entities/Npc';
-import type { NpcDef } from './npcs';
 import type { Obstacle } from './obstacles';
 import { BRONZE_ART } from './bronzeArt';
 import { STEALTH, alertLevel, coverOf, hearsNoise, seenDistance, stepAlert, visionFan, type StealthPost, type Watcher } from './stealth';
@@ -20,8 +18,19 @@ const MARK_SIZE = 58;
 /** 시야 그림(454×512)에서 꼭짓점부터 호 끝까지의 길이(px): 시야 거리(STEALTH.range)를 여기에 맞춘다. */
 const CONE_REACH = 440;
 
+/** 감시자의 몸: 사람(entities/Npc.ts)이나 마물(stealthMonster.ts) */
+export interface StealthBody {
+  readonly def: { readonly height: number };
+  /** 한 걸음 옮기며 걷는 그림을 보인다 */
+  strideTo(x: number, y: number): void;
+  faceTowards(x: number, y: number): void;
+  destroy(): void;
+}
+
+const rangeOf = (post: StealthPost): number => post.range ?? STEALTH.range;
+
 export class StealthStage {
-  private readonly guards: Array<{ sentry: StealthPost; npc: Npc; mark: Phaser.GameObjects.Image; cone?: Phaser.GameObjects.Image;
+  private readonly guards: Array<{ sentry: StealthPost; body: StealthBody; mark: Phaser.GameObjects.Image; cone?: Phaser.GameObjects.Image;
     look?: { x: number; y: number; until: number } }>;
   /** 시야 부채꼴의 테두리 (그림이 없으면 채우기까지) */
   private readonly fans: Phaser.GameObjects.Graphics;
@@ -35,7 +44,7 @@ export class StealthStage {
   private lastNoiseAt = -Infinity;
   caught = false;
 
-  constructor(scene: Phaser.Scene, sentries: readonly { readonly post: StealthPost; readonly look: Omit<NpcDef, 'x' | 'y'> }[], obstacles: readonly Obstacle[]) {
+  constructor(scene: Phaser.Scene, sentries: readonly { readonly post: StealthPost; readonly body: StealthBody }[], obstacles: readonly Obstacle[]) {
     this.cover = coverOf(obstacles);
     this.fans = scene.add.graphics().setDepth(-44);
     this.meter = scene.add.graphics().setDepth(DEPTH_LIGHTING + 3);
@@ -46,14 +55,13 @@ export class StealthStage {
       this.cones.enableFilters();
       this.cones.filters?.internal.addMask(this.coneMask);
     }
-    this.guards = sentries.map(({ post: sentry, look }) => {
-      const npc = new Npc(scene, { ...look, x: sentry.x, y: sentry.y });
-      const mark = scene.add.image(sentry.x, sentry.y - look.height - 30, BRONZE_ART.suspicion).setOrigin(0.5, 0.9)
+    this.guards = sentries.map(({ post: sentry, body }) => {
+      const mark = scene.add.image(sentry.x, sentry.y - body.def.height - 30, BRONZE_ART.suspicion).setOrigin(0.5, 0.9)
         .setDisplaySize(MARK_SIZE, MARK_SIZE).setDepth(DEPTH_LIGHTING + 2).setVisible(false);
       // 그림은 오른쪽을 보는 부채꼴: 왼쪽 가운데 꼭짓점을 감시자 발에 맞추고 바라보는 쪽으로 돌린다.
-      const cone = art ? scene.add.image(sentry.x, sentry.y, BRONZE_ART.cone).setOrigin(0, 0.5).setScale(STEALTH.range / CONE_REACH) : undefined;
+      const cone = art ? scene.add.image(sentry.x, sentry.y, BRONZE_ART.cone).setOrigin(0, 0.5).setScale(rangeOf(sentry) / CONE_REACH) : undefined;
       if (cone) this.cones!.add(cone);
-      return { sentry, npc, mark, cone };
+      return { sentry, body, mark, cone };
     });
   }
 
@@ -78,10 +86,14 @@ export class StealthStage {
     // 걷는 사람은 소리 난 쪽을 돌아보는 동안 멈춘다.
     for (const { sentry, look } of this.guards) if (!this.caught && !(look && time < look.until)) sentry.step?.(dt * 1000, hero);
     const watchers = this.guards.map(guard => this.watcher(guard, time));
-    const distances = watchers.map(w => hero.alive ? seenDistance(w, hero.x, hero.y, this.cover) : undefined);
-    const seen = distances.filter((distance): distance is number => distance !== undefined);
-    const nearest = seen.length ? Math.min(...seen) : undefined;
-    if (!this.caught) this.alert = stepAlert(this.alert, nearest, dt * 1000);
+    const distances = watchers.map((w, i) => hero.alive ? seenDistance(w, hero.x, hero.y, this.cover, rangeOf(this.guards[i]!.sentry)) : undefined);
+    // 가까울수록 빨리 찬다: 가장 가까이서(제 시야에 견주어) 보는 감시자를 따른다.
+    let nearest: { distance: number; range: number } | undefined;
+    distances.forEach((distance, i) => {
+      const range = rangeOf(this.guards[i]!.sentry);
+      if (distance !== undefined && (!nearest || distance / range < nearest.distance / nearest.range)) nearest = { distance, range };
+    });
+    if (!this.caught) this.alert = stepAlert(this.alert, nearest?.distance, dt * 1000, nearest?.range);
     const level = this.caught ? 'caught' : alertLevel(this.alert);
     this.draw(watchers, distances, level, hero, time);
     if (level === 'caught' && !this.caught) {
@@ -107,9 +119,9 @@ export class StealthStage {
       const suspect = seesHero && level === 'suspect';
       const fanColor = caught ? 0xff4a3a : suspect || looking ? 0xffa53a : 0xfff4c8;
       const alpha = suspect || caught ? 0.24 + 0.08 * Math.sin(time / 90) : 0.16;
-      if (guard.sentry.walking && !looking) guard.npc.strideTo(w.x, w.y);
-      else guard.npc.faceTowards(w.x + w.facing.x * 100, w.y + w.facing.y * 100);
-      const fan = visionFan(w, this.cover) as Phaser.Math.Vector2[];
+      if (guard.sentry.walking && !looking) guard.body.strideTo(w.x, w.y);
+      else guard.body.faceTowards(w.x + w.facing.x * 100, w.y + w.facing.y * 100);
+      const fan = visionFan(w, this.cover, STEALTH.rays, rangeOf(guard.sentry)) as Phaser.Math.Vector2[];
       if (guard.cone && this.coneMask) {
         guard.cone.setPosition(w.x, w.y).setRotation(Math.atan2(w.facing.y, w.facing.x)).setTint(fanColor).setAlpha(suspect || caught ? .95 : .8);
         this.coneMask.fillStyle(0xffffff, 1).fillPoints(fan, true);
@@ -117,7 +129,7 @@ export class StealthStage {
       g.lineStyle(2, fanColor, alpha + 0.2).strokePoints(fan, true);
       guard.mark.setVisible(caught || suspect || looking || !!guard.sentry.warning)
         .setTexture(caught ? BRONZE_ART.detected : BRONZE_ART.suspicion).setDisplaySize(MARK_SIZE, MARK_SIZE)
-        .setPosition(w.x, w.y - guard.npc.def.height - 30 - Math.abs(Math.sin(time / 260)) * 6);
+        .setPosition(w.x, w.y - guard.body.def.height - 30 - Math.abs(Math.sin(time / 260)) * 6);
     });
     const m = this.meter;
     m.clear();
@@ -129,7 +141,7 @@ export class StealthStage {
 
   destroy(): void {
     for (const guard of this.guards) {
-      guard.npc.destroy();
+      guard.body.destroy();
       guard.mark.destroy();
     }
     this.cones?.destroy(true);

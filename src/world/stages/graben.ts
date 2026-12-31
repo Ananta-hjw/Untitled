@@ -18,6 +18,7 @@ import { chapterElevenDone, gateStep, grabenGateOpen, replyStep } from '../../st
 import { CHAPTER_TWELVE_KNIGHTS, chapterTwelveNpcs } from '../../story/chapterTwelve';
 import { CHAPTER_FOURTEEN_FOLK, VOUCH_AT, chapterFourteenNpcs } from '../../story/chapterFourteen';
 import { CHAPTER_FIFTEEN_FOLK, chapterFifteenNpcs } from '../../story/chapterFifteen';
+import { chapterSixteenNpcs } from '../../story/chapterSixteen';
 import { chapterFifteenDone, chapterFifteenStarted, daysStep, kairenAway } from '../../story/chapterFifteenSteps';
 import { chapterFourteenDone, chapterFourteenStarted, guestStep, letterStep, razenAtGraben, towerNight, villageStay, vouching } from '../../story/chapterFourteenSteps';
 import { chapterThirteenDone, partyAtGorge, wearerStep } from '../../story/chapterThirteenSteps';
@@ -93,7 +94,7 @@ export const GRABEN_STAGE: StageDefinition = {
     };
     const sync = () => {
       show();
-      syncPeople(ctx, [...chapterElevenNpcs(ctx.quests, ctx.mapId), ...chapterTwelveNpcs(ctx.quests, ctx.mapId), ...chapterFourteenNpcs(ctx.quests, ctx.mapId)], id => FOLK_IDS.has(id));
+      syncPeople(ctx, [...chapterElevenNpcs(ctx.quests, ctx.mapId), ...chapterTwelveNpcs(ctx.quests, ctx.mapId), ...chapterFourteenNpcs(ctx.quests, ctx.mapId), ...chapterSixteenNpcs(ctx.quests, ctx.mapId)], id => FOLK_IDS.has(id));
     };
     show();
 
@@ -211,7 +212,7 @@ export const GRABEN_BARRACKS_STAGE: StageDefinition = {
         if (ctx.scene.textures.exists(SIGNED_RULES.key)) rules.setTexture(SIGNED_RULES.key);
       }
       rules.setVisible(signed || sockStep(ctx.quests) !== undefined);
-      syncPeople(ctx, [...chapterElevenNpcs(ctx.quests, ctx.mapId), ...chapterTwelveNpcs(ctx.quests, ctx.mapId), ...chapterFifteenNpcs(ctx.quests, ctx.mapId)], id => FOLK_IDS.has(id));
+      syncPeople(ctx, [...chapterElevenNpcs(ctx.quests, ctx.mapId), ...chapterTwelveNpcs(ctx.quests, ctx.mapId), ...chapterFifteenNpcs(ctx.quests, ctx.mapId), ...chapterSixteenNpcs(ctx.quests, ctx.mapId)], id => FOLK_IDS.has(id));
     };
     return {
       sync,

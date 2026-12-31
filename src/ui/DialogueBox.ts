@@ -335,7 +335,7 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
   const ch4Map = map === 'frost-ridge-road' || map === 'jaeneomi-station' || map.startsWith('in-jaeneomi-') || map === 'messenger-post' || map === 'refugee-camp' || map === 'blizzard-pass' || map === 'white-spring-fork';
   const whiteCartMap = map === 'east-bank' || map === 'pilgrim-gorge';
   const gorgeMap = map === 'stone-gorge' || map === 'old-mine';
-  const ch11Map = map === 'plateau-foot' || map === 'graben' || map === 'in-graben-barracks' || map === 'graben-street' || map === 'graben-camp' || map === 'sunlit-village' || map === 'in-sunlit-cellar' || gorgeMap;
+  const ch11Map = map === 'plateau-foot' || map === 'dry-gully' || map === 'graben' || map === 'in-graben-barracks' || map === 'graben-street' || map === 'graben-camp' || map === 'sunlit-village' || map === 'in-sunlit-cellar' || gorgeMap;
   const rowenMap = !whiteSpringMap && !ferryMap && !willowMap && !ch4Map && !whiteCartMap && !ch11Map;
 
   const neededKeys = new Set<string>();
@@ -357,7 +357,7 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
     if (!keep && id === 'deserter-a') keep = map === 'refugee-camp';
     if (!keep && id === 'kargas') keep = map === 'pilgrim-gorge';
     // 협곡은 이리스의 원화 미리보기(stages/chapterElevenArt.ts)에서만 쓴다.
-    if (!keep && id === 'iris') keep = map === 'plateau-foot' || map === 'graben' || map === 'in-graben-barracks' || map === 'graben-street' || map === 'sunlit-village' || map === 'in-sunlit-cellar' || gorgeMap || (import.meta.env.DEV && map === 'pilgrim-gorge');
+    if (!keep && id === 'iris') keep = map === 'plateau-foot' || map === 'dry-gully' || map === 'graben' || map === 'in-graben-barracks' || map === 'graben-street' || map === 'sunlit-village' || map === 'in-sunlit-cellar' || gorgeMap || (import.meta.env.DEV && map === 'pilgrim-gorge');
     if (!keep && CH10_PORTRAITS.has(id)) keep = map === 'pilgrim-gorge' || whiteSpringMap;
     if (!keep && id === 'graben-gatekeeper') keep = map === 'graben';
     if (!keep && (id === 'jorn' || id === 'nora' || id === 'sun-villager-a' || id === 'sun-villager-b')) keep = map === 'sunlit-village' || map === 'in-sunlit-cellar';

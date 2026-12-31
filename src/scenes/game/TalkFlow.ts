@@ -81,6 +81,8 @@ export interface TalkHost<T extends TalkTarget, P extends TalkPerson> {
   campfireSeen(id: CampfireTalkId, answer?: string): void;
   healAtClinic(): void;
   inspect(target: T, spot: InspectSpot, lines: readonly DialogueLine[], cue?: (line?: number) => void): void;
+  /** 이 자리에서 맵 연출이 놀이나 연출을 직접 시작했으면 true (world/stages/MapStage.ts의 playAt) */
+  stagePlay?(spotId: string): boolean;
   /** 이 자리에서 맵 연출이 여는 고르기 창 (world/stages/MapStage.ts의 choice, 없으면 undefined) */
   stageChoice?(spotId: string): StageChoice | undefined;
   /** 말 걸기 준비(사람을 세우고 주인공을 멈추고 버튼을 숨긴다). 말을 건 사람을 돌려준다. */
@@ -136,6 +138,7 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
   open(target: T, confirmed = false): void {
     const host = this.host;
     if (host.choosing) return;
+    if (host.stagePlay?.(target.id)) return;
     const choice = host.stageChoice?.(target.id);
     if (choice) { this.openStageChoice(target, choice); return; }
     const plan = talkPlan(target, host.quests, {

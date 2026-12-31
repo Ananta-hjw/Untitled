@@ -15,6 +15,7 @@ import {
 import { chapterTwelveDialogue } from './chapterTwelve.ts';
 import { partyAtGorge } from './chapterThirteenSteps.ts';
 import { kairenAway } from './chapterFifteenSteps.ts';
+import { kairenAtDesk } from './chapterSixteenSteps.ts';
 import { chapterTwelveStarted } from './chapterTwelveSteps.ts';
 import type { DialogueLine } from './dialogues.ts';
 import { GATE_ARTICLES } from './gateArticles.ts';
@@ -137,8 +138,8 @@ function grabenPeople(state: QuestState): NpcDef[] {
   if (partyAtGorge(state)) return [stand('graben-gatekeeper', KEEPER_OPEN, 'down-left')];
   const inside = [stand('graben-gatekeeper', KEEPER_OPEN, 'down-left'), stand('graben-mason', MASON_SPOT, 'down')];
   if (step === 2) return [...inside, stand('iris', IRIS_AT_LINE, 'up-left'), stand('kairen', KAIREN_AT_LINE, 'up-right')];
-  // 15장: 카이렌은 숙소에서 채비를 하거나 해받이 마을에 가 있다.
-  return step === Infinity && !kairenAway(state) ? [...inside, stand('kairen', KAIREN_IN_SQUARE, 'down')] : inside;
+  // 15장: 카이렌은 숙소에서 채비를 하거나 해받이 마을에 가 있다. 16장: 숙소에서 시온을 기다린다.
+  return step === Infinity && !kairenAway(state) && !kairenAtDesk(state) ? [...inside, stand('kairen', KAIREN_IN_SQUARE, 'down')] : inside;
 }
 
 /** 새 맵 셋의 사람들 (story/chapterTwo.ts가 더한다) */

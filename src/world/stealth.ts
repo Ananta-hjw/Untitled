@@ -171,6 +171,8 @@ export interface StealthPost {
   readonly warning?: boolean;
   /** 이번 프레임에 걷고 있는지 (걷는 그림) */
   readonly walking?: boolean;
+  /** 보이는 거리 (없으면 STEALTH.range) */
+  readonly range?: number;
   /** 한 프레임 걷는다. hero는 뒤쫓는 사람의 자리 */
   step?(dtMs: number, hero: { x: number; y: number }): void;
 }
@@ -204,6 +206,7 @@ export const SNEAKER = {
 export class Sneaker implements StealthPost {
   x: number;
   y: number;
+  readonly range?: number;
   private readonly path: readonly SneakPoint[];
   private next = 1;
   private heading: { x: number; y: number } = { x: 0, y: 1 };
@@ -211,8 +214,9 @@ export class Sneaker implements StealthPost {
   private stopped: number | undefined;
   private moving = false;
 
-  constructor(path: readonly SneakPoint[]) {
+  constructor(path: readonly SneakPoint[], range?: number) {
     this.path = path;
+    this.range = range;
     this.x = path[0]!.x;
     this.y = path[0]!.y;
     this.aim();
@@ -221,6 +225,8 @@ export class Sneaker implements StealthPost {
   /** 길 끝에 닿아 다 돌아봤는지 */
   get arrived(): boolean { return this.next >= this.path.length; }
   get walking(): boolean { return this.moving; }
+  /** 지금 향하는 점의 차례 */
+  get toward(): number { return this.next; }
   get warning(): boolean { return this.stopped !== undefined && this.stopped < SNEAKER.warnMs; }
 
   facing(): { x: number; y: number } {

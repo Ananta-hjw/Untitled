@@ -5,6 +5,7 @@ import type { MapId, Point } from '../world/maps.ts';
 import { PILGRIM_GORGE } from '../world/pilgrimGorge.ts';
 import { PLATEAU_FOOT } from '../world/plateauFoot.ts';
 import type { QuestState } from './quests.ts';
+import { patrolSupper } from './chapterSixteenSteps.ts';
 import { bountyBoardOpen, campBountiesOpen, firstBountyActive } from './chapterTwelveSteps.ts';
 
 /**
@@ -142,8 +143,9 @@ export function postedBounties(save: BountySave, quests: QuestState): BountyDef[
   return availableBounties(quests).filter(b => save.status[b.id] !== 'ready' && save.status[b.id] !== 'claimed');
 }
 
-/** 이 맵에 지금 나타나야 할 수주 중인 현상금 목록 (메인 1 첫 현상금 포함) */
+/** 이 맵에 지금 나타나야 할 수주 중인 현상금 목록 (메인 1 첫 현상금 포함). 밤 순찰조가 벽 밑에 모인 동안(16장)에는 벽 밑 길에 나오지 않는다. */
 export function activeBountiesOnMap(save: BountySave, quests: QuestState, map: MapId): BountyDef[] {
+  if (map === PLATEAU_FOOT && patrolSupper(quests)) return [];
   return BOUNTIES.filter(b => {
     if (b.map !== map) return false;
     if (b.id === 'wall-roller' && firstBountyActive(quests)) return save.status[b.id] !== 'ready' && save.status[b.id] !== 'claimed';

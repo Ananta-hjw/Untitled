@@ -1850,6 +1850,14 @@ export class GameScene extends Phaser.Scene {
         showJoystick: () => this.joystick.setVisible(true),
         inspected: spot => this.recordInspection(spot),
       },
+      stageGameTools: {
+        strideHero: (x, y, speed, stepMs) => this.strideInMiniGame(x, y, speed, stepMs),
+        cue: kind => {
+          if (kind === 'tap') this.combatAudio.playUi('click');
+          else if (kind === 'good') this.combatAudio.playOrbAbsorb(false);
+          else this.combatAudio.playShellBlock();
+        },
+      },
     };
   }
 
@@ -2118,6 +2126,7 @@ export class GameScene extends Phaser.Scene {
       },
       healAtClinic: () => this.healAtClinic(),
       inspect: (target, spot, lines, cue) => this.openInspection(target, spot, lines, cue),
+      stagePlay: id => this.stages.playAt(id),
       stageChoice: id => this.stages.choice(id),
       prepareTalk: target => this.prepareTalk(target),
       dialoguePoses: talk => this.stages.dialoguePoses(talk),
@@ -2364,6 +2373,13 @@ export class GameScene extends Phaser.Scene {
         scene.player?.placeAt(at.x, at.y);
       },
       record: event => scene.questEvent(event),
+      inspected: spot => scene.recordInspection(spot),
+      spend: gold => {
+        if (scene.inventory.gold < gold) return false;
+        scene.economyUi.payGold(gold);
+        return true;
+      },
+      startGame: open => scene.cutscenes.stageGame.start(open),
       readSave: key => { try { return scene.storage?.getItem(key) ?? null; } catch { return null; } },
       writeSave: (key, value) => { try { scene.storage?.setItem(key, value); } catch { /* 저장소가 막히면 이번 실행 동안만 */ } },
       grantBounty: (xp, gold, gear, items) => {
@@ -3616,9 +3632,13 @@ export class GameScene extends Phaser.Scene {
     this.attackButton.setVisible(false);
     this.hideTalkMarker();
     this.cameras.main.shake(220, 0.006);
-    const { lines, to } = watch.caught();
+    const { lines, to, retry } = watch.caught();
     this.dialogue.open(lines, () => {
-      if (!to) return this.onResume();
+      if (!to) {
+        this.onResume();
+        retry?.();
+        return;
+      }
       this.travel({ to: to.map, arrive: to.at, zone: { left: 0, top: 0, right: 0, bottom: 0 }, label: '', labelAt: to.at });
     });
   }
@@ -4492,7 +4512,7 @@ export class GameScene extends Phaser.Scene {
   private updateCombatCamera(time: number, dt: number): void {
     const { camera } = this.hero;
     const paused = !this.player.alive || this.opening || this.dialogue.isOpen || this.traveling;
-    const offset = paused ? camera.settle(dt) : camera.follow(time, dt, this.player, this.facedBoss()?.character, this.boss?.perch);
+    const offset = paused ? camera.settle(dt) : camera.follow(time, dt, this.player, this.facedBoss()?.character, this.boss?.perch ?? this.stages.stealth?.lookAt);
     this.cameras.main.followOffset.set(-offset.x, CAMERA_FOLLOW_OFFSET_Y - offset.y);
   }
 

@@ -20,6 +20,7 @@
 //   talked?  → 대화가 끝나고 퀘스트 변화를 반영한 뒤 (모든 연출에 알린다)
 //   stealth? → 숨어들기가 도는 맵이면 그 화면과, 붙잡혔을 때의 대사와 돌아갈 자리
 //   choice?  → 그 자리를 살펴볼 때 고르기 창을 연다면 그 내용 (석상 돌리기 …)
+//   playAt?  → 그 자리를 살펴볼 때 고르기 창 대신 놀이나 연출을 연다면 스스로 열고 true
 //   liveSpots? / use? → 매 프레임 자리가 바뀌는 물건(미는 상자, 들고 다니는 불 …)과 그것을 눌렀을 때 할 일
 //   destroy? → 장면이 끝날 때 (scene.restart 포함)
 import type Phaser from 'phaser';
@@ -50,8 +51,12 @@ export interface StageTalk {
 /** 숨어들기: 장면이 매 프레임 view를 진행하고(world/StealthStage.ts), 붙잡히면 caught를 묻는다 */
 export interface StealthWatch {
   readonly view: StealthStage;
+  /** 화면이 놓치지 않게 치우쳐 볼 자리 (멀리 앞서 걷는 감시자) */
+  readonly lookAt?: Point;
   /** 붙잡힌 뒤의 대사와, 대사가 끝나면 다시 서는 자리 (없으면 그 자리에서 이어 간다) */
-  caught(): { readonly lines: DialogueLine[]; readonly to?: { readonly map: MapId; readonly at: Point } };
+  caught(): { readonly lines: DialogueLine[]; readonly to?: { readonly map: MapId; readonly at: Point };
+    /** 맵을 떠나지 않고 다시 할 때, 대사가 끝난 뒤 할 일 */
+    readonly retry?: () => void };
 }
 
 /** 고르기 창에서 하나를 고른 뒤: 보여 줄 대사와, 퀘스트에 적을 살펴보기(있으면) */
@@ -90,6 +95,8 @@ export interface MapStage {
   dialogueUpdate?(elapsedMs: number): void;
   inspectionLine?(spot: InspectSpot, index: number): void;
   choice?(spotId: string): StageChoice | undefined;
+  /** 그 자리에서 놀이나 연출을 직접 시작했으면 true. 고르기 창보다 먼저 묻는다 */
+  playAt?(spotId: string): boolean;
   /** 지금 닿을 수 있는 움직이는 자리. `act`가 있으면 use가 받고, `story-…`나 `enter`면 여느 자리처럼 다룬다. */
   readonly liveSpots?: readonly Interactable[];
   use?(spotId: string): void;

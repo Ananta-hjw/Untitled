@@ -1,6 +1,6 @@
 // 모르간의 창고 (2장 퀘스트 11): 낮에 일꾼 둘이 고개를 돌려 가며 지킨다(숨어들기, world/StealthStage.ts).
 // 붙잡히면 일꾼의 외침 뒤 창고 문 밖으로 쫓겨난다(StealthWatch.caught, 장면의 updateStealth가 진행한다).
-import { preloadNpcs } from '../../entities/Npc';
+import { Npc, preloadNpcs } from '../../entities/Npc';
 import { WAREHOUSE_CAUGHT_LINES, WAREHOUSE_SENTRIES, WAREHOUSE_WORKERS, warehouseStealth } from '../../story/chapterTwo';
 import { isMapId, mapObstacles } from '../maps';
 import type { NpcId } from '../npcs';
@@ -21,7 +21,7 @@ export const WAREHOUSE_STEALTH: StageDefinition = {
   create(ctx) {
     const guards = WAREHOUSE_SENTRIES.map((sentry, i) => ({
       post: standingPost(sentry),
-      look: { ...WAREHOUSE_WORKERS[i % WAREHOUSE_WORKERS.length]!, id: sentry.id as NpcId, facing: sentry.turns[0]!.facing },
+      body: new Npc(ctx.scene, { ...WAREHOUSE_WORKERS[i % WAREHOUSE_WORKERS.length]!, id: sentry.id as NpcId, x: sentry.x, y: sentry.y, facing: sentry.turns[0]!.facing }),
     }));
     const view = new StealthStage(ctx.scene, guards, mapObstacles(ctx.map));
     // 일꾼이 선 자리는 지나갈 수 없다.

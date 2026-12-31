@@ -17,6 +17,7 @@ import { chapterThirteenRestart } from './chapterThirteen.ts';
 import { chapterTwelveRestart } from './chapterTwelve.ts';
 import { chapterFourteenRestart } from './chapterFourteen.ts';
 import { chapterFifteenRestart } from './chapterFifteen.ts';
+import { chapterSixteenRestart } from './chapterSixteen.ts';
 import { grabenNight, villageNight } from './chapterFourteenSteps.ts';
 import { GRABEN_CAMP, GRABEN_CAMP_REST_AT } from '../world/grabenCamp.ts';
 import { embersRestart } from './chapterTen.ts';
@@ -201,6 +202,8 @@ const STORY_RESTARTS: readonly ((state: QuestState, currentMap?: MapId) => Story
   chapterFourteenRestart,
   // 15장: 해받이 마을에서 보내는 하루에는 그 단계의 자리에서 다시 일어난다.
   chapterFifteenRestart,
+  // 16장: 하얀 샘의 기억, 해받이 마을의 하룻밤, 벽 밑의 밤에는 그 단계의 자리에서 다시 일어난다.
+  chapterSixteenRestart,
   // 3장 선택 서브 「카야의 덫」: 뒷숲 사건 중(연못골/뒷숲에서만 적용해 4~12장 부활을 가로채지 않는다).
   (state, map) => (map === undefined || map === 'pond-village' || map === 'pond-backwood')
     ? at('연못골 북쪽 숲길 입구', 'pond-village', backwoodRestart(state))

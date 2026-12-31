@@ -18,6 +18,8 @@ import { ferryBackGateUnlocked, ferryNight, islandBoatBlock, warehouseDoorBlock 
 import { stationDoorBlock } from '../story/chapterFour.ts';
 import { SHRINE_BELL_ID, SIA_APPARITION_ID } from '../story/talkPlan.ts';
 import { ladderAt } from './ropeLadders.ts';
+import { DRY_GULLY } from './dryGully.ts';
+import { followActive, gullyNight, wardMemory } from '../story/chapterSixteenSteps.ts';
 import { lilyGateDone } from '../story/chapterFive.ts';
 import { WHITE_SPRING_HALL_ID } from './whiteSpringTown.ts';
 import { FERRY_GATE_LATCH, SWAMP_GATE_LATCH } from './ferrySwampShortcuts.ts';
@@ -124,6 +126,9 @@ export function doorLock(quests: QuestState, from: MapId, to: MapId): DoorLock |
   if (to === JORN_CELLAR && cellarStep(quests) === undefined) return { callout: '이리스가 문 앞에서 숨을 고르고 있다' };
   if (to === JORN_CELLAR && eyeTurnActive(quests)) return { callout: '사람들이 나설 참이다. 밭의 거울부터 살피자' };
   if (from === JORN_CELLAR && (cellarStep(quests) ?? Infinity) < 2) return { callout: '아직 이야기가 남았다' };
+  // 16장: 며칠 전의 병실, 마른 물골의 밤
+  if (wardMemory(quests) && from === HOSPICE_WARD) return { callout: '리네아의 창가다' };
+  if (gullyNight(quests) && from === DRY_GULLY) return { callout: followActive(quests) ? '떼를 놓치면 안 된다. 그늘을 따라가자' : '여기까지 왔다. 이리스와 끝까지 가 보자' };
   // 13장 메인 2: 금 간 벽을 깬 직후에는 석공과 먼저 이야기하고 함께 옛 갱도에 들어간다.
   if (to === 'old-mine' && keystoneStep(quests) === 6) return { callout: '석공과 먼저 이야기하고 함께 들어가자' };
   const lines = raidDoorBlock(quests, to) ?? warehouseDoorBlock(quests, to) ?? islandBoatBlock(quests, from, to) ?? stationDoorBlock(quests, to);

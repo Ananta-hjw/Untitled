@@ -7,7 +7,7 @@ import type { QuestId, QuestState } from './quests.ts';
 
 export const CHAPTER_CARD_SAVE_KEY = 'untitled-rpg.chapter-cards';
 
-export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
+export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
 export type ChapterCardId = `start-${ChapterNumber}` | `end-${ChapterNumber}`;
 
 /** 장 끝 정리의 한 줄 */
@@ -275,6 +275,19 @@ export const CHAPTERS: readonly ChapterDef[] = [
       row('쓰러뜨린 적', '돌을 껴입는 자 · 벽을 내려온 자'),
       row('읽은 것', '반만 읽힌 편지 · 이름 없는 지침'),
       row('새로 적은 줄', '불이 꺼진 마을에는 먼저 간다'),
+    ],
+  },
+  {
+    n: 16, title: '참새 세 마리',
+    opening: ['하얀 샘에서 편지가 왔다. 날씨와 참새 이야기뿐이다.', '이상 없다고 적힌 종이 석 장을, 창가에서 겹쳐 본다.'],
+    endTitle: '막힘', closing: '지도에 적힌 두 글자 뒤에 계단이 있었다. 이번에는 묻기로 한다.',
+    endsWith: 'blocked-gully',
+    recap: () => [
+      row('겹쳐 읽은 말', '시아가 왔었다'),
+      row('밤마다 벽을 본 사람', '요른'),
+      row('열린 곳', '벽 밑의 돌 더미, 마른 물골'),
+      row('찾은 것', '작은 신발 자국 하나'),
+      row('아직 못 간 곳', '끊긴 계단 너머'),
     ],
   },
 ];

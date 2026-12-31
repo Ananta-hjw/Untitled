@@ -234,6 +234,22 @@ const SCENARIOS = [
   ['사흘과 반나절 도장', withSide(mainAt('three-days', 3), 'bent-mirror', 0), ['graben-street', 'graben', 'sunlit-village', 'in-sunlit-cellar']],
   ['사흘과 반나절 숙소', withSide(mainAt('three-days', 4), 'little-signaler', 0), ['in-graben-barracks', 'sunlit-village']],
   ['사흘과 반나절 끝', mainsThrough('three-days'), ['graben', 'graben-street', 'in-graben-barracks', 'graben-camp', 'sunlit-village', 'in-sunlit-cellar']],
+  // 16장: 편지를 겹쳐 읽는 숙소와 며칠 전의 병실, 저녁의 해받이 마을, 벽 밑의 모닥불, 마른 물골의 밤
+  ['참새 세 마리 편지', mainAt('three-sparrows', 0), ['graben-street', 'in-graben-barracks']],
+  ['참새 세 마리 겹쳐 보기', mainAt('three-sparrows', 2), ['in-graben-barracks']],
+  ['참새 세 마리 병실의 기억', mainAt('three-sparrows', 3), ['in-white-spring-hospice-ward']],
+  ['세 줄이 만나는 곳 소식 값', withSide(mainAt('three-lines', 1), 'faster-route', 0), ['graben-street']],
+  ['세 줄이 만나는 곳 저녁', mainAt('three-lines', 2), ['sunlit-village']],
+  ['세 줄이 만나는 곳 지도', mainAt('three-lines', 3), ['sunlit-village']],
+  ['세 줄이 만나는 곳 숙소', mainAt('three-lines', 4), ['in-graben-barracks', 'graben-street']],
+  ['막힘 모닥불', mainAt('blocked-gully', 0), ['plateau-foot']],
+  ['막힘 돌 더미', mainAt('blocked-gully', 1), ['plateau-foot']],
+  ['막힘 따라 걷기', mainAt('blocked-gully', 2), ['dry-gully']],
+  ['막힘 신발 자국', mainAt('blocked-gully', 3), ['dry-gully']],
+  ['막힘 구르는 비탈', mainAt('blocked-gully', 4), ['dry-gully']],
+  ['막힘 끊긴 계단', mainAt('blocked-gully', 5), ['dry-gully']],
+  ['막힘 숙소', withSide(mainAt('blocked-gully', 6), 'pail-and-half', 0), ['in-graben-barracks', 'graben-camp', 'plateau-foot', 'dry-gully']],
+  ['막힘 끝', mainsThrough('blocked-gully'), ['graben', 'graben-street', 'in-graben-barracks', 'graben-camp', 'sunlit-village', 'plateau-foot', 'dry-gully']],
 ];
 
 // ---------------------------------------------------------------- 지문

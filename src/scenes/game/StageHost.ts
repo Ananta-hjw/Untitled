@@ -94,6 +94,11 @@ export class StageHost {
     return this.first(stage => stage.choice?.(spotId));
   }
 
+  /** 그 자리의 놀이를 연 연출이 있으면 true */
+  playAt(spotId: string): boolean {
+    return this.stages.some(stage => stage.playAt?.(spotId));
+  }
+
   /** 연출들이 지금 내놓은 움직이는 자리 */
   get liveSpots(): readonly Interactable[] {
     return this.stages.flatMap(stage => stage.liveSpots ?? []);
