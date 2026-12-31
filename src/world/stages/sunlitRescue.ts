@@ -106,8 +106,8 @@ class SunlitRescue implements SunlitRescueStage {
       this.footprints = scene.add.image(CELLAR_FRONT.x, CELLAR_FRONT.y + 72, CELLAR_FOOTPRINTS)
         .setTint(0xb4a087).setAlpha(0.72).setDepth(-63).setName('cellar-footprints');
       this.footprints.setScale(215 / this.footprints.width);
-      this.pot = scene.add.image(SUPPER_TABLE.x + 56, SUPPER_TABLE.y - 35, SUPPER_POT)
-        .setOrigin(0.5, 1).setDepth(SUPPER_TABLE.y - 35).setName('relief-soup-pot');
+      this.pot = scene.add.image(SUPPER_TABLE.x - 29, SUPPER_TABLE.y + 4, SUPPER_POT)
+        .setOrigin(0.5, 1).setDepth(SUPPER_TABLE.y + 4).setName('relief-soup-pot');
       this.pot.setScale(90 / this.pot.width);
       this.cellarSignal = new CellarSignalView(scene);
       this.rubble = scene.add.image(RUBBLE_AT.x, RUBBLE_AT.y + 16, RUBBLE).setOrigin(0.5, 1).setDepth(RUBBLE_AT.y + 10).setName('cliff-rubble');

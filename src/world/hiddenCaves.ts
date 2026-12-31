@@ -3,7 +3,7 @@ import type { GameMap, MapEnemySpawn, MapId, Point } from './maps.ts';
 
 /**
  * 여섯 탐색 능력으로 여는 숨은 굴·석실 21곳 (docs/metroidvania-design.md).
- * 바닥 그림 하나(assets/maps/hidden-cave)를 색만 달리해 함께 쓰고, 안쪽 끝의 상자는 world/hiddenCaches.ts,
+ * 곳간과 서리 바위 굴에는 전용 바닥이 있고 나머지는 공용 바닥을 쓴다. 안쪽 끝의 상자는 world/hiddenCaches.ts,
  * 정예 수호자가 지키는 굴은 scenes/game/encounters/HiddenCaveGuardian.ts가 맡는다.
  */
 export type HiddenCaveId =
@@ -71,13 +71,13 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
   {
     id: 'foundry-cave', wall: 'foundry-cracked-wall', name: '가마 뒤 곳간',
     hint: '가마 뒤 곳간 · 오래된 그을음 냄새가 난다',
-    outside: { map: 'abandoned-foundry', at: { x: 2280, y: 600 } }, tint: 0xd9bfa6,
+    outside: { map: 'abandoned-foundry', at: { x: 2280, y: 600 } },
     enemies: [{ key: 'rock-shell', x: 400, y: 360 }, { key: 'ash-roller', x: 1100, y: 360 }],
   },
   {
     id: 'ridge-cave', wall: 'ridge-cracked-boulder', name: '서리 바위 굴',
     hint: '서리 바위 굴 · 얼어붙은 거대한 숨결이 울린다',
-    outside: { map: 'frost-ridge-road', at: { x: 1620, y: 460 } }, tint: 0xaec8df,
+    outside: { map: 'frost-ridge-road', at: { x: 1620, y: 460 } },
     enemies: [],
     guardian: {
       id: 'hidden-frost-behemoth',
@@ -322,7 +322,7 @@ const caveMap = ({ id, name, hint, outside, tint, enemies }: HiddenCave): GameMa
   artBounds: { left: 0, top: 0, right: 1500, bottom: 1100 },
   bounds: { left: 170, top: 200, right: 1330, bottom: 990 },
   walkPolygon: CAVE_FLOOR.flat(),
-  groundArt: 'hidden-cave', groundTint: tint,
+  ...(tint !== undefined ? { groundArt: 'hidden-cave', groundTint: tint } : {}),
   props: [], buildings: [], npcs: [], obstacles: [],
   spawn: CAVE_ENTRY,
   enemies: [...enemies],

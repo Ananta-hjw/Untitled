@@ -20,7 +20,7 @@ import {
 import type { Point } from '../maps';
 import { NPCS } from '../npcs';
 import type { Obstacle } from '../obstacles';
-import { FireRoomView, type FireRoomTask } from './fireRoomView';
+import { FireRoomView, preloadFireRoomArt, type FireRoomTask } from './fireRoomView';
 import type { SanctumPainter } from '../sanctumPainter';
 import type { MapStage, StageChoice, StageDefinition } from './MapStage';
 import { drawOnce } from '../chapterOneArt';
@@ -125,6 +125,7 @@ export const NORTH_SANCTUM_STAGE: StageDefinition<SanctumStage> = {
   preload(scene) {
     preloadRuinsArt(scene);
     preloadSanctumArt(scene);
+    preloadFireRoomArt(scene);
     preloadNpcs(scene, NPCS.filter(n => n.id === VERNEL));
     preloadMonsters(scene, [{ key: 'moss-statue' }, { key: 'ward-beetle' }, { key: 'pillar-warden' }]);
   },
