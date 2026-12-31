@@ -134,9 +134,9 @@ export class BramDuel implements Encounter<Enemy> {
     const { record, crest } = afterDuel(parseBramDuel(host.readSave(BRAM_DUEL_SAVE_KEY)), outcome);
     host.writeSave(BRAM_DUEL_SAVE_KEY, serializeBramDuel(record));
     // 첫 싸움은 승패와 상관없이 다음 단계로: 퀘스트가 넘어가면 맵 연출이 브람·피오·한나를 세운다.
+    host.fightOver(outcome === 'won');
     if (!this.rematch) host.record({ type: 'kill', map: 'frost-ridge-road', encounter: 'bram-duel' });
     host.standNpc('bram', at);
-    host.fightOver(outcome === 'won');
     host.playScript(bramDuelEndSteps(outcome, this.rematch, crest, at, heroAt, this.home), () => {
       for (const spot of bramDuelRestSpots(this.rematch, this.home)) host.standNpc(spot.id, spot.at);
       if (crest) host.giveGear(['mercenary-crest']);

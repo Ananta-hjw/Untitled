@@ -74,10 +74,13 @@ export class TitleScene extends Phaser.Scene {
     this.slotCards = [];
     const raw = browserRawStorage();
     this.activeSlot = getActiveSlot(raw);
+    // 보스 연습·마음 수련 도중 앱을 닫았다가 돌아온 경우, 모든 슬롯의 요약을 읽기 전에 본편 저장부터 복구한다.
+    // 먼저 현재 활성 슬롯의 예전 공용 키(PRACTICE_KEY)를 자기 칸으로 옮긴 뒤, 전 슬롯의 미복구 백업을 되돌린다.
+    adoptSharedBorrow(browserSlotStorage(this.activeSlot));
+    for (const slot of SAVE_SLOTS) {
+      new BorrowedSave(practiceStorage(browserSlotStorage(slot))).end();
+    }
     const storage = browserStorage();
-    // 보스 연습·마음 수련 도중 앱을 닫았다가 돌아온 경우, 타이틀 요약을 읽기 전에 본편 저장부터 복구한다.
-    adoptSharedBorrow(storage);
-    new BorrowedSave(practiceStorage(storage)).end();
     const initialSettings = loadSettings(storage);
     bgmPlayer.setVolume(audioScale(initialSettings.bgmVolume));
     bgmPlayer.play('title');
@@ -165,8 +168,12 @@ export class TitleScene extends Phaser.Scene {
   private selectSlot(slot: SaveSlot): void {
     if (this.starting || this.menu.isOpen || this.confirmOpen || slot === this.activeSlot) return;
     const raw = browserRawStorage();
-    setActiveSlot(raw, slot);
+    if (!setActiveSlot(raw, slot)) {
+      this.showSlotToast(`슬롯 ${slot + 1}을 선택하지 못했어요. 저장소를 확인해 주세요.`, true);
+      return;
+    }
     this.activeSlot = slot;
+    new BorrowedSave(practiceStorage(browserSlotStorage(slot))).end();
     this.refreshSlots();
     this.showSlotToast(`슬롯 ${slot + 1} 선택됨`, false);
   }
@@ -228,14 +235,15 @@ export class TitleScene extends Phaser.Scene {
       input.type = 'file';
       input.accept = '.json,application/json';
       input.onchange = () => {
-        if (this.starting || !this.scene.isActive() || !this.slotToast.active) return;
+        if (this.starting || this.confirmOpen || this.menu.isOpen || !this.scene.isActive() || !this.slotToast.active) return;
         const file = input.files?.[0];
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
-          if (this.starting || !this.scene.isActive() || !this.slotToast.active) return;
+          if (this.starting || this.confirmOpen || this.menu.isOpen || !this.scene.isActive() || !this.slotToast.active) return;
           const text = typeof reader.result === 'string' ? reader.result : '';
           const store = browserSlotStorage(targetSlot);
+          new BorrowedSave(practiceStorage(store)).end();
           const result = importGameSaveJson(store, text);
           if (!result.ok) {
             this.showSlotToast(result.error, true);
@@ -245,7 +253,7 @@ export class TitleScene extends Phaser.Scene {
           this.showSlotToast(`슬롯 ${targetSlot + 1}에 백업을 불러왔어요.`, false);
         };
         reader.onerror = () => {
-          if (this.starting || !this.scene.isActive() || !this.slotToast.active) return;
+          if (this.starting || this.confirmOpen || this.menu.isOpen || !this.scene.isActive() || !this.slotToast.active) return;
           this.showSlotToast('백업 파일을 읽지 못했어요.', true);
         };
         reader.readAsText(file, 'utf-8');
@@ -360,8 +368,7 @@ export class TitleScene extends Phaser.Scene {
     const backupY = slotY + 330;
     this.exportButton.setPosition(slotX + 18, backupY).setFixedSize(backupW, 40).setVisible(showSlots);
     this.importButton.setPosition(slotX + 18 + backupW + 10, backupY).setFixedSize(backupW, 40).setVisible(showSlots);
-    this.slotToast.style.wordWrapWidth = slotW;
-    this.slotToast.style.wordWrapUseAdvanced = true;
+    if (this.slotToast.style.wordWrapWidth !== slotW) this.slotToast.setWordWrapWidth(slotW, true);
     this.slotToast.setPosition(slotX + slotW / 2, slotY + slotH + 10)
       .setVisible(showSlots && !!this.slotToast.text);
 

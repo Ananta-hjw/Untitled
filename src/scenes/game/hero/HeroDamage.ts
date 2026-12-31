@@ -105,14 +105,14 @@ export class HeroDamage {
     const taken = host.taken(damage);
     if (!dot) this.breakOff(taken);
     const died = player.hurt(taken, dot ? 0xb87ae6 : 0xff5a4a);
-    // 받은 피해의 일부를 내상(회복 가능 체력)으로 남겨 패링·반격으로 되찾게 한다.
-    if (!dot && !died) hurt.rallyFromHit(host.now, taken, player.hp, player.maxHp, RALLY_RATIO);
-    host.record(source, level, taken);
     // 약초 기운은 직접 맞으면 사라진다. 남은 체력이 기본 최대보다 많으면 기본 최대로 맞춘다.
     if (!dot && hurt.loseHerb()) {
       player.setMaxHp(host.stats.maxHp, false);
       if (!died) feedback.hud.showCallout('약초 기운이 사라졌다');
     }
+    // 받은 피해의 일부를 내상(회복 가능 체력)으로 남겨 패링·반격으로 되찾게 한다.
+    if (!dot && !died) hurt.rallyFromHit(host.now, taken, player.hp, player.maxHp, RALLY_RATIO);
+    host.record(source, level, taken);
     return { taken, died };
   }
 

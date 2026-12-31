@@ -102,6 +102,7 @@ export const MAP_STAGES: StageRegistry = {
   'field-vault': [HIDDEN_CACHE_STAGE],
   'island-shrine-vault': [HIDDEN_CACHE_STAGE],
   'backwood-vault': [HIDDEN_CACHE_STAGE],
+  'sanctum-outer-archive': [HIDDEN_CACHE_STAGE],
   'forest-void-nest': [HIDDEN_CACHE_STAGE],
   'sanctum-archive': [HIDDEN_CACHE_STAGE],
   'gorge-rift-chamber': [HIDDEN_CACHE_STAGE],

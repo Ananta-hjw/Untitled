@@ -1,8 +1,9 @@
 import type { EnemyKey } from '../combat/monsterTypes.ts';
+import type { Interactable } from './interactables.ts';
 import type { GameMap, MapEnemySpawn, MapId, Point } from './maps.ts';
 
 /**
- * 여섯 탐색 능력으로 여는 숨은 굴·석실 21곳 (docs/metroidvania-design.md).
+ * 여섯 탐색 능력으로 여는 숨은 굴·석실 22곳 (docs/metroidvania-design.md).
  * 곳간과 서리 바위 굴에는 전용 바닥이 있고 나머지는 공용 바닥을 쓴다. 안쪽 끝의 상자는 world/hiddenCaches.ts,
  * 정예 수호자가 지키는 굴은 scenes/game/encounters/HiddenCaveGuardian.ts가 맡는다.
  */
@@ -11,8 +12,8 @@ export type HiddenCaveId =
   | 'forest-cave' | 'pass-cave' | 'foundry-cave' | 'ridge-cave' | 'gorge-cave'
   // 도약 점프 (18장, 3곳)
   | 'stream-island' | 'swamp-isle' | 'river-ruin'
-  // 희미한 빛 (23장, 3곳)
-  | 'field-vault' | 'island-shrine-vault' | 'backwood-vault'
+  // 희미한 빛 (23장, 4곳)
+  | 'field-vault' | 'island-shrine-vault' | 'backwood-vault' | 'sanctum-outer-archive'
   // 허무 (29장, 3곳)
   | 'forest-void-nest' | 'sanctum-archive' | 'gorge-rift-chamber'
   // 근원의 울림 (37장, 4곳)
@@ -52,6 +53,9 @@ export interface HiddenCave {
   readonly enemies: readonly MapEnemySpawn[];
   /** 있으면 안쪽으로 들어설 때 깨어나고, 쓰러뜨려야 상자를 열 수 있다 */
   readonly guardian?: CaveGuardian;
+  /** 안쪽 방으로 이어지는 추가 문 소품·상호작용(예: 오르웬 기록실 바깥 방 → 심층 기록실) */
+  readonly extraProps?: readonly GameMap['props'][number][];
+  readonly extraInteractables?: readonly Interactable[];
 }
 
 export const HIDDEN_CAVES: readonly HiddenCave[] = [
@@ -155,6 +159,20 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
     outside: { map: 'pond-backwood', at: { x: 1900, y: 410 } }, tint: 0xa7cbbd,
     enemies: [{ key: 'channel-keeper', x: 400, y: 360 }, { key: 'spring-snail', x: 1100, y: 360 }],
   },
+  {
+    id: 'sanctum-outer-archive', wall: 'sanctum-light-door', name: '오르웬 기록실 바깥 방',
+    hint: '오르웬 기록실 바깥 방 · 무너진 결계의 벽화와 조각난 글이 남아 있다',
+    outside: { map: 'north-ruins-sanctum', at: { x: 900, y: 520 } }, tint: 0xc2c9d4,
+    enemies: [],
+    extraProps: [{
+      id: 'sanctum-void-door', frame: 'cracked-wall', texture: 'sanctum-void-door-closed',
+      x: 750, y: 280, width: 220, footprint: { rx: 88, ry: 30, offsetY: -16, shape: 'rect' },
+    }],
+    extraInteractables: [{
+      id: 'sanctum-void-door', x: 750, y: 350, radius: 95, markerHeight: 110,
+      inspect: { label: '봉인된 심층 결계 문', text: '안쪽 벽에 검붉은 기운이 얽힌 문이 닫혀 있다. 이음새를 끊을 힘이 필요하다.' },
+    }],
+  },
 
   // ④ 허무 (29장 해금 · 3곳)
   {
@@ -176,7 +194,7 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
   {
     id: 'sanctum-archive', wall: 'sanctum-void-door', name: '오르웬 심층 기록실',
     hint: '오르웬 심층 기록실 · 천 년 된 돌판들이 줄지어 서 있다',
-    outside: { map: 'north-ruins-sanctum', at: { x: 900, y: 520 } }, tint: 0xb2bcc8,
+    outside: { map: 'sanctum-outer-archive', at: { x: 750, y: 500 } }, tint: 0xb2bcc8,
     enemies: [],
   },
   {
@@ -213,7 +231,7 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
       key: 'channel-keeper',
       name: '심원의 고대 수로지기',
       level: 48,
-      entrance: '빛과 어둠의 봉인이 풀리자 샘 밑바닥에서 고대의 수로지기가 솟아오른다!',
+      entrance: '빛과 허무의 봉인이 풀리자 샘 밑바닥에서 고대의 수로지기가 솟아오른다!',
       hpScale: 1.85,
       damageScale: 1.25,
       tint: 0xd0b8ff,
@@ -317,20 +335,23 @@ export function guardianFallen(raw: string | null, id: string): boolean {
   return parseFallenGuardians(raw).has(id);
 }
 
-const caveMap = ({ id, name, hint, outside, tint, enemies }: HiddenCave): GameMap => ({
+const caveMap = ({ id, name, hint, outside, tint, enemies, extraProps, extraInteractables }: HiddenCave): GameMap => ({
   id, name, hint,
   artBounds: { left: 0, top: 0, right: 1500, bottom: 1100 },
   bounds: { left: 170, top: 200, right: 1330, bottom: 990 },
   walkPolygon: CAVE_FLOOR.flat(),
   ...(tint !== undefined ? { groundArt: 'hidden-cave', groundTint: tint } : {}),
-  props: [], buildings: [], npcs: [], obstacles: [],
+  props: extraProps ? [...extraProps] : [], buildings: [], npcs: [], obstacles: [],
   spawn: CAVE_ENTRY,
   enemies: [...enemies],
   exits: [],
-  interactables: [{
-    id: `${id}-way-out`, x: 750, y: 965, radius: 78, markerHeight: 90,
-    enter: { to: outside.map, at: outside.at, label: '나가기' },
-  }],
+  interactables: [
+    {
+      id: `${id}-way-out`, x: 750, y: 965, radius: 78, markerHeight: 90,
+      enter: { to: outside.map, at: outside.at, label: '나가기' },
+    },
+    ...(extraInteractables ?? []),
+  ],
 });
 
 export const HIDDEN_CAVE_MAPS = Object.fromEntries(HIDDEN_CAVES.map(cave => [cave.id, caveMap(cave)])) as Record<HiddenCaveId, GameMap>;

@@ -48,12 +48,12 @@ export interface NotebookMilestone {
   readonly summary: string;
 }
 
-/** 누적 완전 기록 마물 수 달성 보상 (7장 수첩 수령 직후 기본 26종 이후부터 순차 해금) */
+/** 누적 완전 기록 마물 수 달성 보상 (사용자 명시 요청으로 물약 강화 포함, 장기 누적 목표) */
 export const NOTEBOOK_MILESTONES: readonly NotebookMilestone[] = [
-  { count: 28, title: '견습 박물학자', gold: 350, summary: '350 G' },
-  { count: 32, title: '유적의 기록자', gold: 600, flaskHeal: 10, summary: '600 G · 물약 회복 +10' },
-  { count: 36, title: '길 위의 박물학자', gold: 900, flaskHeal: 15, summary: '900 G · 물약 회복 +15' },
-  { count: 40, title: '에르다인 대도감', gold: 1500, flaskCharges: 1, summary: '1,500 G · 물약 횟수 +1' },
+  { count: 30, title: '견습 박물학자', gold: 350, summary: '350 G' },
+  { count: 40, title: '유적의 기록자', gold: 600, flaskHeal: 10, summary: '600 G · 물약 회복 +10' },
+  { count: 60, title: '길 위의 박물학자', gold: 900, flaskHeal: 15, summary: '900 G · 물약 회복 +15' },
+  { count: 90, title: '에르다인 대도감', gold: 1500, flaskCharges: 1, summary: '1,500 G · 물약 횟수 +1' },
 ];
 
 export const NOTEBOOK_SAVE_KEY = 'untitled-rpg.notebook';

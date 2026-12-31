@@ -15,7 +15,7 @@ const CALENDAR = { x: 196, y: 268, step: 20 } as const;
 const PAPERS = [
   { ink: '#8a4632', name: '첫 장 · 「맑음. 참새 셋.」', dots: '점은 꽃이 시든 날', hex: 0x8a4632 },
   { ink: '#3f5a86', name: '둘째 장 · 「흐림. 참새 셋.」', dots: '점은 창문 끈이 다시 묶인 날', hex: 0x3f5a86 },
-  { ink: '#4c6b3c', name: '셋째 장 · 「비. 참새 셋.」', dots: '점은 하나도 안 아팠던 날', hex: 0x4c6b3c },
+  { ink: '#4c6b3c', name: '셋째 장 · 「비. 참새 셋.」', dots: '점은 몸이 편했던 날', hex: 0x4c6b3c },
 ] as const;
 const REVEAL_MS = 2600;
 const cellAt = (cell: NightCell): { x: number; y: number } => {

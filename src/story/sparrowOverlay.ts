@@ -15,7 +15,7 @@ export const LETTER_SENTENCE = '시아가 왔었다';
 
 /** 달력의 칸 (열 0~6, 줄 0~4) */
 export type NightCell = `${number}-${number}`;
-/** 장마다 찍힌 점: 꽃이 시든 날, 창문 끈이 다시 묶인 날, 하나도 안 아팠던 날 */
+/** 장마다 찍힌 점: 꽃이 시든 날, 창문 끈이 다시 묶인 날, 반점이 번지지 않고 몸이 편했던 날 */
 export const NIGHT_DOTS: readonly (readonly NightCell[])[] = [
   ['1-0', '3-1', '4-2', '0-3', '5-4'],
   ['1-0', '6-0', '4-2', '2-3', '5-4'],

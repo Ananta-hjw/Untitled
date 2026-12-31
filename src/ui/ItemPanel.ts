@@ -148,7 +148,7 @@ export class ItemPanel {
       const ready = type !== 'use' || (usable && canUse(id, this.useStatus));
       const enabled = usable && ready && !full && !short && !capped;
       const reason = type === 'use' && usable && !ready
-        ? (def.cures === 'rally' ? '회복할 내상 없음' : '해제할 상태 없음')
+        ? (this.useStatus.hp <= 0 ? '사용 불가' : def.cures === 'rally' ? '회복할 내상 없음' : '해제할 상태 없음')
         : '';
       row.enabled = enabled;
       row.icon.setFrame(id).setDisplaySize(82, 82);

@@ -365,7 +365,8 @@ export class HeroBlade {
   private breakStagger(trace: SwingTrace, { enemy, x, y }: Contact, time: number): boolean {
     const tier = trace.absorb?.tier ?? 0;
     if (trace.counter || tier <= 0 || !enemy.stagger) return false;
-    const scaledTier = Math.max(tier, Math.round(tier * this.host.hurt.whetstoneStaggerScale(time)));
+    const staggerScale = this.host.hurt.whetstoneStaggerScale(time);
+    const scaledTier = staggerScale > 1 ? Math.max(tier + 1, Math.round(tier * staggerScale)) : tier;
     if (!enemy.applyStaggerDamage(time, scaledTier).broke) return false;
     const { feedback } = this.host;
     feedback.impacts.parryBurst(x, y, trace.direction.x, trace.direction.y, 'chainBreak', 3, time, enemy.character.y + 2);

@@ -63,6 +63,7 @@ export const AREA_LEVELS: Partial<Record<MapId, LevelRange>> = {
   'field-vault': { min: 38, max: 39 },
   'island-shrine-vault': { min: 38, max: 39 },
   'backwood-vault': { min: 38, max: 39 },
+  'sanctum-outer-archive': { min: 38, max: 39 },
   // 29장 허무 숨은 구역
   'forest-void-nest': { min: 44, max: 45 },
   'sanctum-archive': { min: 44, max: 45 },

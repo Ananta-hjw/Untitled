@@ -263,7 +263,7 @@ export function slimeDrop(rand: () => number, level = 1): Drop {
 
 /**
  * 몬스터 종류·레벨별 전리품(레벨 비례 골드 + 정예/보스 가중치).
- * 장비 승급 재료(부위 재료·공명 광석)는 몬스터가 떨어뜨리지 않는다. 정해진 퀘스트 보상으로만 얻는다.
+ * 장비 승급 재료(부위 재료·공명 광석)는 몬스터가 떨어뜨리지 않는다. 정해진 퀘스트 보상과 숨은 구역 상자로 얻는다.
  */
 export function enemyDrop(kind: MonsterKind | undefined, rand: () => number, level = 1): Drop {
   if (kind === 'slime') return slimeDrop(rand, level);

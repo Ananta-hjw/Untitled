@@ -84,6 +84,12 @@ export const HIDDEN_CACHES: readonly HiddenCache[] = [
     line: '(맑은 샘물이 감싸고 있던 옛 제실 상자다. 청동 주괴와 질긴 가죽이 고스란히 있다.)',
   },
 
+  {
+    map: 'sanctum-outer-archive', at: { x: 460, y: 400 }, gold: 1200,
+    items: [{ id: 'resonance-ore', count: 1 }],
+    line: '(벽화 아래 조각난 글이 남아 있다. "억지로 붙인 힘에는 이음새가 있다. 빛으로 읽고…")',
+  },
+
   // ④ 허무 숨은 구역 3곳 (29장 해금)
   {
     map: 'forest-void-nest', at: CAVE_CACHE_AT, gold: 2200,
@@ -94,7 +100,7 @@ export const HIDDEN_CACHES: readonly HiddenCache[] = [
   {
     map: 'sanctum-archive', at: CAVE_CACHE_AT, gold: 2000,
     items: [{ id: 'resonance-ore', count: 2 }],
-    line: '(오르웬의 기록판이다. "상쇄축이 끊기면 여섯 봉인이 신들과 함께 무너지며, 그 충격파가 지상마저 쓸어버린다.")',
+    line: '(오르웬의 기록판이다. "허무로 끊어라. 상쇄축이 끊기면 충격파가 지상마저 쓸어버린다.")',
   },
   {
     map: 'gorge-rift-chamber', at: CAVE_CACHE_AT, gold: 2500,
@@ -117,7 +123,7 @@ export const HIDDEN_CACHES: readonly HiddenCache[] = [
   {
     map: 'ruins-origin-chamber', at: CAVE_CACHE_AT, gold: 2800,
     items: [{ id: 'tanned-leather', count: 2 }, { id: 'resonance-ore', count: 2 }],
-    line: '(서고 안쪽 석판에 새겨져 있다. "빛과 어둠이 맞물린 자리에 비로소 닫힘의 길이 열린다.")',
+    line: '(서고 안쪽 석판에 새겨져 있다. "빛과 허무가 맞물린 자리에 비로소 닫힘의 길이 열린다.")',
   },
   {
     map: 'plateau-origin-forge', at: CAVE_CACHE_AT, gold: 3500,
