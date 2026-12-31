@@ -84,6 +84,7 @@ export class StoneClad implements Encounter<Enemy> {
     this.host.callout('돌을 껴입는 자: …춥군. 이렇게, 가벼웠나.');
   }
 
+  heroDown(): void { this.clad = undefined; }
   destroy(): void { this.clad = undefined; }
 
   private watch(clad: Enemy): void {

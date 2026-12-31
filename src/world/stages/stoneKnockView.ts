@@ -1,16 +1,26 @@
 // 13장 「세 군데에서 두드려 보기」의 화면 (규칙은 story/stoneKnock.ts): 무너진 갱도 입구의 돌 더미와 틈 다섯, 두드리는 자리 셋, 땅에 번지는 동그라미.
 import type Phaser from 'phaser';
+import echoUrl from '../../assets/chapter13/effects/stone-knock-echo.webp?url';
+import echoData from '../../assets/chapter13/effects/stone-knock-echo-frames.json';
+import { loadStageImage } from './frostRidge';
+import { registerStageFrames } from './stageArtFrames';
 import { BossEffectBursts } from '../../combat/BossEffectBursts';
 import { QUARRY_EFFECTS } from '../../combat/quarryEffectsArt';
 import { QUARRY_GAPS, QUARRY_PROPS } from './quarryArt';
 import type { StageContext } from '../../scenes/game/GameContext';
 import { KNOCK_LINES } from '../../story/chapterThirteen';
 import { PuzzleHint } from '../../story/puzzleHint';
-import { KNOCK_GAPS, KNOCK_SPOTS, StoneKnock } from '../../story/stoneKnock';
+import { KNOCK_GAPS, KNOCK_SPOTS, STONE_KNOCK, StoneKnock } from '../../story/stoneKnock';
 import type { Interactable } from '../interactables';
 
 const HEAPS = [{ x: 1580, y: 588, width: 430 }, { x: 1950, y: 634, width: 430 }] as const;
-const RING = { asking: 0xfff0c0, answered: 0x9fe6ff } as const;
+const ECHO_ART = 'gorge-stone-knock-echo';
+const PULSE = echoData.frames[0]!, TRAIL = echoData.frames[1]!;
+const ARRIVAL = echoData.frames[2]!, SETTLED = echoData.frames[3]!;
+
+export function preloadStoneKnockArt(scene: Phaser.Scene): void {
+  loadStageImage(scene, ECHO_ART, echoUrl);
+}
 /** 이만큼 다가서면 두드리는 소리가 들린다 */
 const HEARD_WITHIN = 420;
 const NO_SPOTS: readonly Interactable[] = [];
@@ -24,16 +34,19 @@ export class StoneKnockView {
   readonly knock = new StoneKnock();
   private readonly nudge = new PuzzleHint();
   private readonly bursts: BossEffectBursts;
-  private readonly rings: Phaser.GameObjects.Graphics;
+  private readonly rings: readonly Phaser.GameObjects.Image[];
   private readonly parts: Phaser.GameObjects.GameObject[];
   private readonly supplies: Phaser.GameObjects.Image;
-  private drawn = -1;
+  private knockingAt = -1;
+  private answeredAt = -Infinity;
   private heard = false;
 
   constructor(private readonly ctx: StageContext, private readonly active: () => boolean) {
     const { scene } = ctx;
     this.bursts = new BossEffectBursts(scene, QUARRY_EFFECTS);
-    this.rings = scene.add.graphics().setDepth(-80).setName('knock-rings');
+    registerStageFrames(scene, ECHO_ART, Object.fromEntries(echoData.frames.map(frame => [frame.name, frame])));
+    this.rings = KNOCK_SPOTS.map(({ x, y }, i) => scene.add.image(x, y, ECHO_ART, PULSE.name)
+      .setDepth(-80).setVisible(false).setName(`knock-ring-${i + 1}`));
     this.parts = [
       ...HEAPS.map(({ x, y, width }, i) => {
         const art = scene.add.image(x, y, QUARRY_PROPS, 'rockfall').setOrigin(0.5, 0.92).setDepth(y - 60).setFlipX(i === 1).setName('gorge-rockfall');
@@ -63,6 +76,7 @@ export class StoneKnockView {
     const spot = KNOCKS.findIndex(s => s.id === spotId);
     if (spot >= 0) {
       if (knock.knock(spot)) {
+        this.knockingAt = spot;
         const { x, y } = KNOCK_SPOTS[spot]!;
         this.bursts.play(['quarry-chips', 'quarry-dust'], x, y - 4, y + 1, ctx.now, 300, 54, .5, .85);
         ctx.callout('똑. 똑똑.');
@@ -82,8 +96,11 @@ export class StoneKnockView {
   update(ms: number): void {
     const { ctx, knock } = this, active = this.active();
     this.bursts.update(ctx.now);
-    this.rings.setVisible(active);
-    if (!active || knock.solved) return;
+    if (!active) {
+      for (const ring of this.rings) ring.setVisible(false);
+      return;
+    }
+    if (knock.solved) return;
     if (!this.heard) {
       if (!KNOCK_SPOTS.some(({ x, y }) => Math.hypot(ctx.hero.x - x, ctx.hero.y - y) <= HEARD_WITHIN)) return;
       this.heard = true;
@@ -92,10 +109,11 @@ export class StoneKnockView {
     }
     const step = knock.step(ms);
     if (step === 'answer') {
+      this.answeredAt = ctx.now;
       this.nudge.progress();
       ctx.callout(knock.ready ? '셋 다 대답이 왔다 · 세 동그라미가 만나는 틈을 찾자' : `…똑똑. 대답이 왔다 (${KNOCK_SPOTS.filter((_, i) => knock.heardAt(i)).length}/3)`);
     }
-    if (knock.waiting || step || this.drawn !== knock.rings.length) this.drawRings();
+    this.drawRings();
     if (knock.ready && this.nudge.due(ms)) ctx.speak(KNOCK_LINES.hint);
   }
 
@@ -103,19 +121,23 @@ export class StoneKnockView {
 
   destroy(): void {
     this.bursts.destroy();
-    this.rings.destroy();
+    for (const ring of this.rings) ring.destroy();
     this.supplies.destroy();
     for (const part of this.parts) part.destroy();
   }
 
   private drawRings(): void {
-    const g = this.rings.clear(), { rings } = this.knock;
-    this.drawn = rings.length;
-    for (const { x, y, rx, ry, answered } of rings) {
-      const color = answered ? RING.answered : RING.asking;
-      g.lineStyle(answered ? 12 : 16, color, 0.2).strokeEllipse(x, y, rx * 2, ry * 2);
-      g.lineStyle(4, color, 0.9).strokeEllipse(x, y, rx * 2, ry * 2);
-    }
+    const { rings } = this.knock;
+    this.rings.forEach((image, index) => {
+      const at = KNOCK_SPOTS[index]!;
+      const ring = rings.find(({ x, y }) => x === at.x && y === at.y);
+      if (!ring) { image.setVisible(false); return; }
+      const returning = index === this.knockingAt && this.ctx.now - this.answeredAt < STONE_KNOCK.beatMs;
+      const pulse = (ring.rx % STONE_KNOCK.perBeat) < STONE_KNOCK.perBeat / 2;
+      const frame = ring.answered ? (returning ? ARRIVAL : SETTLED) : pulse ? PULSE : TRAIL;
+      image.setVisible(true).setFrame(frame.name).setOrigin(frame.originX, frame.originY)
+        .setDisplaySize(frame.w * ring.rx / frame.radiusX, frame.h * ring.ry / frame.radiusY);
+    });
   }
 
   private drawStand(x: number, y: number, index: number): Phaser.GameObjects.Graphics {

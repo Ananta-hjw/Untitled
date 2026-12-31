@@ -194,3 +194,23 @@ test('속성 방출 시 elementBurst가 호출되고, 정화 결계진·빙결 �
   assert.equal(groundSyncs.length, 1);
   assert.deepEqual(groundSyncs[0], { pools: 1, chilled: 1, now: 1100 });
 });
+
+test('벽을 내려온 자에게 되돌린 돌은 지상 장애물과 벽 위 무적(untouchable)을 넘어 끝까지 적중한다', () => {
+  let reflectedCount = 0;
+  const boss = {
+    ...enemy('wall-descender', 900, -400, 1000),
+    boss: true,
+    untouchable: true,
+    reflected() { reflectedCount++; return true; },
+  };
+  const { system, log } = setup({ enemies: [boss], wallAt: 100 });
+  system.reflect(boss, 0, 0, 0, -1, false, 1, 0);
+  for (let i = 0; i < 120 && system.shots.length; i++) {
+    // 보스가 벽 위에서 옆으로 기어가더라도 반사탄이 끝까지 따라가 맞힌다.
+    boss.character.x -= 2;
+    system.updateShots(i * 16, 0.016);
+  }
+  assert.equal(system.shots.length, 0);
+  assert.equal(reflectedCount, 1, '벽 위 보스에게 반사탄이 적중한다');
+  assert.equal(log.damage.length, 1);
+});

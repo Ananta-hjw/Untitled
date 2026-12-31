@@ -164,3 +164,33 @@ test('끊기거나 쓰러지면 돌과 뜬 몸을 치운다', () => {
   f.skills.clear();
   assert.equal(f.skills.casting, undefined);
 });
+
+test('자세 관리: 등장·기술 종료 뒤 endPose로 걷기가 풀리고, 무너지면 descender-fallen을 쓴다', () => {
+  const poses = [];
+  let ended = 0;
+  const f = fight('claws');
+  f.body.sprite = {
+    showPose(name, index) { poses.push(`${name}:${index}`); },
+    endPose() { ended++; },
+    setMovement() {},
+  };
+  // 등장 420ms 이후 걷기 복귀
+  f.skills.start(0);
+  f.skills.draw(500);
+  assert.ok(ended >= 1, '등장 포즈가 풀린다');
+  // 기술이 끝나 recover→종료(dropped)로 가면 endPose 호출
+  const beforeEnd = ended;
+  f.until(cast => cast?.step === 'recover');
+  f.skills.draw(f.time + 200);
+  assert.ok(ended > beforeEnd, 'recover 뒤에 포즈가 풀린다');
+  // 무너지면 descender-recoil 대신 descender-fallen을 사용한다
+  const g = fight('rush');
+  const gPoses = [];
+  g.body.sprite = { showPose(name, index) { gPoses.push(`${name}:${index}`); }, endPose() {}, setMovement() {} };
+  g.onStrike = () => g.skills.unbound(g.time);
+  g.until(opened('stopped'));
+  assert.equal(g.skills.up, 0, '돌진을 차지 패링으로 세우면 즉시 착지해 반사 피해를 받는다');
+  assert.equal(g.skills.untouchable, false);
+  g.skills.draw(g.time);
+  assert.equal(gPoses.at(-1), 'descender-fallen:0');
+});

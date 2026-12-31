@@ -1,5 +1,9 @@
 // 8장 불의 방 화면 (규칙은 story/fireRoom.ts): 화로와 석등 셋, 벽 틈의 바람, 시온이 드는 불(횃대 또는 리네아의 등불).
 import type Phaser from 'phaser';
+import windUrl from '../../assets/effects/sanctum-fire-room-wind.webp?url';
+import windFrames from '../../assets/effects/sanctum-fire-room-wind-frames.json';
+import { loadStageImage } from './frostRidge';
+import { registerStageFrames } from './stageArtFrames';
 import type { StageContext } from '../../scenes/game/GameContext';
 import { FIRE_ROOM, FireRoom, GENTLE_WIND, SANCTUM_WIND } from '../../story/fireRoom';
 import { hero, scene as narrate } from '../../story/chapterSixParts';
@@ -16,7 +20,12 @@ const ROOM = SANCTUM_ROOMS.fire;
 const ROOM_VISIBLE = { left: ROOM.left - 420, right: ROOM.right + 420, top: ROOM.top - 420, bottom: ROOM.bottom + 420 } as const;
 const lampId = (i: number): string => `sanctum-lamp-${i}`;
 const LAMP_FLAME_Y = -58;
-const STREAKS = 26;
+const WIND_ART = 'sanctum-fire-room-wind';
+const WIND_LANES = [2010, 2135, 2240, 2360, 2470] as const;
+
+export function preloadFireRoomArt(scene: Phaser.Scene): void {
+  loadStageImage(scene, WIND_ART, windUrl);
+}
 const SOLVED_LINES: readonly DialogueLine[] = [
   narrate('불의 방', '세 번째 석등이 켜지자 벽 틈의 세찬 바람이 잦아든다. 쇠창살이 올라간다.'),
   hero('(거센 바람이 잦아들었네.)'),
@@ -37,10 +46,10 @@ export class FireRoomView implements SanctumRoomView {
   private readonly carried: SanctumFlame;
   private readonly tool: Phaser.GameObjects.Image;
   private readonly gate: Phaser.GameObjects.Image;
-  private readonly wind: Phaser.GameObjects.Graphics;
+  private readonly shelter: Phaser.GameObjects.Graphics;
+  private readonly wind: readonly Phaser.GameObjects.Image[];
   private blocked: Obstacle[] = [];
   private spots: Interactable[] = [];
-  private elapsed = 0;
   private toldWind = false;
   private flamesActive = true;
 
@@ -65,8 +74,11 @@ export class FireRoomView implements SanctumRoomView {
     this.tool = task === 'lantern'
       ? put(SANCTUM_ART.handLantern, 0, 0).setDisplaySize(30, 52) : put(SANCTUM_ART.torch, 0, 0).setDisplaySize(13, 52);
     this.tool.setVisible(false);
-    this.wind = scene.add.graphics().setDepth(ROOM.bottom + 40);
-    this.parts.push(this.brazier, ...this.lamps, this.carried, this.wind);
+    registerStageFrames(scene, WIND_ART, windFrames);
+    this.shelter = scene.add.graphics().setDepth(-80);
+    this.wind = WIND_LANES.map(y => scene.add.image(F.crackX - 100, y, WIND_ART, 'gust-gather')
+      .setDepth(y - 6).setVisible(false).setName('sanctum-wind-lane'));
+    this.parts.push(this.brazier, ...this.lamps, this.carried, this.shelter, ...this.wind);
     this.refresh();
   }
 
@@ -109,13 +121,12 @@ export class FireRoomView implements SanctumRoomView {
     }
     // 방이 이미 끝났고 시온이 밖(파수꾼 보스전 등)에 있으면 화면 밖 불꽃·바람 갱신을 건너뛴다.
     if (this.task === 'rest' && !near && !room.flame) return;
-    this.elapsed += stepMs;
     const event = this.task === 'rest' ? undefined : room.step(stepMs, inside ? ctx.hero : undefined);
     const { phase, t } = room.gust, strength = this.task === 'rest' || phase === 'calm' ? 0 : phase === 'rising' ? t * 0.35 : Math.sin(Math.PI * Math.min(1, t * 1.05));
     this.brazier.update(stepMs, -strength * 0.35);
     for (const lamp of this.lamps) lamp.update(stepMs, 0);
     this.carry(stepMs, inside ? -strength : 0);
-    this.drawWind(inside ? strength : 0, phase === 'gust');
+    this.drawWind(inside ? strength : 0, phase === 'gust', t);
     if (event === 'blown-out') {
       ctx.callout('바람에 불이 꺼졌다 · 켜진 불에서 다시 옮기자');
       this.refresh();
@@ -161,15 +172,22 @@ export class FireRoomView implements SanctumRoomView {
   }
 
   /** 벽 틈에서 서쪽으로 흐르는 바람 줄기. 기둥 뒤의 가려진 자리는 바닥에 옅게 보인다. */
-  private drawWind(strength: number, blowing: boolean): void {
-    const g = this.wind.clear();
-    if (strength <= 0) return;
+  private drawWind(strength: number, blowing: boolean, progress: number): void {
+    const g = this.shelter.clear();
     const { length, halfWidth } = F.shelter;
-    for (const p of F.pillars) g.fillStyle(0xffe2a0, 0.1 * strength + (blowing ? 0.08 : 0)).fillEllipse(p.x - length / 2 - 14, p.y, length - 20, halfWidth * 1.7);
-    const span = ROOM.right - ROOM.left - 130;
-    for (let i = 0; i < STREAKS; i++) {
-      const y = 2010 + ((i * 97) % 520), run = (this.elapsed * (0.9 + (i % 5) * 0.12) + i * 211) % span, x = ROOM.right - 66 - run;
-      g.lineStyle(2 + (i % 3), 0xd8ecff, (blowing ? 0.42 : 0.2) * strength).lineBetween(x, y, Math.max(ROOM.left + 60, x - 70 - (i % 4) * 26), y + 3);
+    if (strength > 0) {
+      for (const p of F.pillars) g.fillStyle(0xffe2a0, 0.1 * strength + (blowing ? 0.08 : 0))
+        .fillEllipse(p.x - length / 2 - 14, p.y, length - 20, halfWidth * 1.7);
     }
+    this.wind.forEach((image, i) => {
+      if (strength <= 0) { image.setVisible(false); return; }
+      const travel = Math.max(0, Math.min(1, progress * 1.15 - i * 0.055));
+      const frame = blowing ? travel < 0.62 ? 'gust-cross' : 'gust-fade' : progress < 0.48 ? 'gust-gather' : 'gust-rise';
+      const width = blowing ? 300 + i % 2 * 68 : 220;
+      const x = F.crackX - width / 2 - (blowing ? travel * (F.crackX - ROOM.left - width) : progress * (80 + 8 * i));
+      image.setFrame(frame).setPosition(x, WIND_LANES[i]! - 12)
+        .setDisplaySize(width, width * 224 / 384).setAlpha(strength * (this.task === 'lantern' ? 0.48 : 0.9))
+        .setVisible(true);
+    });
   }
 }

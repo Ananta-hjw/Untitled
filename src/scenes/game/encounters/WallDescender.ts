@@ -21,6 +21,8 @@ export class WallDescender implements Encounter<Enemy> {
   private step?: WallCast['step'];
   private presses: number = WALL_DESCENDER.presses;
   private lit = false;
+  /** 내리꽂기 빨간 안광 이후 굴러 비킨 시각 */
+  private plungeDodgedAt = -Infinity;
   private readonly gravityPose: KairenGravityPose;
   /** 결정타 연출이 끝나 그날 밤으로 넘어갈 때 */
   private endsAt?: number;
@@ -59,7 +61,9 @@ export class WallDescender implements Encounter<Enemy> {
 
   /** 내리꽂히는 자리에서 굴러 비켰다면 놈이 땅에 처박힌다. 피해는 장면이 맡는다 */
   hazard(enemy: Enemy, kind: HazardKind, _hit: boolean, now: number): boolean {
-    if (enemy === this.boss && kind === 'wall-plunge' && this.host.heroDodging()) enemy.skillsOf('wall-descender')?.evaded(now);
+    if (enemy === this.boss && kind === 'wall-plunge' && (this.host.heroDodging() || now - this.plungeDodgedAt <= 420)) {
+      enemy.skillsOf('wall-descender')?.evaded(now);
+    }
     return false;
   }
 
@@ -89,6 +93,9 @@ export class WallDescender implements Encounter<Enemy> {
       if (this.lit) host.callout('요른: 불 켠다!');
     }
     const cast = skills.casting as WallCast | undefined;
+    if (cast?.step === 'windup' && cast.beats[cast.round]?.kind === 'plunge' && cast.glinted && host.heroDodging()) {
+      this.plungeDodgedAt = now;
+    }
     this.gravityPose.update(now);
     if (cast === this.seen && cast?.step === this.step) return;
     this.seen = cast;
@@ -107,6 +114,7 @@ export class WallDescender implements Encounter<Enemy> {
 
   private release(): void {
     this.boss = undefined;
+    this.plungeDodgedAt = -Infinity;
     if (this.lit) this.host.shutter()?.beacon(this.lit = false);
     this.gravityPose.ready();
   }

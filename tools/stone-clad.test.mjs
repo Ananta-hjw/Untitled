@@ -315,11 +315,16 @@ test('기절로 끊겨도 몸은 땅 위로 돌아오고, 큰 돌은 흘러내�
   f.skills.cancel(f.time);
   assert.ok(!f.skills.untouchable && !f.body.character.concealed);
   const g = fight();
+  const poses = [];
+  g.body.sprite = { showPose(name, idx) { poses.push(`${name}:${idx}`); }, endPose() {}, setMovement() {} };
   g.body.character.hp = 740;
   g.until(() => g.skills.armor.mantled);
   g.skills.cancel(g.time);
   assert.equal(g.skills.armor.mantled, false);
   assert.equal(g.skills.shards.length, 0);
+  g.body.stunned = true;
+  g.skills.draw(g.time);
+  assert.equal(poses.at(-1), 'clad-exhausted:0', '태세 붕괴 기절 시에도 쓰러진 자세를 쓴다');
 });
 
 test('오래 싸워도 결계 밖으로 나가지 않고 기술이 끊이지 않는다', () => {

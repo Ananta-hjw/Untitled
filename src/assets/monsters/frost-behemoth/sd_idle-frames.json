@@ -1,0 +1,14 @@
+{
+  "bodyHeight": 697,
+  "frames": [
+    {
+      "name": "idle-right",
+      "x": 0,
+      "y": 0,
+      "w": 706,
+      "h": 700,
+      "originX": 0.5,
+      "originY": 0.9986
+    }
+  ]
+}

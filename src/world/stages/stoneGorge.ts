@@ -19,7 +19,7 @@ import type { MapStage, StageChoice, StageDefinition } from './MapStage';
 import { QUARRY_PROPS, preloadQuarryArt, registerQuarryArt } from './quarryArt';
 import { preloadGorgeCliffs } from './pilgrimGorge';
 import { GRAIN_OBSTACLES, StoneGrainView } from './stoneGrainView';
-import { StoneKnockView } from './stoneKnockView';
+import { preloadStoneKnockArt, StoneKnockView } from './stoneKnockView';
 import { StoneTowerView } from './stoneTowerView';
 import { syncPeople } from './syncPeople';
 
@@ -34,6 +34,7 @@ export const STONE_GORGE_STAGE: StageDefinition<MapStage & HillPainter> = {
   preload(scene) {
     preloadStoneClad(scene);
     preloadQuarryArt(scene);
+    preloadStoneKnockArt(scene);
     preloadMonsters(scene, [{ key: 'stone-clad' }]);
     preloadGorgeCliffs(scene);
     preloadNpcs(scene, CHAPTER_THIRTEEN_FOLK);

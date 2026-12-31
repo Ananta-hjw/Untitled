@@ -642,8 +642,11 @@ export class StoneCladSkills extends SkillCaster<CladCast> {
       this.risingUntil = 0;
       sprite.endPose();
     }
-    if (!cast) return;
-    if (cast.step === 'open') return sprite.showPose('clad-exhausted', 0);
+    if (this.opened) return sprite.showPose('clad-exhausted', 0);
+    if (!cast) {
+      if (this.risingUntil === 0) sprite.endPose();
+      return;
+    }
     if (cast.step === 'recover') return time - cast.at >= 85 ? sprite.endPose() : undefined;
     const { kind } = cast.beats[cast.round]!, sheet = kind === 'tail' || kind === 'throw' ? 'clad-tail' : 'clad-paw';
     if (cast.step === 'windup') sprite.showPose(sheet, kind === 'dive' ? 1 : 0);

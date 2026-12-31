@@ -1,0 +1,24 @@
+{
+  "frames": [
+    {
+      "name": "mirror-short",
+      "x": 0,
+      "y": 0,
+      "w": 448,
+      "h": 360,
+      "originX": 0.428571,
+      "originY": 0.938889,
+      "bodyHeight": 228
+    },
+    {
+      "name": "mirror-long",
+      "x": 448,
+      "y": 0,
+      "w": 448,
+      "h": 360,
+      "originX": 0.428571,
+      "originY": 0.938889,
+      "bodyHeight": 228
+    }
+  ]
+}

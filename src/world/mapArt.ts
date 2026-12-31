@@ -59,6 +59,8 @@ import campGroundTiles from '../assets/maps/graben-camp/ground.json';
 import stoneGorgeGround from '../assets/maps/stone-gorge/ground.json';
 import sunlitVillageGround from '../assets/maps/sunlit-village/ground.json';
 import oldMineGround from '../assets/maps/old-mine/ground.json';
+import foundryCaveGround from '../assets/maps/foundry-cave/ground.webp?url';
+import ridgeCaveGround from '../assets/maps/ridge-cave/ground.webp?url';
 import hiddenCaveGround from '../assets/maps/hidden-cave/ground.json';
 import { OLD_MINE, STONE_GORGE } from './stoneGorge';
 import { SUNLIT_VILLAGE } from './sunlitVillage';
@@ -73,6 +75,7 @@ import { PILGRIM_GORGE } from './pilgrimGorge';
 import type { GameMap } from './maps';
 
 const URLS: Record<string, string> = {
+  'foundry-cave': foundryCaveGround, 'ridge-cave': ridgeCaveGround,
   'mind-ring': mindRingGround,
   [GRABEN_BARRACKS]: barracksGround,
   [JORN_CELLAR]: cellarGround,
