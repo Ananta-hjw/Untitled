@@ -64,7 +64,9 @@ export class ShatterBlow {
   private crackStance(enemy: Enemy, dirX: number, dirY: number, chestY: number, bonusScale = 1): void {
     const { now, feedback, hurt } = this.host;
     const c = enemy.character;
-    const amount = Math.max(SHATTER.staggerDamage, Math.round(SHATTER.staggerDamage * bonusScale * (hurt?.whetstoneStaggerScale(now) ?? 1)));
+    const base = Math.max(SHATTER.staggerDamage, Math.round(SHATTER.staggerDamage * bonusScale));
+    const scale = hurt?.whetstoneStaggerScale(now) ?? 1;
+    const amount = scale > 1 ? Math.max(base + 1, Math.round(SHATTER.staggerDamage * bonusScale * scale)) : base;
     if (!enemy.stagger || !enemy.applyStaggerAmount(now, amount).broke) return;
     feedback.impacts.parryBurst(c.x, chestY, dirX, dirY, 'chainBreak', 3, now, c.y + 2);
     feedback.impacts.screenFlash(0xffe066, 0.18, 220);

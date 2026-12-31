@@ -110,7 +110,7 @@ export const NORTH_RUINS_SANCTUM: GameMap = {
   bounds: { left: R.weight.left, top: R.sanctum.top, right: R.fire.right, bottom: 3000 },
   artBounds: { left: 0, top: 0, right: 3432, bottom: 3000 },
   props: [{
-    id: 'sanctum-void-door', frame: 'cracked-wall', texture: 'sanctum-void-door-closed',
+    id: 'sanctum-light-door', frame: 'cracked-wall', texture: 'sanctum-light-door-closed',
     x: 900, y: 310, width: 230, footprint: { rx: 88, ry: 30, offsetY: -16, shape: 'rect' },
   }],
   buildings: [],
@@ -127,7 +127,7 @@ export const NORTH_RUINS_SANCTUM: GameMap = {
       label: '▼ 외곽 회랑', labelAt: { x: MIDDLE, y: 2905 } },
   ],
   interactables: [{
-    id: 'sanctum-void-door', x: 900, y: 375, radius: 95, markerHeight: 110,
-    inspect: { label: '봉인된 심층 결계 문', text: '성소 한쪽에 검붉은 기운이 얽힌 오래된 문이 닫혀 있다. 이음새를 끊을 힘이 필요하다.' },
+    id: 'sanctum-light-door', x: 900, y: 375, radius: 95, markerHeight: 110,
+    inspect: { label: '희미한 문양 석문', text: '성소 한쪽에 오래된 문양이 새겨진 석문이 닫혀 있다. 빛으로 비추어 읽어야 할 것 같다.' },
   }],
 };

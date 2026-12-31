@@ -382,7 +382,10 @@ export class Hud {
 
   private writeCallout(text: string, style?: CalloutStyle): boolean {
     const label = this.callout;
-    const maxWrap = Math.max(260, Math.min(760, this.viewWidth - 120));
+    const baseWrap = Math.max(260, Math.min(760, this.viewWidth - 120));
+    const maxWrap = this.companionBox.visible && this.viewWidth >= 1120
+      ? Math.max(260, Math.min(baseWrap, this.viewWidth - 610))
+      : baseWrap;
     const nextColor = style?.color ?? '#f6eddd';
     const nextStroke = style?.stroke ?? '#160f09';
     // setWordWrapWidth는 글자를 한 번 더 그리므로 값만 바꾸고, 그리기는 restyle이 한 번에 한다.
@@ -408,15 +411,16 @@ export class Hud {
       g.fillStyle(accent, 0.92).fillPoints(this.diamondPts(dx, 0, 4, 4), true);
     }
 
+    const calloutY = this.companionBox.visible && this.viewWidth < 1120 ? CALLOUT_Y + 44 : CALLOUT_Y;
     const popScale = Math.min(1.22, style?.scale ?? 1.08);
     const holdMs = this.calloutQueue.length > 0 ? 780 : text.length >= 26 ? 1450 : 1050;
-    box.setPosition(this.viewWidth / 2, CALLOUT_Y + 6).setVisible(true).setAlpha(0).setScale(popScale);
+    box.setPosition(this.viewWidth / 2, calloutY + 6).setVisible(true).setAlpha(0).setScale(popScale);
     this.scene.tweens.chain({
       targets: box,
       tweens: [
-        { y: CALLOUT_Y, alpha: 1, scale: 1, duration: 140, ease: 'Back.easeOut' },
+        { y: calloutY, alpha: 1, scale: 1, duration: 140, ease: 'Back.easeOut' },
         {
-          y: CALLOUT_Y - 6, alpha: 0, duration: 260, delay: holdMs, ease: 'Quad.easeIn',
+          y: calloutY - 6, alpha: 0, duration: 260, delay: holdMs, ease: 'Quad.easeIn',
           onComplete: () => {
             const next = this.calloutQueue.shift();
             if (next) {
@@ -549,7 +553,8 @@ export class Hud {
       this.lastCompanionName = nameKey;
       restyle(this.companionName, info.name, { color: info.downed ? '#a39a8e' : '#f5ead2' });
     }
-    this.turns.put('companion', () => restyle(this.companionSkill, skillText, { color: info.downed ? '#e8a27a' : info.skill?.ready ? '#9ee8c4' : '#c4bba8' }));
+    const skillColor = info.downed ? '#e8a27a' : info.skill?.ready ? '#9ee8c4' : '#c4bba8';
+    this.turns.put('companion', () => restyle(this.companionSkill, skillText, { color: skillColor }));
     this.companionBox.setVisible(true);
   }
 

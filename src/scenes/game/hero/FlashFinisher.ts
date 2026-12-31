@@ -396,7 +396,8 @@ export class FlashFinisher {
 
   /** 정예·보스의 노란 게이지를 깎는다. 다 깎여 무너졌으면 true */
   private breakStagger(enemy: Enemy, tier: number, at: Spot, dir: Spot, time: number): boolean {
-    const scaled = Math.max(tier, Math.round(tier * this.host.hurt.whetstoneStaggerScale(time)));
+    const staggerScale = this.host.hurt.whetstoneStaggerScale(time);
+    const scaled = staggerScale > 1 ? Math.max(tier + 1, Math.round(tier * staggerScale)) : tier;
     if (!enemy.stagger || !enemy.applyStaggerDamage(time, scaled).broke) return false;
     const { feedback } = this.host;
     feedback.audio.playParry('perfect', 3, true);

@@ -397,7 +397,7 @@ test('싸움: 돌기둥을 살펴본 뒤 다가서면 깨어나고, 마지막 �
   skills.pillars = [];
   skills.outlasted = true;
   fight.update();
-  assert.deepEqual(log, ['clear', 'vanish', 'endBoss', ['retires', 1500], ['record', 'pillar-warden'], ['over', true]]);
+  assert.deepEqual(log, ['clear', 'vanish', 'endBoss', ['retires', 1500], ['over', true], ['record', 'pillar-warden']]);
   assert.equal(quest.steps[1].encounter, 'pillar-warden');
 });
 

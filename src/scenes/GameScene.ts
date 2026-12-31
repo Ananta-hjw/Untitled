@@ -163,7 +163,7 @@ import type { QuestJournal } from '../ui/QuestJournal';
 import type { StoryChoice } from '../ui/StoryChoice';
 import { lanternAreaLevels } from '../story/threeLanterns';
 import { JOAN_DOCK, REN_DEBT_KEY, REN_LEAVE_PATH, parseRenDebt, WHITE_FLOWER_QUEST, chapterThreeKillCounts, chapterThreeNpcs, chapterThreeSpawnsAnyStep, joanLeftParty, whiteFlowerStep } from '../story/chapterThree';
-import { BorrowedSave } from '../story/borrowedSave';
+import { BorrowedSave, adoptSharedBorrow } from '../story/borrowedSave';
 import { MindTraining } from './game/systems/MindTraining';
 import { BOSS_PRACTICES, BossPracticeSession, practiceStorage, type BossPracticeId } from '../story/bossPractice';
 import { REST_POINTS, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, storyRestart, type RestPointId } from '../story/restPoints';
@@ -543,8 +543,10 @@ export class GameScene extends Phaser.Scene {
   init(data: SceneData = {}): void {
     this.resetState();
     // 처음 화면에서 시작하면(앱을 껐다 켠 경우 포함) 보스 연습·마음속 수련을 끝내고 맡겨 둔 저장을 되돌린다.
-    if (data.fromTitle && new BorrowedSave(practiceStorage(browserStorage())).end()) {
-      this.clearPracticeRegistry();
+    if (data.fromTitle) {
+      const storage = browserStorage();
+      adoptSharedBorrow(storage);
+      if (new BorrowedSave(practiceStorage(storage)).end()) this.clearPracticeRegistry();
     }
     // 대화 기록은 저장 칸마다 다르다: 처음 화면에서 다시 시작하면 비운다.
     if (data.fromTitle) sessionDialogueLog.clear();

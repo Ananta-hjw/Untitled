@@ -79,7 +79,7 @@ export const SPRING_SOURCE: GameMap = {
       markerHeight: 130,
       inspect: {
         label: '샘터 너머 이중 봉인문',
-        text: '맑은 샘물 줄기 뒤편에 빛과 어둠의 고리가 겹쳐진 돌문이 박혀 있다. 둘을 한꺼번에 울려야 열릴 것 같다.',
+        text: '맑은 샘물 줄기 뒤편에 빛과 허무의 고리가 겹쳐진 돌문이 박혀 있다. 둘을 한꺼번에 울려야 열릴 것 같다.',
       },
     },
   ],

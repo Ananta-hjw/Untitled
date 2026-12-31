@@ -64,7 +64,7 @@ const ABILITY_GATE_MARKERS: Record<AbilityId, string> = {
 
 export const ABILITY_GATE_HINTS: Record<AbilityId, string> = {
   shatter: NEEDS_SHATTER_HINT,
-  'gap-dash': '걸어서는 건널 수 없다 · 기술 칸의 「도약 점프」로 뛰어넘어 보자',
+  'gap-dash': '걸어서는 건널 수 없다 · 회피 버튼의 「도약 점프」로 뛰어넘어 보자',
   light: '어둠에 감춰진 봉인이다 · 기술 칸의 「희미한 빛」을 비춰 보자',
   void: '검붉은 결계가 막고 있다 · 기술 칸의 「허무」로 흩어 보자',
   'origin-pulse': '빛과 허무가 얽힌 이중 봉인이다 · 기술 칸의 「근원의 울림」으로 울려 보자',

@@ -125,7 +125,8 @@ test('수첩을 받은 뒤 마친 퀘스트의 마물도 채워진다', () => {
   assert.equal(entryState(notebookEntry('river-fish-hunter'), EMPTY_NOTEBOOK, owned({ 'river-angler': { status: 'done', step: 0, count: 0 } })), 'full');
 });
 
-test('누적 완전 기록 마일스톤(28·32·36·40종)을 달성하면 보상이 한 번씩만 지급되고 저장된다', () => {
+test('누적 완전 기록 마일스톤(30·40·60·90종)을 달성하면 보상이 한 번씩만 지급되고 저장된다', () => {
+  assert.deepEqual(NOTEBOOK_MILESTONES.map(m => m.count), [30, 40, 60, 90]);
   const quests = owned(), storage = memory();
   const milestones = [];
   const book = new MonsterNotebook({
@@ -137,19 +138,20 @@ test('누적 완전 기록 마일스톤(28·32·36·40종)을 달성하면 보�
   });
   book.sync();
   assert.deepEqual(milestones, [], '7장 수령 직후(26종)에는 마일스톤을 아직 달성하지 않았다');
-  assert.equal(nextNotebookMilestone(book.pages)?.count, NOTEBOOK_MILESTONES[0].count);
+  assert.equal(nextNotebookMilestone(book.pages)?.count, 30);
 
   for (const r of NOTEBOOK) {
     for (const e of r.entries) for (let i = 0; i < e.need; i++) book.killed(foe(e.id));
   }
-  assert.deepEqual(milestones, NOTEBOOK_MILESTONES.map(m => m.count));
-  assert.equal(nextNotebookMilestone(book.pages), undefined);
   const { full, total } = notebookTotals(book.pages, quests);
   assert.equal(full, total);
+  const reached = NOTEBOOK_MILESTONES.filter(m => m.count <= full).map(m => m.count);
+  assert.deepEqual(milestones, reached);
+  assert.equal(nextNotebookMilestone(book.pages)?.count, NOTEBOOK_MILESTONES.find(m => m.count > full)?.count);
 
   // 다시 불러와도 이미 받은 마일스톤은 두 번 주지 않는다.
   const reloaded = parseNotebook(storage.getItem(NOTEBOOK_SAVE_KEY));
-  assert.deepEqual(reloaded?.milestones, NOTEBOOK_MILESTONES.map(m => m.count));
+  assert.deepEqual(reloaded?.milestones, reached);
   const again = [];
   const second = new MonsterNotebook({ storage, quests, say: () => {}, reward: () => {}, milestone: (m) => again.push(m.count) });
   second.sync();

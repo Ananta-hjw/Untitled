@@ -27,11 +27,11 @@ test('탐색 능력 여섯은 처음에 하나도 없고, 저장했다 불러와
   assert.deepEqual([...parseAbilities('깨짐')], []);
 });
 
-test('숨은 문 21곳은 6단계 탐색 능력으로 나뉘고, 모르는 id는 열지 않는다', () => {
-  assert.equal(HIDDEN_GATES.length, 21);
+test('숨은 문 22곳은 6단계 탐색 능력으로 나뉘고, 모르는 id는 열지 않는다', () => {
+  assert.equal(HIDDEN_GATES.length, 22);
   const byAbility = new Map();
   for (const item of HIDDEN_GATES) byAbility.set(item.needs, (byAbility.get(item.needs) ?? 0) + 1);
-  assert.deepEqual(Object.fromEntries(byAbility), { shatter: 5, 'gap-dash': 3, light: 3, void: 3, 'origin-pulse': 4, 'time-slow': 3 });
+  assert.deepEqual(Object.fromEntries(byAbility), { shatter: 5, 'gap-dash': 3, light: 4, void: 3, 'origin-pulse': 4, 'time-slow': 3 });
   const artDir = path.resolve(import.meta.dirname, '../src/assets/maps/cracked-walls');
   for (const { id } of HIDDEN_GATES) {
     assert.ok(fs.existsSync(path.join(artDir, `${id}-closed.webp`)), `${id}-closed.webp`);

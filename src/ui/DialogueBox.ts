@@ -715,8 +715,8 @@ export class DialogueBox {
       w: this.logButton.width,
       h: this.logButton.height,
     };
-    this.bodyText.style.wordWrapWidth = right - left - 70;
-    this.bodyText.style.wordWrapUseAdvanced = true;
+    const bodyWrap = right - left - 70;
+    if (this.bodyText.style.wordWrapWidth !== bodyWrap) this.bodyText.setWordWrapWidth(bodyWrap, true);
     this.bodyText.setPosition(left + 28, top + 30);
     this.nextMark.setPosition(right - 18, top + PANEL_HEIGHT - 12);
   }
