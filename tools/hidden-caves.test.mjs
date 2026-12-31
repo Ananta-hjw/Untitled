@@ -45,9 +45,12 @@ test('수호자가 지키는 굴 9곳: 유효한 몬스터와 자리, 쓰러뜨�
     guardianIds.add(guardian.id);
     assert.equal(cave.enemies.length, 0, `${cave.id}는 수호자 하나만 있다`);
     assert.ok(guardian.key in MONSTERS, `${cave.id}: ${guardian.key}`);
+    assert.notEqual(MONSTERS[guardian.key].rank, 'boss', `숨은 굴 수호자에 보스 몬스터를 쓰지 않는다: ${cave.id}`);
     assert.ok(walkable(MAPS[cave.id], CAVE_GUARDIAN_AT.x, CAVE_GUARDIAN_AT.y), cave.id);
     assert.doesNotMatch(`${guardian.name} ${guardian.entrance}`, /이오르하|눈물|태초/, cave.id);
   }
+  const archive = cacheOn('sanctum-archive');
+  assert.ok(archive && /충격파/.test(archive.line), '오르웬 심층 기록판은 역상쇄 충격파의 위험을 전한다');
   const raw = serializeFallenGuardians(new Set(['hidden-frost-behemoth', 'unknown-id']));
   assert.deepEqual([...parseFallenGuardians(raw)], ['hidden-frost-behemoth']);
   assert.equal(guardianFallen(raw, 'hidden-frost-behemoth'), true);

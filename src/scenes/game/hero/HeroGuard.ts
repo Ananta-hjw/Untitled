@@ -31,6 +31,10 @@ export class HeroGuard<E = unknown> {
   parryPendingWhiff = false;
   parryWhiffDeferred = false;
   activePerfectWindowMs: number = BLOCK.whiffPerfectWindowsMs[0];
+  /** 설정의 정밀 패링 접근성 배율 (엄격 0.8 / 보통 1 / 여유 1.35) */
+  parryTimingScale = 1;
+  /** 장신구 패시브의 정밀 패링 판정 창 연장(ms) */
+  parryWindowBonusMs = 0;
   /** 연속 정밀 패링 체인(음정 상승·연출 격상) */
   parryChain: ParryChainState = noChain();
   /** 정밀 패링 직후 발도 반격 기한 */
@@ -80,9 +84,9 @@ export class HeroGuard<E = unknown> {
     this.unboundUntil = 0;
     this.parryWhiffDeferred = false;
     this.parryStartedAt = time;
-    this.activePerfectWindowMs = effectivePerfectWindowMs(this.parryWhiff, time);
+    this.activePerfectWindowMs = Math.max(40, Math.round(effectivePerfectWindowMs(this.parryWhiff, time) * this.parryTimingScale) + this.parryWindowBonusMs);
     this.parryPendingWhiff = true;
-    this.parryUntil = time + BLOCK.windowMs;
+    this.parryUntil = time + Math.max(BLOCK.windowMs, this.activePerfectWindowMs + 80);
     this.parryReadyAt = time + BLOCK.cooldownMs;
     this.chargeHoldStart = canCharge ? time : undefined;
     this.chargeParryReady = false;

@@ -133,6 +133,41 @@ export function elementReady(state: AbsorbState | undefined): boolean {
   return !!state && state.charged && state.tier >= ABSORB.maxTier;
 }
 
+/** 2~6단 관통 일섬에 실리는 약화 속성 효과 */
+export interface MinorFlashEffect {
+  readonly element: AbsorbElement;
+  readonly tier: number;
+  /** 서리: 짧은 둔화 지속 시간(ms) */
+  readonly chillMs?: number;
+  /** 부식: 소형 부식 웅덩이 지속 시간(ms) */
+  readonly poolMs?: number;
+  /** 안개: 관통 일섬 사거리·폭 확장 배율 */
+  readonly laneScale?: number;
+  /** 물결: 소형 물살 충격파 피해 배율 */
+  readonly waterBurstRatio?: number;
+  /** 기운: 추가 밀치기 배율·태세 추가 피해 */
+  readonly knockbackScale?: number;
+  readonly staggerBonus?: number;
+}
+
+/** 2~6단 관통 일섬 시 현재 담은 속성의 약화 효과를 돌려준다. 0~1단·7단(전면 폭발)은 undefined. */
+export function minorFlashElement(state: AbsorbState | undefined): MinorFlashEffect | undefined {
+  if (!state || state.tier < ABSORB.flashMinTier || state.tier >= ABSORB.maxTier) return undefined;
+  const { element, tier } = state;
+  switch (element) {
+    case 'frost':
+      return { element, tier, chillMs: 700 + tier * 100 };
+    case 'corrosion':
+      return { element, tier, poolMs: 1600 };
+    case 'mist':
+      return { element, tier, laneScale: 1.25 };
+    case 'water':
+      return { element, tier, waterBurstRatio: 0.45 };
+    case 'force':
+      return { element, tier, knockbackScale: 1.35, staggerBonus: 1 };
+  }
+}
+
 /** 7단 뇌광 발도가 준비되었는지 */
 export function isIaidoReady(state: AbsorbState | undefined): boolean {
   return !!state && state.tier >= ABSORB.maxTier;

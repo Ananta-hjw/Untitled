@@ -1,6 +1,6 @@
 import { PROGRESSION } from '../config.ts';
 import { xpToNext, type Progress } from './progression.ts';
-import { SaveStore } from '../save/SaveStore.ts';
+import { SaveStore, type RawStorage, type SaveSlot } from '../save/SaveStore.ts';
 
 /**
  * 진행 상황 저장.
@@ -82,19 +82,30 @@ export function clearProgress(storage: SaveStorage | undefined): void {
   }
 }
 
-/**
- * 게임에서 쓸 저장소: localStorage를 감싼 `SaveStore`. 진행 키는 묶은 저장의 칸으로, 설정은 그대로 간다.
- * 사생활 보호 모드 등으로 막혀 있으면 undefined.
- */
-export function browserStorage(): SaveStorage | undefined {
+/** 브라우저 localStorage 원본을 쓸 수 있는지 확인해 돌려준다. 막혀 있으면 undefined. */
+export function browserRawStorage(): RawStorage | undefined {
   try {
     const storage = globalThis.localStorage;
     if (!storage) return undefined;
     const probe = `${SAVE_KEY}.probe`;
     storage.setItem(probe, '1');
     storage.removeItem(probe);
-    return new SaveStore(storage);
+    return storage;
   } catch {
     return undefined;
   }
+}
+
+/** 특정 슬롯(생략 시 현재 선택된 슬롯)에 묶인 `SaveStore`. 사생활 보호 모드 등으로 막혀 있으면 undefined. */
+export function browserSlotStorage(slot?: SaveSlot): SaveStore | undefined {
+  const raw = browserRawStorage();
+  return raw ? new SaveStore(raw, undefined, slot) : undefined;
+}
+
+/**
+ * 게임에서 쓸 저장소: localStorage를 감싼 `SaveStore`. 진행 키는 묶은 저장의 칸으로, 설정은 그대로 간다.
+ * 사생활 보호 모드 등으로 막혀 있으면 undefined.
+ */
+export function browserStorage(): SaveStorage | undefined {
+  return browserSlotStorage();
 }

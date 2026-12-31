@@ -1,7 +1,7 @@
 import { PLAYER, VERTICAL_SPEED_RATIO } from '../../../config.ts';
 import {
   ABSORB, ABSORB_LOOK, NO_ABSORB, absorbDamageScale, absorbElementOf, absorbParry, absorbReach, activeAbsorb,
-  elementReady, insidePool, spendElement, type AbsorbState,
+  elementReady, insidePool, spendElement, type AbsorbState, type MinorFlashEffect,
 } from '../../../combat/absorb.ts';
 import { enemyHitReaches, monsterDamageTaken, type EnemyHit, type MonsterKind } from '../../../combat/monsterTypes.ts';
 import { staggerDamageMultiplier } from '../../../combat/stagger.ts';
@@ -48,7 +48,7 @@ export interface AbsorbHost {
   heroDamageMax(): number;
   resonanceDamage(): number;
   readonly impacts: Pick<ImpactEffects, 'dust' | 'thrustCone' | 'impact' | 'slashCut' | 'screenFlash' | 'parryBurst'>
-    & Partial<Pick<ImpactEffects, 'elementBurst' | 'syncElementGrounds' | 'syncKargasReturns' | 'syncCladReturns' | 'syncSmallReturns' | 'kargasDeflect'>>;
+    & Partial<Pick<ImpactEffects, 'elementBurst' | 'resonanceRipple' | 'syncElementGrounds' | 'syncKargasReturns' | 'syncCladReturns' | 'syncSmallReturns' | 'kargasDeflect'>>;
   hud(info: HudAbsorbInfo | undefined): void;
   callout(text: string, style: { color: string; stroke: string; scale: number }): void;
   popup(x: number, y: number, text: string, color: string): void;
@@ -192,6 +192,38 @@ export class AbsorbSystem {
         if (killed) host.resolveHit(t, true, direction.x, direction.y, PLAYER.knockback * 0.9);
         else if (t.boss && entersPhaseTwo(t.phase, tc.hp, tc.maxHp)) host.bossRoar(t);
       }
+    }
+  }
+
+  /**
+   * 2~6단 관통 일섬의 약화 속성 효과: 7단 전면 폭발 전에도 "어떤 적을 패링했는가"의 손맛을 살린다.
+   * 서리는 짧은 둔화, 부식은 소형 웅덩이, 물결은 작은 물살 파동을 터뜨린다(안개 사거리·기운 밀치기는 FlashFinisher가 적용).
+   */
+  applyMinorFlash(effect: MinorFlashEffect, enemy: Enemy, x: number, y: number, direction: Point, died: boolean, now: number): void {
+    const host = this.host, c = enemy.character, look = ABSORB_LOOK[effect.element];
+    host.impacts.resonanceRipple?.(x, y, look.color, Math.max(1, Math.floor(effect.tier / 2)), now, c.y + 2);
+    if (effect.element === 'frost' && effect.chillMs && !died) {
+      enemy.chill(now + effect.chillMs, 0.65, 1.2);
+      host.popup(c.x, c.y - 160, '서리 일섬', look.text);
+    } else if (effect.element === 'corrosion' && effect.poolMs) {
+      this.pools.push({ x: c.x, y: c.y, until: now + effect.poolMs, nextTick: now + ABSORB.corrosion.tickMs, tier: Math.max(1, Math.floor(effect.tier / 2)) });
+      host.popup(c.x, c.y - 160, '부식 흔적', look.text);
+    } else if (effect.element === 'water' && effect.waterBurstRatio) {
+      host.impacts.thrustCone(x, y, direction.x, direction.y * VERTICAL_SPEED_RATIO, look.color, now);
+      const baseDmg = host.heroDamageMax() * effect.waterBurstRatio * host.resonanceDamage();
+      for (const t of host.enemies) {
+        const tc = t.character;
+        if (!tc.alive || t.untouchable || t === enemy) continue;
+        const dx = (tc.x - (c.x + direction.x * 35)) / (ABSORB.water.surgeRx * 0.75);
+        const dy = (tc.y - (c.y + direction.y * 18)) / (ABSORB.water.surgeRy * 0.75);
+        if (dx * dx + dy * dy > 1) continue;
+        const dmg = monsterDamageTaken(Math.round(baseDmg * staggerDamageMultiplier(t.stagger) * (t.damageTakenScale ?? 1)), t.stats.defense);
+        const killed = tc.hurt(dmg, look.color);
+        host.showDamage(tc.x, tc.y - 118, dmg, look.text, 36, direction.x);
+        if (killed) host.resolveHit(t, true, direction.x, direction.y, PLAYER.knockback * 0.6);
+        else if (t.boss && entersPhaseTwo(t.phase, tc.hp, tc.maxHp)) host.bossRoar(t);
+      }
+      host.popup(c.x, c.y - 160, '물살 파동', look.text);
     }
   }
 

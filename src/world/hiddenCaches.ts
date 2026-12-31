@@ -94,7 +94,7 @@ export const HIDDEN_CACHES: readonly HiddenCache[] = [
   {
     map: 'sanctum-archive', at: CAVE_CACHE_AT, gold: 2000,
     items: [{ id: 'resonance-ore', count: 2 }],
-    line: '(오르웬의 기록판이다. "역상쇄는 겉의 균형만 부술 뿐, 닫히지 않은 통로는 남는다.")',
+    line: '(오르웬의 기록판이다. "상쇄축이 끊기면 여섯 봉인이 신들과 함께 무너지며, 그 충격파가 지상마저 쓸어버린다.")',
   },
   {
     map: 'gorge-rift-chamber', at: CAVE_CACHE_AT, gold: 2500,

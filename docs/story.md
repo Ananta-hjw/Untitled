@@ -1,6 +1,6 @@
 # 스토리 설정
 
-> 세계관과 장기 이야기의 기획 문서다. 현재 플레이할 수 있는 범위는 [1장](story-chapter1.md), [2장](story-chapter2.md), [3장](story-chapter3.md), [4장](story-chapter4.md), [5장](story-chapter5.md)(각각 메인 1~3과 서브 둘)과 2부의 [6장과 7장](story-part2.md)까지다. 자세한 것은 각 문서의 구현 현황을 참고한다.
+> 세계관과 장기 이야기의 기획 문서다. 현재 플레이할 수 있는 범위는 1부([1장](story-chapter1.md)~[5장](story-chapter5.md)), 2부([6~10장](story-part2.md)), 3부([11~15장](story-part3.md))까지다. 자세한 것은 각 문서의 구현 현황을 참고한다.
 
 ---
 
@@ -1570,9 +1570,10 @@
   - 3장: 흰 꽃이 지나간 길 → `docs/story-chapter3.md`
   - 4장: 하얀 샘으로 가는 길 → `docs/story-chapter4.md`
   - 5장: 하얀 샘 → `docs/story-chapter5.md`
-- **2부 (6~10장) — 귀환과 흰 수레** *(상세 초안)*
-  - 6~10장 통합 설계 → `docs/story-part2.md`
-  - 11장 설계 초안 → `docs/story-part3.md`
+- **2부 (6~10장) — 귀환과 흰 수레** *(구현 완료)*
+  - 6~10장 통합 설계·현황 → `docs/story-part2.md`
+- **3부 (11~15장) — 바위 고원과 칙령도시** *(구현 완료)*
+  - 11~15장 통합 설계·현황 → `docs/story-part3.md`
 
 ## 전체 50장 (10부) 마스터 로드맵 (확정)
 

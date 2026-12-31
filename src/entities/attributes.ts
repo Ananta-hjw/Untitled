@@ -40,6 +40,16 @@ export function allocate(alloc: StatBlock, stat: StatId, level: number): StatBlo
   return { ...alloc, [stat]: alloc[stat] + 1 };
 }
 
+/** 능력치 초기화(재분배)에 필요한 골드. 레벨에 따라 완만하게 오른다(최소 100 G). */
+export function respecCost(level: number): number {
+  return Math.max(100, Math.floor(Math.max(1, level)) * 50);
+}
+
+/** 되돌릴 분배 포인트가 하나 이상 있는지 */
+export function canRespec(alloc: StatBlock): boolean {
+  return pointsSpent(alloc) > 0;
+}
+
 /** 최종 능력치 = 기본 + 분배 + 장비 */
 export function totalStats(alloc: StatBlock, bonus: Partial<StatBlock> = {}): StatBlock {
   const out = zeroStats();

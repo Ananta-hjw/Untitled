@@ -22,7 +22,7 @@ const LAST_STAGE = PLAYER.combo.length - 1;
 const TRAIL_FOLLOW_MS = 36;
 
 export interface HeroBladeHost extends Pick<HeroCombat,
-  'player' | 'rig' | 'enemies' | 'ground' | 'feedback' | 'dodge' | 'attack' | 'guard' | 'hurt' | 'absorb' | 'style' | 'camera' | 'aim' | 'gains' | 'stats' | 'derived'
+  'player' | 'rig' | 'enemies' | 'ground' | 'feedback' | 'dodge' | 'attack' | 'guard' | 'hurt' | 'absorb' | 'style' | 'camera' | 'aim' | 'gains' | 'stats' | 'derived' | 'passives'
   | 'resonating' | 'weaponRank' | 'damageScale' | 'stopMoving' | 'dismissHint' | 'refreshHud' | 'questEvent' | 'shellBlocked' | 'resolveHit' | 'isBoss' | 'finaleShowing'> {
   /** 안개 실이나 고리에 묶여 나아가지 못한다 */
   readonly bound: boolean;
@@ -281,17 +281,20 @@ export class HeroBlade {
   }
 
   private rollDamage(trace: SwingTrace, enemy: Enemy, crit: boolean): number {
-    const { stats, derived, style, damageScale } = this.host;
+    const { stats, derived, style, damageScale, passives } = this.host;
     const tier = trace.absorb?.tier ?? 0;
+    const riposteScale = BLOCK.riposteDamageScale * (1 + (passives?.riposteDamageBonus ?? 0));
+    const staggerMult = staggerDamageMultiplier(enemy.stagger);
+    const brokenBonus = staggerMult > 1 ? 1 + (passives?.staggerDamageBonus ?? 0) : 1;
     // 반격 일섬은 담은 단수에 따로 비례하고, 나머지는 콤보 단계의 배율에 담은 힘의 배율을 곱한다.
     const swing = trace.counter
       ? counterDamageScale(tier, JUST_DODGE.counterDamage, JUST_DODGE.counterTierScale)
       : PLAYER.combo[trace.stage].damage
         * (trace.dash ? STYLE_COMBAT.dashStrikeDamageScale : 1)
-        * (trace.riposte ? BLOCK.riposteDamageScale : 1);
+        * (trace.riposte ? riposteScale : 1);
     const power = trace.counter ? 1 : absorbDamageScale(tier);
     const raw = randomInt(stats.damageMin, stats.damageMax) * swing * critMultiplier(crit, derived.critDamage)
-      * damageScale() * power * staggerDamageMultiplier(enemy.stagger) * style.damageScale * enemy.damageTakenScale;
+      * damageScale() * power * staggerDamageMultiplier(enemy.stagger) * brokenBonus * style.damageScale * enemy.damageTakenScale;
     return monsterDamageTaken(Math.round(raw), enemy.stats.defense);
   }
 
@@ -361,7 +364,8 @@ export class HeroBlade {
   private breakStagger(trace: SwingTrace, { enemy, x, y }: Contact, time: number): boolean {
     const tier = trace.absorb?.tier ?? 0;
     if (trace.counter || tier <= 0 || !enemy.stagger) return false;
-    if (!enemy.applyStaggerDamage(time, tier).broke) return false;
+    const scaledTier = Math.max(tier, Math.round(tier * this.host.hurt.whetstoneStaggerScale(time)));
+    if (!enemy.applyStaggerDamage(time, scaledTier).broke) return false;
     const { feedback } = this.host;
     feedback.impacts.parryBurst(x, y, trace.direction.x, trace.direction.y, 'chainBreak', 3, time, enemy.character.y + 2);
     feedback.impacts.screenFlash(0xffe066, 0.18, 220);

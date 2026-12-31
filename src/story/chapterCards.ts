@@ -267,7 +267,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
     opening: ['그날은 기사가 반나절 뒤에 왔다. 줄을 맞춰서.', '오늘은 명령서보다 먼저 성문을 나선다.'],
     endTitle: '사흘과 반나절', closing: '벽 그늘에 다시 불이 켜졌다. 짧게, 길게, 짧게. 별일 없다.',
     endsWith: 'three-days',
-    partEnd: { n: 3, title: '법이 새겨진 도시' },
+    partEnd: { n: 3, title: '바위 고원과 칙령도시' },
     recap: () => [
       row('들어선 곳', '벽에 법을 새긴 도시, 그라벤'),
       row('같은 조가 된 사람', '이리스 · 카이렌'),

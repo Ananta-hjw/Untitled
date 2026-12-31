@@ -1,4 +1,4 @@
-import { ABSORB, breakFinisherDamageScale, delayedSeverRatio, flashMode, freeFlashDamageScale, freeIaidoDamageScale, iaidoFlashDamageScale, type AbsorbState } from '../../../combat/absorb.ts';
+import { ABSORB, breakFinisherDamageScale, delayedSeverRatio, flashMode, freeFlashDamageScale, freeIaidoDamageScale, iaidoFlashDamageScale, minorFlashElement, type AbsorbState } from '../../../combat/absorb.ts';
 import type { Enemy } from '../../../combat/Enemy';
 import { alongFlash, distanceToFlash, flashDistance, flashPath, type FlashPath } from '../../../combat/flashDash.ts';
 import { monsterDamageTaken } from '../../../combat/monsterTypes.ts';
@@ -10,7 +10,7 @@ import type { Aim } from './HeroAttack';
 import type { HeroCombat, Spot } from './HeroCombat';
 
 export type FlashFinisherHost = Pick<HeroCombat,
-  'player' | 'rig' | 'enemies' | 'ground' | 'feedback' | 'attack' | 'guard' | 'hurt' | 'absorb' | 'style' | 'camera' | 'aim' | 'blade' | 'gains' | 'stats' | 'derived'
+  'player' | 'rig' | 'enemies' | 'ground' | 'feedback' | 'attack' | 'guard' | 'hurt' | 'absorb' | 'style' | 'camera' | 'aim' | 'blade' | 'gains' | 'stats' | 'derived' | 'passives'
   | 'resonating' | 'damageScale' | 'stopMoving' | 'dismissHint' | 'refreshHud' | 'questEvent' | 'shellBlocked' | 'resolveHit' | 'untargetable'>;
 
 /** 발도가 지나가며 벤 적: 칼집에 칼을 꽂는 순간 한꺼번에 피해를 입는다 */
@@ -143,7 +143,9 @@ export class FlashFinisher {
     const { host } = this;
     const { player, rig, feedback } = host;
     if (!rig) return;
-    const tier = host.absorb.active?.tier ?? 0;
+    const absorbedBefore = host.absorb.active;
+    const tier = absorbedBefore?.tier ?? 0;
+    const minor = minorFlashElement(absorbedBefore);
     const aim = this.spendPower(target, input);
     host.attack.startedAt = time;
     host.attack.stageActive = PLAYER.combo.length - 1;
@@ -157,7 +159,8 @@ export class FlashFinisher {
     host.camera.lead(aim.direction, time);
 
     const { minDist: min, maxDist: max, laneHalfWidth } = ABSORB.flashDash;
-    const path = this.dash(aim.direction, flashDistance(aim.targetDist, { min, max, past: PIERCE.past, free: PIERCE.free }), PIERCE.steps);
+    const laneScale = minor?.laneScale ?? 1;
+    const path = this.dash(aim.direction, flashDistance(aim.targetDist, { min, max: Math.round(max * laneScale), past: PIERCE.past, free: Math.round(PIERCE.free * laneScale) }), PIERCE.steps);
     this.leaveGhosts(path, time, 3, () => 0xbcecff, ratio => 0.42 - ratio * 0.12);
     player.placeAt(path.to.x, path.to.y);
     feedback.audio.playSwing(2, true, host.resonating, host.style.pitch(2));
@@ -169,8 +172,10 @@ export class FlashFinisher {
     const angle = Math.atan2(aim.direction.y * VERTICAL_SPEED_RATIO, aim.direction.x);
     const power: CutPower = { execute: breakFinisherDamageScale(tier), free: freeFlashDamageScale(tier) };
     const styleScale = host.style.damageScale;
+    const staggerBonus = minor?.staggerBonus ?? 0;
+    const kbScale = minor?.knockbackScale ?? 1;
     let hits = 0;
-    this.eachOnPath(path, laneHalfWidth, PIERCE, (enemy, center) => {
+    this.eachOnPath(path, Math.round(laneHalfWidth * laneScale), PIERCE, (enemy, center) => {
       const c = enemy.character;
       hits++;
       const execute = enemy === target || enemy.canBreakExecute;
@@ -179,8 +184,11 @@ export class FlashFinisher {
       const died = c.hurt(damage, execute ? 0xff9eb0 : 0xc8f0ff);
       feedback.damage(c.x, c.y - 118, damage, execute ? '#ff7c94' : '#dff7ff', execute ? 60 : 54, aim.direction.x);
       feedback.impacts.breakFinisherBurst(center.x, center.y, angle, time, c.y, execute);
+      if (minor && hits === 1) {
+        host.absorb.applyMinorFlash(minor, enemy, center.x, center.y, aim.direction, died, time);
+      }
       if (execute) host.gains.resonance(center, STYLE_COMBAT.breakFinisherResonanceParts);
-      else if (!died && tier > 0 && this.breakStagger(enemy, tier, center, aim.direction, time)) {
+      else if (!died && tier > 0 && this.breakStagger(enemy, tier + staggerBonus, center, aim.direction, time)) {
         feedback.impacts.screenFlash(0xffe066, 0.2, 240);
         feedback.popupOver(enemy, 55, '붕괴', '#ffe875');
       }
@@ -193,7 +201,7 @@ export class FlashFinisher {
         enemy, x: center.x, y: center.y, angle, dirX: aim.direction.x, dirY: aim.direction.y, at: time + PIERCE.severDelayMs,
         damage: Math.max(1, Math.round(damage * delayedSeverRatio(tier))),
       });
-      host.resolveHit(enemy, died, aim.direction.x, aim.direction.y, PLAYER.knockback * 1.5);
+      host.resolveHit(enemy, died, aim.direction.x, aim.direction.y, PLAYER.knockback * 1.5 * kbScale);
     });
     if (hits > 0) {
       feedback.audio.playHit('counter', false, false, 2, host.style.pitch(2));
@@ -378,16 +386,18 @@ export class FlashFinisher {
   }
 
   private rollCut(enemy: Enemy, execute: boolean, power: CutPower, styleScale: number): number {
-    const { stats, damageScale } = this.host;
+    const { stats, damageScale, passives } = this.host;
     const base = randomInt(stats.damageMin, stats.damageMax);
     const staggerScale = execute ? 1 : staggerDamageMultiplier(enemy.stagger);
-    const raw = base * (execute ? power.execute : power.free) * damageScale() * staggerScale * styleScale * enemy.damageTakenScale;
+    const brokenBonus = execute || staggerScale > 1 ? 1 + (passives?.staggerDamageBonus ?? 0) : 1;
+    const raw = base * (execute ? power.execute : power.free) * damageScale() * staggerScale * brokenBonus * styleScale * enemy.damageTakenScale;
     return monsterDamageTaken(Math.round(raw), enemy.stats.defense);
   }
 
   /** 정예·보스의 노란 게이지를 깎는다. 다 깎여 무너졌으면 true */
   private breakStagger(enemy: Enemy, tier: number, at: Spot, dir: Spot, time: number): boolean {
-    if (!enemy.stagger || !enemy.applyStaggerDamage(time, tier).broke) return false;
+    const scaled = Math.max(tier, Math.round(tier * this.host.hurt.whetstoneStaggerScale(time)));
+    if (!enemy.stagger || !enemy.applyStaggerDamage(time, scaled).broke) return false;
     const { feedback } = this.host;
     feedback.audio.playParry('perfect', 3, true);
     feedback.impacts.parryBurst(at.x, at.y, dir.x, dir.y, 'chainBreak', 3, time, enemy.character.y + 2);

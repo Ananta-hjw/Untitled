@@ -99,3 +99,16 @@ test('바위 더미는 맵 소품이 아니라 연출이 그리고 막는다 (�
   for (const rock of ROCKFALL_ROCKS) assert.ok(!frames.has(`${rock.frame}@${rock.x},${rock.y}`));
   assert.ok(!REFUGEE_CAMP.obstacles.some(o => o.x === ROCKFALL_FOOTPRINT.x && o.y === ROCKFALL_FOOTPRINT.y));
 });
+
+test('패링 직후 캔슬 파쇄(quickCancel)는 차지 시간을 40% 단축해 빠르게 내려친다', async () => {
+  const { ShatterSwing } = await import('../src/combat/shatter.ts');
+  const swing = new ShatterSwing();
+  const expectedMs = Math.round(SHATTER.chargeMs * SHATTER.cancelChargeScale);
+  assert.equal(swing.start(1000, { x: 1, y: 0 }, true), true);
+  assert.equal(swing.isQuickCancel, true);
+  assert.equal(swing.activeChargeMs, expectedMs);
+  assert.equal(swing.step(1000 + expectedMs - 1), undefined);
+  assert.equal(swing.step(1000 + expectedMs), 'strike');
+  assert.equal(swing.canCancel(1000 + expectedMs + SHATTER.recoverMs * 0.5), true);
+  assert.equal(swing.step(1000 + expectedMs + SHATTER.recoverMs), 'end');
+});

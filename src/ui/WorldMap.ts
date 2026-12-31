@@ -19,7 +19,7 @@ const BOAT_LINKS: ReadonlyArray<readonly [RegionId, RegionId]> = [
   ['ferry-village', 'east-bank'],
 ];
 
-/** Actual current-map art, plus a 28-region journey route overview tab. Opening pauses gameplay; it never travels on click. */
+/** Actual current-map art, plus a full journey route overview tab. Opening pauses gameplay; it never travels on click. */
 export class WorldMap {
   private readonly shade: Phaser.GameObjects.Rectangle;
   private readonly panel: Phaser.GameObjects.Graphics;
@@ -300,8 +300,9 @@ export class WorldMap {
       }
     }
 
-    // 지역 노드 및 이름표
+    // 지역 노드 및 이름표 (지역이 많아 간격이 좁아지면 위·아래로 엇갈려 겹침을 줄인다)
     const compact = list.length >= 16;
+    const dense = stepX < 74;
     for (const r of list) {
       const p = pos(r);
       const isHere = r.id === hereId;
@@ -317,12 +318,16 @@ export class WorldMap {
         g.fillStyle(0x1b201d, 0.95).fillCircle(p.x, p.y, 7);
         g.lineStyle(2, 0x8a8c7f, 0.7).strokeCircle(p.x, p.y, 7);
       }
+      const above = dense && Math.abs(r.gx) % 2 === 1;
       const label = this.overviewLabels.get(r.id)!;
-      label.setFontSize(compact ? '11px' : '13px')
+      label.setFontSize(dense ? '10px' : compact ? '11px' : '13px')
+        .setOrigin(.5, above ? 1 : 0)
         .setText(isVisited ? r.name : '?')
-        .setColor(isHere ? '#9de7ff' : isVisited ? '#f6ebd2' : '#96988c')
-        .setPosition(p.x, p.y + (isHere ? 14 : 11))
-        .setVisible(true);
+        .setColor(isHere ? '#9de7ff' : isVisited ? '#f6ebd2' : '#96988c');
+      const halfW = label.width / 2;
+      const lx = Phaser.Math.Clamp(p.x, boxX + 8 + halfW, boxX + boxW - 8 - halfW);
+      const ly = above ? p.y - (isHere ? 15 : 11) : p.y + (isHere ? 14 : 11);
+      label.setPosition(lx, ly).setVisible(true);
     }
 
     const hereName = byId.get(hereId)?.name ?? this.map.name;

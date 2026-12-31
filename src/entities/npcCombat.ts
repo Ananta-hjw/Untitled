@@ -224,6 +224,30 @@ export class NpcFighter {
 
   get maxHp(): number { return NPC_COMBAT.profiles[this.skin].hp; }
 
+  /** 동료 미니 HUD에 표시할 대표 기술 상태(준비됨 / 쿨타임 초). */
+  signatureStatus(now: number): { readonly label: string; readonly ready: boolean; readonly cooldownSec: number } | undefined {
+    const sec = (until: number) => Math.max(0, Math.ceil((until - now) / 1000));
+    if (this.skills.intercept) {
+      const label = this.skills.intercept.behindOnly ? '등 맞대기' : '막아서기';
+      const cd = sec(this.interceptReadyAt);
+      return { label, ready: cd === 0, cooldownSec: cd };
+    }
+    if (this.skills.ward) {
+      if (this.exhausted(now)) return { label: '숨 고르기', ready: false, cooldownSec: sec(this.exhaustedUntil) };
+      const cd = sec(this.wardReadyAt);
+      return { label: '생명의 장막', ready: cd === 0, cooldownSec: cd };
+    }
+    if (this.skills.trap) {
+      const cd = sec(this.trapReadyAt);
+      return { label: '사냥 덫', ready: cd === 0, cooldownSec: cd };
+    }
+    if (this.rules.bless) {
+      const cd = sec(this.blessReadyAt);
+      return { label: '축복', ready: cd === 0, cooldownSec: cd };
+    }
+    return undefined;
+  }
+
   injure(): void {
     this.hp = 0; this.pose = 'injured'; this.strikeAt = undefined; this.blessAt = undefined; this.trapAt = undefined; this.tauntAt = undefined;
     this.cleanseAt = undefined; this.wardAt = undefined; this.reachOut = undefined;

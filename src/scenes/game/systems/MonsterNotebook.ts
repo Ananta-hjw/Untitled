@@ -2,7 +2,7 @@ import { VERTICAL_SPEED_RATIO } from '../../../config.ts';
 import type { SaveStorage } from '../../../entities/saveData.ts';
 import {
   EMPTY_NOTEBOOK, NOTEBOOK_KEEPSAKE, NOTEBOOK_SAVE_KEY, NOTEBOOK_SIGHT, entryState, notebookEntry, parseNotebook, recordKill, recordMeeting,
-  serializeNotebook, settleNotebook, startNotebook, type NotebookEntryId, type NotebookSave,
+  serializeNotebook, settleNotebook, startNotebook, type NotebookEntryId, type NotebookMilestone, type NotebookSave,
 } from '../../../story/monsterNotebook.ts';
 import { notebookOpen } from '../../../story/chapterSeven.ts';
 import type { ItemId } from '../../../items/inventory.ts';
@@ -22,6 +22,8 @@ export interface NotebookHost {
   readonly quests: QuestState;
   say(text: string): void;
   reward(gold: number, items: ReadonlyArray<{ id: ItemId; count: number }>): void;
+  /** 누적 완전 기록 마일스톤 달성 보상 (골드·물약 강화 등) */
+  milestone?(reward: NotebookMilestone): void;
 }
 
 /** 둘레에 새 마물이 있는지 살피는 간격 (게임 시계 ms) */
@@ -92,7 +94,13 @@ export class MonsterNotebook {
     this.keep(save);
     for (const region of prize.regions) this.host.say(`마물 수첩 · ${region.title}의 쪽을 다 채웠다`);
     if (prize.finished) this.host.say('마물 수첩을 모두 채웠다 · 리네아가 그린 표지');
-    this.host.reward(prize.gold, prize.finished ? [{ id: NOTEBOOK_KEEPSAKE, count: 1 }] : []);
+    if (prize.gold > 0 || prize.finished) {
+      this.host.reward(prize.gold, prize.finished ? [{ id: NOTEBOOK_KEEPSAKE, count: 1 }] : []);
+    }
+    for (const m of prize.milestones) {
+      this.host.say(`마물 수첩 누적 ${m.count}종 달성 (${m.title}) · ${m.summary}`);
+      this.host.milestone?.(m);
+    }
   }
 
   private keep(save: NotebookSave): void {

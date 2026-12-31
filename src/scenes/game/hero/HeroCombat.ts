@@ -5,6 +5,7 @@ import type { Character } from '../../../entities/Character';
 import type { HeroSprite } from '../../../entities/HeroSprite';
 import type { DerivedStats } from '../../../entities/attributes';
 import type { LevelStats } from '../../../entities/progression';
+import type { AggregatedPassives } from '../../../items/equipment';
 import type { QuestEvent } from '../../../story/quests';
 import type { CombatCamera } from './CombatCamera';
 import type { HeroAim } from './HeroAim';
@@ -62,6 +63,8 @@ export interface HeroCombat {
   // ---- 능력치
   readonly stats: LevelStats;
   readonly derived: DerivedStats;
+  /** 착용 중인 장신구 2칸의 합산 패시브 (생략 시 없음) */
+  readonly passives?: AggregatedPassives;
   readonly resonating: boolean;
   readonly weaponRank: number;
   /** 공명과 축복이 주는 피해에 곱하는 배율 */

@@ -19,6 +19,47 @@ import { SETTINGS_KEY } from '../ui/settingsData.ts';
 export const SAVE_PREFIX = 'untitled-rpg.';
 export const GAME_SAVE_KEY = 'untitled-rpg.game';
 export const GAME_SAVE_BACKUP_KEY = 'untitled-rpg.game.bak';
+export const ACTIVE_SLOT_KEY = 'untitled-rpg.slot';
+export const SAVE_SLOT_COUNT = 3;
+export type SaveSlot = 0 | 1 | 2;
+export const SAVE_SLOTS: readonly SaveSlot[] = [0, 1, 2];
+
+/** 슬롯 번호를 0~2 범위로 맞춘다. 잘못된 값은 0(기본 슬롯). */
+export function clampSaveSlot(value: unknown): SaveSlot {
+  if (typeof value === 'string' && value.trim() !== '') {
+    const n = Number(value);
+    if (n === 1 || n === 2) return n;
+    return 0;
+  }
+  return value === 1 || value === 2 ? value : 0;
+}
+
+/** 슬롯별 묶은 저장 키와 백업 키. 슬롯 0은 기존 키를 그대로 써서 이전 저장과 100% 호환한다. */
+export function slotSaveKeys(slot: SaveSlot): { readonly key: string; readonly backupKey: string } {
+  if (slot === 0) return { key: GAME_SAVE_KEY, backupKey: GAME_SAVE_BACKUP_KEY };
+  return { key: `${GAME_SAVE_KEY}.slot${slot}`, backupKey: `${GAME_SAVE_KEY}.slot${slot}.bak` };
+}
+
+/** 현재 선택된 저장 슬롯(0~2). 읽을 수 없으면 0. */
+export function getActiveSlot(raw: RawStorage | undefined): SaveSlot {
+  if (!raw) return 0;
+  try {
+    return clampSaveSlot(raw.getItem(ACTIVE_SLOT_KEY));
+  } catch {
+    return 0;
+  }
+}
+
+/** 현재 저장 슬롯을 바꾼다. 성공하면 true. */
+export function setActiveSlot(raw: RawStorage | undefined, slot: SaveSlot): boolean {
+  if (!raw) return false;
+  try {
+    raw.setItem(ACTIVE_SLOT_KEY, String(clampSaveSlot(slot)));
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** 칸 이름(예전 키) → 그 키에 저장하던 문자열 */
 export type SaveSlices = Readonly<Record<string, string>>;
@@ -40,12 +81,14 @@ export interface RawStorage extends SaveStorage {
   key?(index: number): string | null;
 }
 
-/** 묶은 저장의 칸으로 가는 키인가 (설정·묶은 저장·백업·저장소 시험 키는 아니다) */
+/** 묶은 저장의 칸으로 가는 키인가 (설정·슬롯·묶은 저장·백업·저장소 시험 키는 아니다) */
 export function isProgressKey(key: string): boolean {
   return key.startsWith(SAVE_PREFIX)
     && key !== SETTINGS_KEY
+    && key !== ACTIVE_SLOT_KEY
     && key !== GAME_SAVE_KEY
     && key !== GAME_SAVE_BACKUP_KEY
+    && !key.startsWith(`${GAME_SAVE_KEY}.`)
     && !key.endsWith('.probe');
 }
 
@@ -82,19 +125,61 @@ export function serializeGameSave(slices: SaveSlices, migrations: readonly SaveM
   return JSON.stringify(file);
 }
 
+/** 저장 백업 내보내기: 사람이 읽을 수 있는 JSON 문자열을 만든다. 비어 있으면 null. */
+export function exportGameSaveJson(
+  store: Pick<SaveStore, 'snapshot'> | undefined,
+  migrations: readonly SaveMigration[] = GAME_SAVE_MIGRATIONS,
+): string | null {
+  if (!store) return null;
+  const slices = store.snapshot();
+  if (Object.keys(slices).length === 0) return null;
+  const file: GameSaveFile = { v: gameSaveVersion(migrations), slices: { ...slices } };
+  return JSON.stringify(file, null, 2);
+}
+
+export type ImportSaveResult =
+  | { readonly ok: true; readonly sliceCount: number }
+  | { readonly ok: false; readonly error: string };
+
+/** 백업 JSON 문자열을 검증해 현재 슬롯에 덮어쓴다. 깨졌거나 빈 파일이면 기존 저장을 건드리지 않는다. */
+export function importGameSaveJson(
+  store: Pick<SaveStore, 'replaceAll'> | undefined,
+  rawJson: string,
+  migrations: readonly SaveMigration[] = GAME_SAVE_MIGRATIONS,
+): ImportSaveResult {
+  if (!store) return { ok: false, error: '저장소를 사용할 수 없어요.' };
+  const parsed = parseGameSave(rawJson, migrations);
+  if (!parsed) return { ok: false, error: '올바른 저장 백업 파일(JSON)이 아니에요.' };
+  const sliceCount = Object.keys(parsed).length;
+  if (sliceCount === 0) return { ok: false, error: '불러올 진행 기록이 들어 있지 않아요.' };
+  try {
+    store.replaceAll(parsed);
+    return { ok: true, sliceCount };
+  } catch {
+    return { ok: false, error: '저장 공간이 부족하거나 쓰기가 막혀 있어요.' };
+  }
+}
+
 export class SaveStore implements SaveStorage {
+  readonly slot: SaveSlot;
   private readonly raw: RawStorage;
   private readonly migrations: readonly SaveMigration[];
+  private readonly saveKey: string;
+  private readonly backupKey: string;
   /** 마지막으로 읽은 묶은 저장의 문자열(같으면 다시 풀지 않는다) */
   private seen: string | null | undefined;
   private slices: SaveSlices = {};
   /** 마지막으로 제대로 읽거나 쓴 저장 문자열: 다음에 쓸 때 백업으로 남긴다. */
   private lastGood: string | undefined;
 
-  constructor(raw: RawStorage, migrations: readonly SaveMigration[] = GAME_SAVE_MIGRATIONS) {
+  constructor(raw: RawStorage, migrations: readonly SaveMigration[] = GAME_SAVE_MIGRATIONS, slot?: SaveSlot) {
     this.raw = raw;
     this.migrations = migrations;
-    this.absorbLooseKeys();
+    this.slot = slot === undefined ? getActiveSlot(raw) : clampSaveSlot(slot);
+    const keys = slotSaveKeys(this.slot);
+    this.saveKey = keys.key;
+    this.backupKey = keys.backupKey;
+    if (this.slot === 0) this.absorbLooseKeys();
   }
 
   getItem(key: string): string | null {
@@ -135,7 +220,7 @@ export class SaveStore implements SaveStorage {
 
   /** 다른 곳(같은 저장소를 쓰는 다른 `SaveStore`)이 쓴 것도 보이도록 매번 원래 저장소의 문자열을 본다. */
   private load(): SaveSlices {
-    const text = this.raw.getItem(GAME_SAVE_KEY);
+    const text = this.raw.getItem(this.saveKey);
     if (text === this.seen) return this.slices;
     this.seen = text;
     const main = parseGameSave(text, this.migrations);
@@ -145,7 +230,7 @@ export class SaveStore implements SaveStorage {
       return main;
     }
     // 묶은 저장이 없거나 깨졌다: 백업이 있으면 그것을 읽는다.
-    const backupText = this.raw.getItem(GAME_SAVE_BACKUP_KEY);
+    const backupText = this.raw.getItem(this.backupKey);
     const backup = parseGameSave(backupText, this.migrations);
     this.slices = backup ?? {};
     this.lastGood = backup ? backupText! : undefined;
@@ -156,13 +241,13 @@ export class SaveStore implements SaveStorage {
   private write(slices: SaveSlices): void {
     const text = serializeGameSave(slices, this.migrations);
     const previous = this.lastGood;
-    this.raw.setItem(GAME_SAVE_KEY, text);
+    this.raw.setItem(this.saveKey, text);
     this.seen = text;
     this.slices = slices;
     this.lastGood = text;
     if (previous === undefined || previous === text) return;
     try {
-      this.raw.setItem(GAME_SAVE_BACKUP_KEY, previous);
+      this.raw.setItem(this.backupKey, previous);
     } catch {
       // 백업을 못 써도 본 저장은 이미 들어갔다.
     }

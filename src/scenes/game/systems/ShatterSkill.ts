@@ -27,7 +27,7 @@ export interface ShatterHost {
   /** 피해: 주인공 최대 피해, 그 밖의 배율(공명·축복), 현재 흡수 단수 배율 */
   heroDamage(): { max: number; scale: number; absorbScale?: number };
   /** 적 하나를 내려쳤다: 피해·숫자·뒤처리는 장면이 한다 */
-  strikeEnemy(enemy: Enemy, damage: number, dirX: number, dirY: number): void;
+  strikeEnemy(enemy: Enemy, damage: number, dirX: number, dirY: number, quickCancel?: boolean): void;
   /** 파쇄 일격으로 쳐야 하는 자리를 깼다 (살펴보기 대사와 퀘스트 이벤트) */
   breakSpot(spot: Interactable): void;
   shake(ms: number, intensity: number): void;
@@ -60,15 +60,15 @@ export class ShatterSkill {
 
   cooldownLeft(time: number): number { return this.swing.cooldownLeft(time); }
 
-  /** 기술 칸을 눌렀다: 쓸 수 있으면 모으기를 시작한다 */
-  start(time: number): boolean {
+  /** 기술 칸을 눌렀다: 쓸 수 있으면 모으기를 시작한다. quickCancel=true(정밀 패링 직후)면 차지 시간이 40% 단축된다. */
+  start(time: number, quickCancel = false): boolean {
     const hero = this.host.player;
     if (!hero.alive || !(hero.sprite instanceof HeroSprite)) return false;
     const input = this.host.input();
     const look = Math.hypot(input.x, input.y) > 0.2
       ? movementFacing(input.x, input.y, hero.sprite.lookDirection, false)
       : hero.sprite.lookDirection;
-    if (!this.swing.start(time, attackVector(look))) return false;
+    if (!this.swing.start(time, attackVector(look), quickCancel)) return false;
     this.look = look;
     this.posed = false;
     if (Math.abs(this.swing.dir.x) > 0.05) hero.face(this.swing.dir.x);
@@ -76,7 +76,11 @@ export class ShatterSkill {
     hero.endAttack();
     hero.setMotion(false);
     hero.sprite.setShatterPose(0);
-    this.host.impacts.dust(hero.x, hero.y, 4, time, 30);
+    if (quickCancel) {
+      hero.flash(0xffe680);
+      this.host.impacts.resonanceRipple(hero.x, hero.y - 54, 0xffe488, 2, time, hero.y + 2);
+    }
+    this.host.impacts.dust(hero.x, hero.y, quickCancel ? 7 : 4, time, quickCancel ? 44 : 30);
     return true;
   }
 
@@ -96,7 +100,7 @@ export class ShatterSkill {
     const hero = this.host.player;
     hero.setMotion(false);
     // 기존 공격 상태만 시작한다. 전용 시트의 충돌 자세는 파쇄 판정과 동시에 바꾼다.
-    if (this.swing.charging && !this.posed && this.swing.elapsed(time) >= SHATTER.chargeMs - strikePoseStart(2, this.look)) {
+    if (this.swing.charging && !this.posed && this.swing.elapsed(time) >= this.swing.activeChargeMs - strikePoseStart(2, this.look)) {
       this.posed = true;
       hero.playAttack(3);
     }
@@ -104,7 +108,7 @@ export class ShatterSkill {
     if (event === 'strike') {
       if (hero.sprite instanceof HeroSprite) hero.sprite.setShatterPose(1);
       this.strike(time);
-    } else if (!this.swing.charging && this.swing.elapsed(time) >= SHATTER.chargeMs + 115) {
+    } else if (!this.swing.charging && this.swing.elapsed(time) >= this.swing.activeChargeMs + 115) {
       if (hero.sprite instanceof HeroSprite) hero.sprite.setShatterPose(2);
     }
     if (event === 'end' || !this.swing.active) { this.clearPose(); return; }
@@ -122,12 +126,13 @@ export class ShatterSkill {
     this.host.impacts.dust(center.x, center.y, 12, time, SHATTER.rx * .6);
     this.host.shake(150, 0.012);
     const { max, scale, absorbScale } = this.host.heroDamage();
-    const damage = shatterDamage(max, scale, absorbScale ?? 1);
+    const cancelBonus = this.swing.isQuickCancel ? SHATTER.cancelDamageScale : 1;
+    const damage = shatterDamage(max, scale * cancelBonus, absorbScale ?? 1);
     for (const enemy of this.host.enemies()) {
       const c = enemy.character;
       if (!c.alive || enemy.untouchable || this.host.untargetable?.(enemy) || !insideShatter(center, c.x, c.y)) continue;
       const len = Math.hypot(c.x - hero.x, c.y - hero.y) || 1;
-      this.host.strikeEnemy(enemy, damage, (c.x - hero.x) / len, (c.y - hero.y) / len);
+      this.host.strikeEnemy(enemy, damage, (c.x - hero.x) / len, (c.y - hero.y) / len, this.swing.isQuickCancel);
     }
     // 깰 자리가 여럿이면 내려친 가운데에서 가장 가까운 것 하나만 깬다.
     const spot = nearestBreakable(center, this.host.spots().filter(s => s.needs === 'shatter'));

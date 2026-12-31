@@ -21,6 +21,8 @@ export class StyleMeter {
   private combo: HitComboState = NO_COMBO;
   private state: StyleRankState = createStyleRank();
   private readonly display: () => StyleDisplay;
+  /** 보스전 결산 추적기 등 외부 관찰자 콜백 */
+  onEvent?: (kind: StyleAction | 'hurt', rank: StyleRank | undefined) => void;
 
   // HUD는 이 객체보다 나중에 만들어지므로 쓸 때 꺼낸다.
   constructor(display: () => StyleDisplay) {
@@ -51,6 +53,7 @@ export class StyleMeter {
     const result = addStyleAction(this.state, action, now, multiplier);
     this.state = result.state;
     this.display().setStyleRank(styleSnapshot(this.state), result.rankedUp);
+    this.onEvent?.(action, this.rank);
   }
 
   /** 정통으로 맞음: 콤보가 끊기고 랭크가 떨어진다 */
@@ -58,6 +61,7 @@ export class StyleMeter {
     this.breakCombo();
     this.state = hurtStyleRank(this.state, heavy);
     this.display().setStyleRank(styleSnapshot(this.state), false);
+    this.onEvent?.('hurt', this.rank);
   }
 
   /** 쓰러짐: 모두 처음으로 */

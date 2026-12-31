@@ -1,4 +1,4 @@
-import { JUST_DODGE } from '../config.ts';
+import { BLOCK, JUST_DODGE } from '../config.ts';
 import type { SaveStorage } from '../entities/saveData.ts';
 
 /**
@@ -20,6 +20,8 @@ export interface Settings {
   joystickSize: Size;
   /** 저스트 회피 판정의 여유 */
   justDodgeTiming: Timing;
+  /** 정밀 패링 판정의 여유 */
+  parryTiming: Timing;
   /** 배경음 음량 */
   bgmVolume: AudioLevel;
   /** 효과음 음량 */
@@ -27,7 +29,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  buttonSize: 'normal', joystickSize: 'normal', justDodgeTiming: 'normal', bgmVolume: 'normal', sfxVolume: 'high',
+  buttonSize: 'normal', joystickSize: 'normal', justDodgeTiming: 'normal', parryTiming: 'normal', bgmVolume: 'normal', sfxVolume: 'high',
 };
 
 export const SIZES: readonly Size[] = ['small', 'normal', 'large'];
@@ -40,6 +42,7 @@ export const AUDIO_LABEL: Record<AudioLevel, string> = { off: '끄기', low: '�
 
 const SIZE_SCALE: Record<Size, number> = { small: 0.85, normal: 1, large: 1.18 };
 const TIMING_SCALE: Record<Timing, number> = { strict: 0.7, normal: 1, lenient: 1.3 };
+const PARRY_TIMING_SCALE: Record<Timing, number> = { strict: 0.8, normal: 1, lenient: 1.35 };
 const AUDIO_SCALE: Record<AudioLevel, number> = { off: 0, low: 0.35, normal: 0.65, high: 1 };
 
 export function sizeScale(size: Size): number {
@@ -53,6 +56,16 @@ export function audioScale(level: AudioLevel): number {
 /** 저스트 회피로 인정하는 시간(ms) */
 export function justDodgeWindowMs(timing: Timing): number {
   return Math.round(JUST_DODGE.windowMs * TIMING_SCALE[timing]);
+}
+
+/** 정밀 패링 판정 창 배율 */
+export function parryWindowScale(timing: Timing): number {
+  return PARRY_TIMING_SCALE[timing];
+}
+
+/** 첫 정밀 패링(헛막기 없음)으로 인정하는 시간(ms) */
+export function perfectParryWindowMs(timing: Timing): number {
+  return Math.round(BLOCK.whiffPerfectWindowsMs[0] * PARRY_TIMING_SCALE[timing]);
 }
 
 /** 목록에서 한 칸 앞(+1)이나 뒤(-1)의 값. 끝에서 멈춘다. */
@@ -75,6 +88,7 @@ export function parseSettings(raw: string | null): Settings {
     buttonSize: pick(SIZES, data.buttonSize, DEFAULT_SETTINGS.buttonSize),
     joystickSize: pick(SIZES, data.joystickSize, DEFAULT_SETTINGS.joystickSize),
     justDodgeTiming: pick(TIMINGS, data.justDodgeTiming, DEFAULT_SETTINGS.justDodgeTiming),
+    parryTiming: pick(TIMINGS, data.parryTiming, DEFAULT_SETTINGS.parryTiming),
     bgmVolume: pick(AUDIO_LEVELS, data.bgmVolume, DEFAULT_SETTINGS.bgmVolume),
     sfxVolume: pick(AUDIO_LEVELS, data.sfxVolume, DEFAULT_SETTINGS.sfxVolume),
   };

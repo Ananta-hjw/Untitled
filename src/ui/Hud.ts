@@ -14,6 +14,17 @@ const XP_BAR = { x: BAR.x, y: BAR.y + BAR.height + 8, width: BAR.width, height: 
 export const ORBS = { x: BAR.x + BAR.width + 22, y: BAR.y + BAR.height / 2, radius: 10, gap: 26 };
 /** 검기 흡수 뱃지: 좌상단 골드 오른쪽에 배치(보스 체력 막대 BAR_LEFT=505와 겹치지 않음) */
 const ABSORB_BADGE = { x: 168, y: XP_BAR.y + XP_BAR.height + 16 };
+/** 동료 미니 상태 뱃지: 좌상단 골드 바로 아래 */
+const COMPANION_BADGE = { x: BAR.x, y: XP_BAR.y + XP_BAR.height + 36, width: 224, height: 34 };
+
+export interface HudCompanionInfo {
+  readonly name: string;
+  readonly hp: number;
+  readonly maxHp: number;
+  readonly downed: boolean;
+  readonly recoverSec: number;
+  readonly skill?: { readonly label: string; readonly ready: boolean; readonly cooldownSec: number };
+}
 
 export interface ParryFeedbackInfo {
   title: string;
@@ -92,6 +103,11 @@ export class Hud {
   private readonly absorbBadge: Phaser.GameObjects.Container;
   private readonly absorbBg: Phaser.GameObjects.Graphics;
   private readonly absorbLabel: Phaser.GameObjects.Text;
+  private readonly companionBox: Phaser.GameObjects.Container;
+  private readonly companionBg: Phaser.GameObjects.Graphics;
+  private readonly companionName: Phaser.GameObjects.Text;
+  private readonly companionSkill: Phaser.GameObjects.Text;
+  private lastCompanionKey = '';
   private readonly comboText: Phaser.GameObjects.Text;
   private readonly styleBox: Phaser.GameObjects.Container;
   private readonly styleBg: Phaser.GameObjects.Graphics;
@@ -170,6 +186,17 @@ export class Hud {
       .setScrollFactor(0)
       .setDepth(DEPTH_UI + 1)
       .setResolution(2);
+
+    this.companionBg = scene.add.graphics();
+    this.companionName = scene.add.text(10, 10, '', {
+      fontFamily: FONT, fontSize: '13px', fontStyle: 'bold', color: '#f5ead2', stroke: '#120d08', strokeThickness: 3,
+    }).setOrigin(0, 0.5).setResolution(2);
+    this.companionSkill = scene.add.text(COMPANION_BADGE.width - 10, 10, '', {
+      fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: '#9ee8c4', stroke: '#120d08', strokeThickness: 3,
+    }).setOrigin(1, 0.5).setResolution(2);
+    this.companionBox = scene.add.container(COMPANION_BADGE.x, COMPANION_BADGE.y, [
+      this.companionBg, this.companionName, this.companionSkill,
+    ]).setScrollFactor(0).setDepth(DEPTH_UI + 1).setVisible(false);
 
     // 레벨 업 알림은 한 개를 만들어 두고 다시 쓴다.
     this.levelUpText = scene.add
@@ -490,6 +517,42 @@ export class Hud {
         { y: baseY - 6, alpha: 0, delay: heavy ? 980 : 760, duration: 240, ease: 'Quad.easeIn', onComplete: () => banner.setVisible(false) },
       ],
     });
+  }
+
+  /** 좌상단 골드 아래에 함께 싸우는 동료의 체력과 대표 기술 준비 상태를 작게 표시한다. */
+  setCompanion(info?: HudCompanionInfo): void {
+    if (!info) {
+      if (this.companionBox.visible) this.companionBox.setVisible(false);
+      this.lastCompanionKey = '';
+      return;
+    }
+    const ratio = info.maxHp > 0 ? Math.max(0, Math.min(1, info.hp / info.maxHp)) : 0;
+    const hpStep = Math.round(ratio * 40);
+    const skillText = info.downed
+      ? `회복 ${info.recoverSec}초`
+      : info.skill
+        ? (info.skill.ready ? `${info.skill.label} 준비` : `${info.skill.label} ${info.skill.cooldownSec}초`)
+        : '함께 전투';
+    const key = `${info.name}|${hpStep}|${info.downed ? 1 : 0}|${skillText}`;
+    if (key === this.lastCompanionKey && this.companionBox.visible) return;
+    this.lastCompanionKey = key;
+
+    const w = COMPANION_BADGE.width;
+    const h = COMPANION_BADGE.height;
+    const g = this.companionBg.clear();
+    g.fillStyle(0x120e0b, 0.78).fillRoundedRect(0, 0, w, h, 7);
+    g.lineStyle(1, info.downed ? 0x6b645c : (info.skill?.ready ? 0x8ad8b4 : 0x6d5d4a), 0.85).strokeRoundedRect(0, 0, w, h, 7);
+    // 하단 미니 체력 막대
+    const bx = 10, by = h - 10, bw = w - 20, bh = 5;
+    g.fillStyle(0x28211b, 0.95).fillRoundedRect(bx, by, bw, bh, 3);
+    if (ratio > 0) {
+      g.fillStyle(info.downed ? 0x6d655e : ratio > 0.35 ? 0x5fb87a : 0xd9843b, 1).fillRoundedRect(bx, by, Math.max(4, bw * ratio), bh, 3);
+    }
+    this.companionName.setText(info.name).setColor(info.downed ? '#a39a8e' : '#f5ead2');
+    this.companionSkill.setText(skillText).setColor(
+      info.downed ? '#e8a27a' : info.skill?.ready ? '#9ee8c4' : '#c4bba8',
+    );
+    this.companionBox.setVisible(true);
   }
 
   /** 좌상단 공명 구슬 옆에 현재 검에 담긴 흡수 단계·속성을 상시 미니 뱃지로 표시한다. */

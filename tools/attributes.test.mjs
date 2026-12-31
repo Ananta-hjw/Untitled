@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ATTRIBUTES, HIT_FEEL, PLAYER } from '../src/config.ts';
-import { STAT_IDS, allocate, deriveStats, mitigate, pointsEarned, pointsLeft, statCardDetail, statGain, totalStats, zeroStats } from '../src/entities/attributes.ts';
+import { STAT_IDS, allocate, canRespec, deriveStats, mitigate, pointsEarned, pointsLeft, respecCost, statCardDetail, statGain, totalStats, zeroStats } from '../src/entities/attributes.ts';
 
 test('능력치는 네 가지(힘·체력·방어력·민첩)이고, 레벨마다 포인트를 받아 하나씩 올린다', () => {
   assert.deepEqual(STAT_IDS, ['str', 'vit', 'def', 'dex']);
@@ -87,4 +87,12 @@ test('무기 승급은 최종 공격력에, 방어구 세트 승급은 받는 �
   assert.equal(promoted.maxHp, plain.maxHp);
   const strNow = deriveStats(10, stats, { damage: 1.25, taken: 1 });
   assert.match(statCardDetail(10, stats, 'str', { damage: 1.25, taken: 1 }).rows[0].value, new RegExp(`^${strNow.damageMin}~`));
+});
+
+test('능력치 초기화 비용은 레벨에 따라 오르며, 분배한 포인트가 있을 때만 초기화할 수 있다', () => {
+  assert.equal(canRespec(zeroStats()), false);
+  assert.equal(canRespec({ str: 2, vit: 0, def: 0, dex: 0 }), true);
+  assert.equal(respecCost(1), 100);
+  assert.equal(respecCost(10), 500);
+  assert.ok(respecCost(20) > respecCost(10));
 });

@@ -3,7 +3,8 @@ import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import portraitData from '../assets/ui/notebook/portraits.json';
 import portraitUrl from '../assets/ui/notebook/portraits.webp?url';
 import {
-  NOTEBOOK, entryState, regionDone, type EntryState, type NotebookEntry, type NotebookRegion, type NotebookSave,
+  NOTEBOOK, entryState, nextNotebookMilestone, notebookTotals, regionDone,
+  type EntryState, type NotebookEntry, type NotebookRegion, type NotebookSave,
 } from '../story/monsterNotebook';
 import type { QuestState } from '../story/quests';
 import { MENU_COLOR, drawMenuCard, drawMenuFrame, menuButton, menuText, placeMenuButton } from './menuSkin';
@@ -37,6 +38,7 @@ export class NotebookPanel {
   private readonly prevButton: Phaser.GameObjects.Text;
   private readonly nextButton: Phaser.GameObjects.Text;
   private readonly pageLabel: Phaser.GameObjects.Text;
+  private readonly milestoneLabel: Phaser.GameObjects.Text;
   private readonly closeButton: Phaser.GameObjects.Text;
   private readonly cards: readonly Card[];
   private readonly art: Phaser.GameObjects.Image;
@@ -66,6 +68,7 @@ export class NotebookPanel {
     this.prevButton = button('이전', () => this.turn(-1));
     this.nextButton = button('다음', () => this.turn(1));
     this.pageLabel = text(17, MENU_COLOR.muted).setOrigin(.5);
+    this.milestoneLabel = text(15, MENU_COLOR.gold).setOrigin(0, .5);
     this.closeButton = button('닫기', () => this.close());
     this.cards = Array.from({ length: SLOTS }, (_, index) => ({
       hit: scene.add.rectangle(0, 0, CARD.w, CARD.h, 0xffffff, .001).setOrigin(0).setScrollFactor(0).setDepth(DEPTH + 3)
@@ -168,7 +171,7 @@ export class NotebookPanel {
     this.cards.forEach((card, index) => this.placeCard(card, index, left + 24, TOP + 92));
     const detailLeft = left + 24 + COLUMNS * (CARD.w + CARD.gap) + 12;
     this.placeDetail(region.entries[this.picked]!, detailLeft, TOP + 92, right - 24 - detailLeft);
-    this.placeFooter((left + right) / 2, right);
+    this.placeFooter(left, (left + right) / 2, right);
   }
 
   private placeCard(card: Card, index: number, left: number, top: number): void {
@@ -204,11 +207,20 @@ export class NotebookPanel {
     this.note.setText(entry.note).setWordWrapWidth(width - 44, true).setPosition(inner, noteTop + 24).setVisible(written);
   }
 
-  private placeFooter(center: number, right: number): void {
+  private placeFooter(left: number, center: number, right: number): void {
     placeMenuButton(this.panel, this.closeButton, right - 76, FOOTER, 112, 54, 'primary');
     this.pageLabel.setText(`${this.page + 1} / ${NOTEBOOK.length}`).setPosition(center, FOOTER);
     placeMenuButton(this.panel, this.prevButton, center - 93, FOOTER, 104, 54, this.page > 0 ? 'quiet' : 'disabled');
     placeMenuButton(this.panel, this.nextButton, center + 93, FOOTER, 104, 54, this.page + 1 < NOTEBOOK.length ? 'quiet' : 'disabled');
+    if (this.save) {
+      const { full, total } = notebookTotals(this.save, this.quests);
+      const next = nextNotebookMilestone(this.save);
+      const msg = next
+        ? `전체 ${full}/${total}종 · 다음 ${next.count}종 (${next.summary})`
+        : `전체 ${full}/${total}종 · 누적 보상 모두 달성`;
+      this.fit(this.milestoneLabel.setText(msg), 15, Math.max(180, center - 154 - (left + 26)))
+        .setPosition(left + 26, FOOTER);
+    }
   }
 
   private countText(entry: NotebookEntry): string {
@@ -224,7 +236,7 @@ export class NotebookPanel {
 
   private setVisible(visible: boolean): void {
     for (const object of [
-      this.shade, this.panel, this.heading, this.region, this.progress, this.prevButton, this.nextButton, this.pageLabel, this.closeButton,
+      this.shade, this.panel, this.heading, this.region, this.progress, this.prevButton, this.nextButton, this.pageLabel, this.milestoneLabel, this.closeButton,
       this.art, this.unknown, this.name, this.home, this.tipLabel, this.tip, this.noteLabel, this.note,
       ...this.cards.flatMap(card => [card.hit, card.art, card.unknown, card.name, card.count]),
     ]) object.setVisible(visible);

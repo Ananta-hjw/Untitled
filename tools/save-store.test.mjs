@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  GAME_SAVE_BACKUP_KEY, GAME_SAVE_KEY, SaveStore, gameSaveVersion, isProgressKey, parseGameSave, serializeGameSave,
+  ACTIVE_SLOT_KEY, GAME_SAVE_BACKUP_KEY, GAME_SAVE_KEY, SaveStore, exportGameSaveJson, gameSaveVersion,
+  getActiveSlot, importGameSaveJson, isProgressKey, parseGameSave, serializeGameSave, setActiveSlot, slotSaveKeys,
 } from '../src/save/SaveStore.ts';
+import { allSlotSummaries } from '../src/story/titleSummary.ts';
 import { loadProgress, saveProgress, SAVE_KEY } from '../src/entities/saveData.ts';
 import { QUEST_SAVE_KEY, parseQuests, serializeQuests } from '../src/story/quests.ts';
 import { SETTINGS_KEY } from '../src/ui/settingsData.ts';
@@ -159,4 +161,48 @@ test('묶은 저장이 있어도 낱개로 남은 옛 키가 이긴다 (묶기 �
   const store = new SaveStore(raw);
   assert.equal(raw.getItem(SAVE_KEY), null);
   assert.deepEqual(loadProgress(store), { level: 4, xp: 10 });
+});
+
+test('멀티 세이브 슬롯(3칸)은 서로 완전히 분리되고, 슬롯 0은 기존 저장 키와 호환한다', () => {
+  const raw = fakeStorage();
+  assert.equal(getActiveSlot(raw), 0);
+  assert.deepEqual(slotSaveKeys(0), { key: GAME_SAVE_KEY, backupKey: GAME_SAVE_BACKUP_KEY });
+  assert.equal(isProgressKey(ACTIVE_SLOT_KEY), false);
+  assert.equal(isProgressKey(slotSaveKeys(1).key), false);
+  assert.equal(isProgressKey(slotSaveKeys(2).backupKey), false);
+
+  saveProgress(new SaveStore(raw, undefined, 0), { level: 5, xp: 10 });
+  setActiveSlot(raw, 1);
+  assert.equal(getActiveSlot(raw), 1);
+  saveProgress(new SaveStore(raw), { level: 12, xp: 30 });
+
+  assert.deepEqual(loadProgress(new SaveStore(raw, undefined, 0)), { level: 5, xp: 10 });
+  assert.deepEqual(loadProgress(new SaveStore(raw, undefined, 1)), { level: 12, xp: 30 });
+  assert.equal(loadProgress(new SaveStore(raw, undefined, 2)), null);
+
+  const summaries = allSlotSummaries(raw);
+  assert.equal(summaries.length, 3);
+  assert.equal(summaries[0].summary?.level, 5);
+  assert.equal(summaries[1].summary?.level, 12);
+  assert.equal(summaries[2].summary, null);
+});
+
+test('JSON 백업 내보내기·불러오기: 정상 파일은 복원하고 깨졌거나 빈 파일은 기존 저장을 지킨다', () => {
+  const raw = fakeStorage();
+  const slot0 = new SaveStore(raw, undefined, 0);
+  const slot2 = new SaveStore(raw, undefined, 2);
+  assert.equal(exportGameSaveJson(slot0), null, '비어 있는 슬롯은 내보내지 않는다');
+
+  saveProgress(slot0, { level: 8, xp: 25 });
+  const exported = exportGameSaveJson(slot0);
+  assert.ok(exported && exported.includes('"slices"'));
+
+  const ok = importGameSaveJson(slot2, exported);
+  assert.equal(ok.ok, true);
+  assert.deepEqual(loadProgress(slot2), { level: 8, xp: 25 });
+
+  // 잘못된 JSON / 빈 slices는 거부하고 기존 슬롯 2를 덮어쓰지 않는다.
+  assert.equal(importGameSaveJson(slot2, '{broken').ok, false);
+  assert.equal(importGameSaveJson(slot2, JSON.stringify({ v: 1, slices: {} })).ok, false);
+  assert.deepEqual(loadProgress(slot2), { level: 8, xp: 25 });
 });

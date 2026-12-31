@@ -39,6 +39,23 @@ export interface NotebookRegion {
   readonly entries: readonly NotebookEntry[];
 }
 
+export interface NotebookMilestone {
+  readonly count: number;
+  readonly title: string;
+  readonly gold: number;
+  readonly flaskHeal?: number;
+  readonly flaskCharges?: number;
+  readonly summary: string;
+}
+
+/** 누적 완전 기록 마물 수 달성 보상 (7장 수첩 수령 직후 기본 26종 이후부터 순차 해금) */
+export const NOTEBOOK_MILESTONES: readonly NotebookMilestone[] = [
+  { count: 28, title: '견습 박물학자', gold: 350, summary: '350 G' },
+  { count: 32, title: '유적의 기록자', gold: 600, flaskHeal: 10, summary: '600 G · 물약 회복 +10' },
+  { count: 36, title: '길 위의 박물학자', gold: 900, flaskHeal: 15, summary: '900 G · 물약 회복 +15' },
+  { count: 40, title: '에르다인 대도감', gold: 1500, flaskCharges: 1, summary: '1,500 G · 물약 횟수 +1' },
+];
+
 export const NOTEBOOK_SAVE_KEY = 'untitled-rpg.notebook';
 /** 약점과 메모가 열리는 처치 수 */
 export const NOTEBOOK_NEED: Readonly<Record<NotebookRank, number>> = { normal: 5, elite: 2, boss: 1 };
@@ -169,6 +186,8 @@ export interface NotebookSave {
   readonly settled: readonly NotebookRegionId[];
   /** 기념품을 받았는지 */
   readonly finished: boolean;
+  /** 이미 받은 누적 기록 마일스톤(마물 종 수). 예전 저장과의 호환을 위해 비어 있으면 생략한다. */
+  readonly milestones?: readonly number[];
 }
 
 export const EMPTY_NOTEBOOK: NotebookSave = { met: [], kills: {}, settled: [], finished: false };
@@ -182,7 +201,7 @@ export const notebookEntry = (id: string): NotebookEntry | undefined => ENTRIES.
 export function parseNotebook(raw: string | null): NotebookSave | undefined {
   if (!raw) return undefined;
   try {
-    const data = JSON.parse(raw) as { met?: unknown; kills?: unknown; settled?: unknown; finished?: unknown };
+    const data = JSON.parse(raw) as { met?: unknown; kills?: unknown; settled?: unknown; finished?: unknown; milestones?: unknown };
     if (!data || typeof data !== 'object') return undefined;
     const list = (value: unknown): string[] => Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
     const kills: Partial<Record<NotebookEntryId, number>> = {};
@@ -192,11 +211,16 @@ export function parseNotebook(raw: string | null): NotebookSave | undefined {
         if (known && Number.isInteger(count) && (count as number) > 0) kills[known.id] = Math.min(count as number, known.need);
       }
     }
+    const validCounts = new Set(NOTEBOOK_MILESTONES.map(m => m.count));
+    const milestones = Array.isArray(data.milestones)
+      ? NOTEBOOK_MILESTONES.map(m => m.count).filter(c => (data.milestones as unknown[]).includes(c) && validCounts.has(c))
+      : [];
     return {
       met: [...new Set(list(data.met).flatMap(id => notebookEntry(id)?.id ?? []))],
       kills,
       settled: NOTEBOOK.map(region => region.id).filter(id => list(data.settled).includes(id)),
       finished: data.finished === true,
+      ...(milestones.length > 0 ? { milestones } : {}),
     };
   } catch {
     return undefined;
@@ -219,6 +243,23 @@ export function entryState(target: NotebookEntry, save: NotebookSave, quests: Qu
 
 export const regionDone = (region: NotebookRegion, save: NotebookSave, quests: QuestState): boolean =>
   region.entries.every(e => entryState(e, save, quests) === 'full');
+
+/** 수첩 전체 마물 수와 현재까지 약점·메모까지 완전히 적은 마물 수 */
+export function notebookTotals(save: NotebookSave, quests: QuestState): { full: number; total: number } {
+  let full = 0;
+  let total = 0;
+  for (const region of NOTEBOOK) {
+    total += region.entries.length;
+    for (const e of region.entries) if (entryState(e, save, quests) === 'full') full++;
+  }
+  return { full, total };
+}
+
+/** 아직 받지 않은 다음 누적 마일스톤(모두 달성했으면 undefined) */
+export function nextNotebookMilestone(save: NotebookSave): NotebookMilestone | undefined {
+  const claimed = save.milestones ?? [];
+  return NOTEBOOK_MILESTONES.find(m => !claimed.includes(m.count));
+}
 
 /** 수첩을 처음 받을 때: 지나온 이야기로 이미 찬 지역은 셈이 끝난 것으로 둔다 */
 export const startNotebook = (quests: QuestState): NotebookSave => ({
@@ -244,16 +285,27 @@ export interface NotebookPrize {
   readonly gold: number;
   /** 이번에 수첩을 모두 채웠는지 (기념품) */
   readonly finished: boolean;
+  /** 이번에 새로 달성한 누적 완전 기록 마일스톤 */
+  readonly milestones: readonly NotebookMilestone[];
 }
 
-/** 새로 다 찬 지역을 셈한다. 받을 것이 없으면 prize가 없다. */
+/** 새로 다 찬 지역과 누적 마일스톤을 셈한다. 받을 것이 없으면 prize가 없다. */
 export function settleNotebook(save: NotebookSave, quests: QuestState): { save: NotebookSave; prize?: NotebookPrize } {
   const regions = NOTEBOOK.filter(region => !save.settled.includes(region.id) && regionDone(region, save, quests));
   const settled = [...save.settled, ...regions.map(region => region.id)];
   const finished = !save.finished && settled.length === NOTEBOOK.length;
-  if (regions.length === 0 && !finished) return { save };
+  const { full } = notebookTotals(save, quests);
+  const claimed = save.milestones ?? [];
+  const newMilestones = NOTEBOOK_MILESTONES.filter(m => full >= m.count && !claimed.includes(m.count));
+  if (regions.length === 0 && !finished && newMilestones.length === 0) return { save };
+  const milestones = [...claimed, ...newMilestones.map(m => m.count)];
   return {
-    save: { ...save, settled, finished: save.finished || finished },
-    prize: { regions, gold: regions.reduce((sum, region) => sum + region.gold, 0), finished },
+    save: {
+      ...save,
+      settled,
+      finished: save.finished || finished,
+      ...(milestones.length > 0 ? { milestones } : {}),
+    },
+    prize: { regions, gold: regions.reduce((sum, region) => sum + region.gold, 0), finished, milestones: newMilestones },
   };
 }

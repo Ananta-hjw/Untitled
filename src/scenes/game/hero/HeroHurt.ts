@@ -4,6 +4,7 @@ import { imperfectGuardDamage, recoverInternal, stepInternalHeal } from '../../.
 import { resonanceTaken, type ResonancePower } from '../../../combat/resonance.ts';
 import { mitigate, type DerivedStats } from '../../../entities/attributes.ts';
 import { blessedTaken } from '../../../entities/npcCombat.ts';
+import { CONSUMABLE_BUFFS } from '../../../items/inventory.ts';
 import { herbBonus } from '../../../story/restPoints.ts';
 
 /** 받는 피해를 줄이거나 늘리는 것들: 방어력(DEF), 공명, 축복 */
@@ -31,10 +32,41 @@ export class HeroHurt {
   internalDamage = 0;
   internalHealAt = 0;
   internalHealCarry = 0;
+  /** 장신구 패시브의 내상 회복 효율 배율 (기본 1) */
+  rallyBonusScale = 1;
   slowedUntil = 0;
   slowSpeedScale = ASH_SLOW.speedScale;
   corrosionMarkUntil = 0;
+  /** 벼림 숫돌 버프 만료 시각 */
+  whetstoneUntil = 0;
+  /** 부동 연고 둔화 저항 만료 시각 */
+  steadyUntil = 0;
   herb = 0;
+
+  whetstoneActive(time: number): boolean {
+    return time < this.whetstoneUntil;
+  }
+
+  steadyActive(time: number): boolean {
+    return time < this.steadyUntil;
+  }
+
+  whetstoneDamageScale(time: number): number {
+    return this.whetstoneActive(time) ? CONSUMABLE_BUFFS.whetstone.damageScale : 1;
+  }
+
+  whetstoneStaggerScale(time: number): number {
+    return this.whetstoneActive(time) ? CONSUMABLE_BUFFS.whetstone.staggerScale : 1;
+  }
+
+  applyWhetstone(time: number): void {
+    this.whetstoneUntil = Math.max(this.whetstoneUntil, time + CONSUMABLE_BUFFS.whetstone.durationMs);
+  }
+
+  applySteady(time: number): void {
+    this.cure();
+    this.steadyUntil = Math.max(this.steadyUntil, time + CONSUMABLE_BUFFS.steady.durationMs);
+  }
 
   slowed(time: number): boolean {
     return time < this.slowedUntil;
@@ -83,7 +115,7 @@ export class HeroHurt {
   /** 대기 시간이 지난 내상을 서서히 체력으로 되돌린다. 체력이나 내상이 바뀌었으면 changed */
   stepHeal(hp: number, maxHp: number, time: number, dtSec: number): { hp: number; changed: boolean } {
     if (this.internalDamage <= 0) return { hp, changed: false };
-    const next = stepInternalHeal(hp, maxHp, this.internalDamage, this.internalHealCarry, time, this.internalHealAt, dtSec);
+    const next = stepInternalHeal(hp, maxHp, this.internalDamage, this.internalHealCarry, time, this.internalHealAt, dtSec * this.rallyBonusScale);
     const changed = next.hp !== hp || next.internal !== this.internalDamage;
     this.internalDamage = next.internal;
     this.internalHealCarry = next.carry;
@@ -95,8 +127,9 @@ export class HeroHurt {
     this.internalDamage = Math.min(this.internalDamage, Math.max(0, maxHp - hp));
   }
 
-  /** 잿빛 나방의 가루: 시간을 새로 잰다. 이번에 새로 느려졌으면 true */
+  /** 잿빛 나방의 가루: 시간을 새로 잰다. 이번에 새로 느려졌으면 true (부동 연고 저항 중이면 무시) */
   ashDust(time: number): boolean {
+    if (this.steadyActive(time)) return false;
     const fresh = !this.slowed(time);
     this.slowSpeedScale = ASH_SLOW.speedScale;
     this.slowedUntil = time + ASH_SLOW.durationMs;
@@ -110,7 +143,7 @@ export class HeroHurt {
   corrode(time: number): boolean {
     const fresh = !this.marked(time);
     this.corrosionMarkUntil = time + CORROSION_MARK.durationMs;
-    if (!this.slowed(time) || this.slowSpeedScale >= CORROSION_MARK.speedScale) {
+    if (!this.steadyActive(time) && (!this.slowed(time) || this.slowSpeedScale >= CORROSION_MARK.speedScale)) {
       this.slowSpeedScale = CORROSION_MARK.speedScale;
       this.slowedUntil = Math.max(this.slowedUntil, time + CORROSION_MARK.durationMs);
     }
@@ -119,6 +152,7 @@ export class HeroHurt {
 
   /** 웅덩이·물기둥: 배율을 바꾸고 남은 시간은 더 긴 쪽을 남긴다. 이번에 새로 느려졌으면 true */
   slow(time: number, scale: number, ms: number): boolean {
+    if (this.steadyActive(time)) return false;
     const fresh = !this.slowed(time);
     this.slowSpeedScale = scale;
     this.slowedUntil = Math.max(this.slowedUntil, time + ms);
@@ -173,8 +207,10 @@ export class HeroHurt {
   /** 정밀 패링·반격 일섬·브레이크 일섬 성공 시 되돌려 받을 내상 회수량 */
   rallyRecoverAmount(kind: 'parry' | 'chainBreak' | 'counter' | 'breakFinisher'): number {
     if (this.internalDamage <= 0) return 0;
-    if (kind === 'parry') return Math.max(BLOCK.internalHealOnParry, Math.ceil(this.internalDamage * 0.45));
-    return Math.max(BLOCK.internalHealOnHit * 3, Math.ceil(this.internalDamage * 0.7));
+    const base = kind === 'parry'
+      ? Math.max(BLOCK.internalHealOnParry, Math.ceil(this.internalDamage * 0.45))
+      : Math.max(BLOCK.internalHealOnHit * 3, Math.ceil(this.internalDamage * 0.7));
+    return Math.min(this.internalDamage, Math.ceil(base * this.rallyBonusScale));
   }
 
   /** 약초 기운을 잃는다. 있었으면 true */

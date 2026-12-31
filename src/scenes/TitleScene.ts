@@ -2,11 +2,14 @@ import Phaser from 'phaser';
 import { VIEW_HEIGHT } from '../config';
 import backgroundUrl from '../assets/title/background.webp';
 import { bgmPlayer } from '../audio/bgm';
-import { browserStorage, loadProgress } from '../entities/saveData';
+import { browserRawStorage, browserSlotStorage, browserStorage, loadProgress } from '../entities/saveData';
+import {
+  SAVE_SLOTS, exportGameSaveJson, getActiveSlot, importGameSaveJson, setActiveSlot, type SaveSlot,
+} from '../save/SaveStore';
 import { BorrowedSave } from '../story/borrowedSave';
 import { practiceStorage } from '../story/bossPractice';
 import { PROLOGUE_SAVE_KEY, shouldPlayPrologue } from '../story/prologue';
-import { clearProgressSave, titleSaveSummary, type TitleSaveSummary } from '../story/titleSummary';
+import { allSlotSummaries, clearProgressSave, titleSaveSummary, type SlotSummaryEntry, type TitleSaveSummary } from '../story/titleSummary';
 import { PauseMenu } from '../ui/PauseMenu';
 import { audioScale, loadSettings, saveSettings } from '../ui/settingsData';
 
@@ -23,10 +26,26 @@ export class TitleScene extends Phaser.Scene {
   private tagline!: Phaser.GameObjects.Text;
   private saveBadge!: Phaser.GameObjects.Text;
   private startButton!: Phaser.GameObjects.Text;
-  private newGameButton?: Phaser.GameObjects.Text;
+  private newGameButton!: Phaser.GameObjects.Text;
   private settingsButton!: Phaser.GameObjects.Text;
   private prologueLink!: Phaser.GameObjects.Text;
   private version!: Phaser.GameObjects.Text;
+  private slotHeader!: Phaser.GameObjects.Text;
+  private slotCards: Array<{
+    slot: SaveSlot;
+    hit: Phaser.GameObjects.Zone;
+    title: Phaser.GameObjects.Text;
+    tag: Phaser.GameObjects.Text;
+    detail: Phaser.GameObjects.Text;
+  }> = [];
+  private exportButton!: Phaser.GameObjects.Text;
+  private importButton!: Phaser.GameObjects.Text;
+  private slotToast!: Phaser.GameObjects.Text;
+  private activeSlot: SaveSlot = 0;
+  private slotSummaries: SlotSummaryEntry[] = [];
+  private slotRect = { x: 0, y: 0, w: 340, h: 374 };
+  private hoveredSlot: SaveSlot | null = null;
+  private hoveredBackup: '' | 'export' | 'import' = '';
   private menu!: PauseMenu;
   private confirmShade!: Phaser.GameObjects.Rectangle;
   private confirmBox!: Phaser.GameObjects.Graphics;
@@ -48,7 +67,12 @@ export class TitleScene extends Phaser.Scene {
   create(): void {
     this.starting = false;
     this.hovered = '';
+    this.hoveredSlot = null;
+    this.hoveredBackup = '';
     this.confirmOpen = false;
+    this.slotCards = [];
+    const raw = browserRawStorage();
+    this.activeSlot = getActiveSlot(raw);
     const storage = browserStorage();
     // 보스 연습·마음 수련 도중 앱을 닫았다가 돌아온 경우, 타이틀 요약을 읽기 전에 본편 저장부터 복구한다.
     new BorrowedSave(practiceStorage(storage)).end();
@@ -58,7 +82,8 @@ export class TitleScene extends Phaser.Scene {
     this.input.once('pointerdown', () => bgmPlayer.unlock());
     this.input.keyboard?.once('keydown', () => bgmPlayer.unlock());
 
-    this.saveSummary = titleSaveSummary(storage);
+    this.slotSummaries = allSlotSummaries(raw);
+    this.saveSummary = this.slotSummaries[this.activeSlot]?.summary ?? titleSaveSummary(storage);
     const hasSave = this.saveSummary !== null;
 
     this.background = this.add.image(0, 0, 'title-background').setOrigin(0.5);
@@ -70,7 +95,8 @@ export class TitleScene extends Phaser.Scene {
     this.saveBadge = this.text(this.saveSummary?.summaryText ?? '', 14, '#ecd7a6').setVisible(hasSave);
 
     this.startButton = this.button(hasSave ? '이어하기' : '시작하기', () => this.start(), true);
-    this.newGameButton = hasSave ? this.button('새 게임', () => this.openNewGameConfirm(), false) : undefined;
+    this.newGameButton = this.button('새 게임', () => this.openNewGameConfirm(), false);
+    this.newGameButton.setVisible(hasSave);
     this.settingsButton = this.button('설정', () => this.menu.openSettings(), false);
     this.prologueLink = this.text('세계관 프롤로그 다시 보기 ▸', 16, '#d9c598')
       .setInteractive({ useHandCursor: true })
@@ -78,6 +104,23 @@ export class TitleScene extends Phaser.Scene {
       .on('pointerout', () => this.prologueLink.setColor('#d9c598'))
       .on('pointerup', () => this.openPrologue());
     this.version = this.text(`프로토타입 v${__APP_VERSION__}`, 14, '#b9c8be');
+
+    // 우측 저장 슬롯(3칸) & JSON 백업 패널
+    this.slotHeader = this.text('저장 슬롯', 17, '#e8c98a').setFontStyle('bold');
+    for (const slot of SAVE_SLOTS) {
+      const hit = this.add.zone(0, 0, 10, 10).setOrigin(0).setInteractive({ useHandCursor: true })
+        .on('pointerover', () => { this.hoveredSlot = slot; this.draw(); })
+        .on('pointerout', () => { if (this.hoveredSlot === slot) this.hoveredSlot = null; this.draw(); })
+        .on('pointerup', () => this.selectSlot(slot));
+      const title = this.text(`슬롯 ${slot + 1}`, 17, '#fff2d2').setFontStyle('bold');
+      const tag = this.text('', 13, '#e8c37a').setFontStyle('bold').setOrigin(1, 0);
+      const detail = this.text('', 14, '#c7d4cd');
+      this.slotCards.push({ slot, hit, title, tag, detail });
+    }
+    this.exportButton = this.backupButton('백업 내보내기', 'export', () => this.exportCurrentSlot());
+    this.importButton = this.backupButton('백업 불러오기', 'import', () => this.importIntoCurrentSlot());
+    this.slotToast = this.text('', 13, '#ecd7a6').setOrigin(0.5, 0).setAlign('center');
+    this.syncSlotUi();
 
     // 새 게임 초기화 확인 창
     this.confirmShade = this.add.rectangle(0, 0, 10, VIEW_HEIGHT, 0x05090b, 0.72)
@@ -111,9 +154,105 @@ export class TitleScene extends Phaser.Scene {
 
   private openNewGameConfirm(): void {
     if (this.starting || this.menu.isOpen) return;
+    this.confirmDesc.setText(`슬롯 ${this.activeSlot + 1}의 진행 기록이 초기화됩니다.\n(다른 슬롯과 조작 · 소리 설정은 유지됩니다)`);
     this.confirmOpen = true;
     this.setConfirmVisible(true);
     this.drawConfirm();
+  }
+
+  private selectSlot(slot: SaveSlot): void {
+    if (this.starting || this.menu.isOpen || this.confirmOpen || slot === this.activeSlot) return;
+    const raw = browserRawStorage();
+    setActiveSlot(raw, slot);
+    this.activeSlot = slot;
+    this.refreshSlots();
+    this.showSlotToast(`슬롯 ${slot + 1} 선택됨`, false);
+  }
+
+  private refreshSlots(): void {
+    const raw = browserRawStorage();
+    this.slotSummaries = allSlotSummaries(raw);
+    this.saveSummary = this.slotSummaries[this.activeSlot]?.summary ?? null;
+    this.syncSlotUi();
+    this.layout();
+  }
+
+  private syncSlotUi(): void {
+    const hasSave = this.saveSummary !== null;
+    const startH = hasSave ? 78 : 84;
+    const subH = hasSave ? 72 : 84;
+    this.startButton.setText(hasSave ? '이어하기' : '시작하기')
+      .setFixedSize(300, startH).setPadding(26, Math.round((startH - 32) / 2), 0, 0);
+    this.newGameButton.setVisible(hasSave)
+      .setFixedSize(300, subH).setPadding(26, Math.round((subH - 32) / 2), 0, 0);
+    this.settingsButton.setFixedSize(300, subH).setPadding(26, Math.round((subH - 32) / 2), 0, 0);
+    this.saveBadge.setText(hasSave ? `슬롯 ${this.activeSlot + 1} · ${this.saveSummary!.summaryText}` : '').setVisible(hasSave);
+    for (const card of this.slotCards) {
+      const summary = this.slotSummaries[card.slot]?.summary ?? null;
+      const selected = card.slot === this.activeSlot;
+      card.title.setColor(selected ? '#ffe8b3' : '#e5dcc8');
+      card.tag.setText(selected ? '선택됨' : '').setVisible(selected);
+      card.detail.setText(summary ? summary.summaryText : '비어 있음')
+        .setColor(summary ? (selected ? '#f1e4c6' : '#c7d4cd') : '#8d9b95');
+    }
+  }
+
+  private showSlotToast(message: string, isError: boolean): void {
+    this.slotToast.setText(message).setColor(isError ? '#f2a294' : '#e8d29c').setVisible(!!message);
+  }
+
+  private exportCurrentSlot(): void {
+    if (this.starting || this.menu.isOpen || this.confirmOpen) return;
+    const store = browserSlotStorage(this.activeSlot);
+    const json = exportGameSaveJson(store);
+    if (!json) {
+      this.showSlotToast(`슬롯 ${this.activeSlot + 1}에 내보낼 기록이 없어요.`, true);
+      return;
+    }
+    try {
+      const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `lowen-save-slot${this.activeSlot + 1}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      this.showSlotToast(`슬롯 ${this.activeSlot + 1} 백업 파일(.json)을 저장했어요.`, false);
+    } catch {
+      this.showSlotToast('이 환경에서는 파일 다운로드를 지원하지 않아요.', true);
+    }
+  }
+
+  private importIntoCurrentSlot(): void {
+    if (this.starting || this.menu.isOpen || this.confirmOpen) return;
+    try {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.json,application/json';
+      input.onchange = () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = typeof reader.result === 'string' ? reader.result : '';
+          const store = browserSlotStorage(this.activeSlot);
+          const result = importGameSaveJson(store, text);
+          if (!result.ok) {
+            this.showSlotToast(result.error, true);
+            return;
+          }
+          this.refreshSlots();
+          this.showSlotToast(`슬롯 ${this.activeSlot + 1}에 백업을 불러왔어요.`, false);
+        };
+        reader.onerror = () => this.showSlotToast('백업 파일을 읽지 못했어요.', true);
+        reader.readAsText(file, 'utf-8');
+      };
+      input.click();
+    } catch {
+      this.showSlotToast('이 환경에서는 파일 선택을 열 수 없어요.', true);
+    }
   }
 
   private closeNewGameConfirm(): void {
@@ -138,9 +277,12 @@ export class TitleScene extends Phaser.Scene {
     if (this.starting || this.menu.isOpen || this.confirmOpen) return;
     this.starting = true;
     this.startButton.disableInteractive();
-    this.newGameButton?.disableInteractive();
+    this.newGameButton.disableInteractive();
     this.settingsButton.disableInteractive();
     this.prologueLink.disableInteractive();
+    for (const card of this.slotCards) card.hit.disableInteractive();
+    this.exportButton.disableInteractive();
+    this.importButton.disableInteractive();
     const storage = browserStorage();
     const hasProgress = loadProgress(storage) !== null;
     let seen = false;
@@ -158,9 +300,12 @@ export class TitleScene extends Phaser.Scene {
     if (this.starting || this.menu.isOpen || this.confirmOpen) return;
     this.starting = true;
     this.startButton.disableInteractive();
-    this.newGameButton?.disableInteractive();
+    this.newGameButton.disableInteractive();
     this.settingsButton.disableInteractive();
     this.prologueLink.disableInteractive();
+    for (const card of this.slotCards) card.hit.disableInteractive();
+    this.exportButton.disableInteractive();
+    this.importButton.disableInteractive();
     const camera = this.cameras.main;
     camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('prologue', { next: 'title' }));
     camera.fadeOut(500, 0, 0, 0);
@@ -171,7 +316,7 @@ export class TitleScene extends Phaser.Scene {
     const scale = Math.max(width / this.background.width, VIEW_HEIGHT / this.background.height);
     this.background.setPosition(width / 2, VIEW_HEIGHT / 2).setScale(scale);
     const left = Math.max(64, width * 0.075);
-    const hasSave = !!this.newGameButton;
+    const hasSave = this.saveSummary !== null;
     this.chapter.setPosition(left, hasSave ? 124 : 161);
     this.title.setPosition(left - 3, hasSave ? 164 : 204);
     this.subtitle.setPosition(left, hasSave ? 250 : 296);
@@ -179,7 +324,7 @@ export class TitleScene extends Phaser.Scene {
     if (hasSave) {
       this.saveBadge.setPosition(left + 4, 336);
       this.startButton.setPosition(left, 372);
-      this.newGameButton!.setPosition(left, 464);
+      this.newGameButton.setPosition(left, 464);
       this.settingsButton.setPosition(left, 550);
       this.prologueLink.setPosition(left + 4, 636);
     } else {
@@ -188,6 +333,33 @@ export class TitleScene extends Phaser.Scene {
       this.prologueLink.setPosition(left + 4, 632);
     }
     this.version.setPosition(left, VIEW_HEIGHT - 38);
+
+    // 우측 저장 슬롯(3칸) & JSON 백업 배치
+    const showSlots = width >= 720;
+    const slotW = Math.min(352, Math.max(270, width - (left + 324) - 48));
+    const slotH = 356;
+    const slotX = width - slotW - Math.max(40, width * 0.055);
+    const slotY = 266;
+    this.slotRect = { x: slotX, y: slotY, w: slotW, h: slotH };
+    this.slotHeader.setPosition(slotX + 18, slotY + 18).setVisible(showSlots);
+    const cardW = slotW - 36;
+    const cardH = 72;
+    this.slotCards.forEach((card, i) => {
+      const cx = slotX + 18;
+      const cy = slotY + 52 + i * (cardH + 10);
+      card.hit.setPosition(cx, cy).setSize(cardW, cardH).setVisible(showSlots);
+      card.hit.input?.hitArea.setSize(cardW, cardH);
+      card.title.setPosition(cx + 14, cy + 12).setVisible(showSlots);
+      card.tag.setPosition(cx + cardW - 14, cy + 14).setVisible(showSlots && card.slot === this.activeSlot);
+      card.detail.setPosition(cx + 14, cy + 40).setWordWrapWidth(cardW - 28, true).setVisible(showSlots);
+    });
+    const backupW = Math.floor((cardW - 10) / 2);
+    const backupY = slotY + 300;
+    this.exportButton.setPosition(slotX + 18, backupY).setFixedSize(backupW, 40).setVisible(showSlots);
+    this.importButton.setPosition(slotX + 18 + backupW + 10, backupY).setFixedSize(backupW, 40).setVisible(showSlots);
+    this.slotToast.setPosition(slotX + slotW / 2, slotY + slotH + 10).setWordWrapWidth(slotW, true)
+      .setVisible(showSlots && !!this.slotToast.text);
+
     this.draw();
     if (this.confirmOpen) this.drawConfirm();
     this.menu.layout(width);
@@ -195,7 +367,7 @@ export class TitleScene extends Phaser.Scene {
 
   private draw(): void {
     const g = this.decoration, width = this.scale.gameSize.width;
-    const hasSave = !!this.newGameButton;
+    const hasSave = this.saveSummary !== null;
     g.clear();
     const end = Math.min(width * 0.67, 820);
     g.fillGradientStyle(0x061a20, 0x061a20, 0x061a20, 0x061a20, 0.88, 0, 0.88, 0);
@@ -205,7 +377,7 @@ export class TitleScene extends Phaser.Scene {
     const x = this.chapter.x;
     g.lineStyle(1, 0xdcc18b, 0.7).lineBetween(x, this.chapter.y - 24, x + 72, this.chapter.y - 24);
     const buttons: Array<[Phaser.GameObjects.Text, boolean, number]> = hasSave
-      ? [[this.startButton, true, 78], [this.newGameButton!, false, 72], [this.settingsButton, false, 72]]
+      ? [[this.startButton, true, 78], [this.newGameButton, false, 72], [this.settingsButton, false, 72]]
       : [[this.startButton, true, 84], [this.settingsButton, false, 84]];
     for (const [button, primary, h] of buttons) {
       const hot = this.hovered === button.text;
@@ -218,6 +390,33 @@ export class TitleScene extends Phaser.Scene {
       g.lineBetween(button.x + 256, midY, button.x + 274, midY);
       g.lineBetween(button.x + 268, midY - 6, button.x + 274, midY);
       g.lineBetween(button.x + 268, midY + 6, button.x + 274, midY);
+    }
+
+    if (width >= 720) {
+      const { x: sx, y: sy, w: sw, h: sh } = this.slotRect;
+      g.fillStyle(0x0b1a1f, 0.84).fillRoundedRect(sx, sy, sw, sh, 12);
+      g.lineStyle(1, 0x9f9b7b, 0.65).strokeRoundedRect(sx, sy, sw, sh, 12);
+      g.lineStyle(1, 0xdcc18b, 0.35).lineBetween(sx + 18, sy + 44, sx + sw - 18, sy + 44);
+      const cardW = sw - 36;
+      const cardH = 72;
+      this.slotCards.forEach((card, i) => {
+        const cx = sx + 18;
+        const cy = sy + 52 + i * (cardH + 10);
+        const selected = card.slot === this.activeSlot;
+        const hot = this.hoveredSlot === card.slot;
+        g.fillStyle(selected ? 0x1e3638 : hot ? 0x182d30 : 0x102226, 0.94).fillRoundedRect(cx, cy, cardW, cardH, 8);
+        g.lineStyle(selected ? 2 : 1, selected ? 0xe8c37a : hot ? 0xbdb18e : 0x4c6466, selected ? 0.95 : 0.7)
+          .strokeRoundedRect(cx, cy, cardW, cardH, 8);
+      });
+      const backupW = Math.floor((cardW - 10) / 2);
+      const backupY = sy + 300;
+      const drawBackupBtn = (bx: number, kind: 'export' | 'import') => {
+        const hot = this.hoveredBackup === kind;
+        g.fillStyle(hot ? 0x294442 : 0x152c30, 0.94).fillRoundedRect(bx, backupY, backupW, 40, 7);
+        g.lineStyle(1, hot ? 0xe8c37a : 0x7e8e88, 0.8).strokeRoundedRect(bx, backupY, backupW, 40, 7);
+      };
+      drawBackupBtn(sx + 18, 'export');
+      drawBackupBtn(sx + 18 + backupW + 10, 'import');
     }
   }
 
@@ -249,15 +448,23 @@ export class TitleScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true }).on('pointerup', onTap).setVisible(false);
   }
 
+  private backupButton(label: string, kind: 'export' | 'import', onTap: () => void): Phaser.GameObjects.Text {
+    return this.text(label, 15, '#e8dcc2').setFontStyle('bold').setAlign('center').setPadding(0, 10, 0, 0)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerover', () => { this.hoveredBackup = kind; this.draw(); })
+      .on('pointerout', () => { if (this.hoveredBackup === kind) this.hoveredBackup = ''; this.draw(); })
+      .on('pointerup', () => { if (!this.menu.isOpen && !this.confirmOpen && !this.starting) onTap(); });
+  }
+
   private button(label: string, onTap: () => void, primary: boolean): Phaser.GameObjects.Text {
     const h = this.saveSummary ? (primary ? 78 : 72) : 84;
     const padTop = Math.round((h - 32) / 2);
     const button = this.text(label, 25, primary ? '#20312e' : '#f1e2c3')
       .setFontStyle('bold').setFixedSize(300, h).setPadding(26, padTop, 0, 0)
       .setInteractive({ useHandCursor: true });
-    button.on('pointerover', () => { this.hovered = label; this.draw(); });
+    button.on('pointerover', () => { this.hovered = button.text; this.draw(); });
     button.on('pointerout', () => { this.hovered = ''; this.draw(); });
-    button.on('pointerdown', () => { if (!this.menu?.isOpen && !this.confirmOpen) { this.hovered = label; this.draw(); } });
+    button.on('pointerdown', () => { if (!this.menu?.isOpen && !this.confirmOpen) { this.hovered = button.text; this.draw(); } });
     button.on('pointerup', () => { this.hovered = ''; this.draw(); if (!this.menu.isOpen && !this.confirmOpen && !this.starting) onTap(); });
     return button;
   }

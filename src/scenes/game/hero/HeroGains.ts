@@ -4,7 +4,7 @@ import { chargeOnParry, maxCharge, type ResonancePower } from '../../../combat/r
 import type { MonsterKind } from '../../../combat/monsterTypes';
 import type { HeroCombat, Spot } from './HeroCombat';
 
-export interface HeroGainsHost extends Pick<HeroCombat, 'player' | 'hurt' | 'absorb'> {
+export interface HeroGainsHost extends Pick<HeroCombat, 'player' | 'hurt' | 'absorb' | 'passives'> {
   /** 잔광을 되찾기 전: 공명 구슬에 금이 가 있어 차지 않는다 (story/afterglow.ts) */
   readonly cracked: boolean;
   /** 담을 수 있는 흡수 단수의 한계 (잔광을 되찾기 전에는 낮다) */
@@ -24,9 +24,10 @@ export class HeroGains {
     this.host = host;
   }
 
-  /** 정밀 패링: 정해진 만큼 차고, 더 얹는 조각(bonus)이 있으면 함께 찬다 */
+  /** 정밀 패링: 정해진 만큼 차고, 더 얹는 조각(bonus + 장신구 패시브)이 있으면 함께 찬다 */
   resonanceOnParry(at: Spot, bonus = 0): void {
-    this.charge(at, chargeOnParry(this.host.resonanceCharge(), this.host.resonancePower), bonus);
+    const extra = bonus + (this.host.passives?.resonanceGainBonus ?? 0);
+    this.charge(at, chargeOnParry(this.host.resonanceCharge(), this.host.resonancePower), extra);
   }
 
   /** 공명 조각을 parts개 얻는다 */

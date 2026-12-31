@@ -75,8 +75,13 @@ test('외형은 승급 1·3·5단계에서만 바뀐다', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5].map(r => slotIconId('weapon', r)),
     ['wooden-sword', 'iron-sword', 'iron-sword', 'long-sword', 'long-sword', 'long-sword']);
   assert.match(weaponAppearanceLabel(2), /도란의 검/, '2단계는 도란의 검 외형 그대로');
-  assert.match(weaponAppearanceLabel(3), /외형 3단계/);
-  assert.match(armorAppearanceLabel(4), /4단계 진화 \(외형 3단계/);
+  assert.match(weaponAppearanceLabel(3), /3단계 진화 \(벼린 강철검\)/);
+  assert.match(weaponAppearanceLabel(5), /5단계 진화 \(성광의 검\)/);
+  assert.match(armorAppearanceLabel(4), /4단계 진화 \(비늘 철갑\)/);
+  for (let r = 0; r <= MAX_RANK; r++) {
+    assert.doesNotMatch(weaponAppearanceLabel(r), /추후 확정/);
+    assert.doesNotMatch(armorAppearanceLabel(r), /추후 확정/);
+  }
 });
 
 test('승급은 골드+재료가 모두 필요하며, 무기는 1·3·5단계에서 외형이 바뀐다(1단계=도란의 검)', () => {
@@ -400,4 +405,26 @@ test('승급 재료는 몬스터가 떨어뜨리지 않고, 정해진 퀘스트 
     const given = [...(q.rewardItems ?? []), ...(q.steps ?? [q.objective]).flatMap(o => o.reward?.items ?? [])];
     for (const item of given) assert.ok(!materials.has(item.id), `${q.id} 보상 ${item.id}`);
   }
+});
+
+test('모든 장신구에 고유 패시브가 있고, gearPassives가 착용 2칸의 효과를 합산·상한 보정한다', async () => {
+  const { GEAR_IDS, gearPassives } = await import('../src/items/equipment.ts');
+  for (const id of GEAR_IDS) {
+    assert.ok(GEAR[id].passive?.label, `${id}에 고유 패시브 설명이 있어야 한다`);
+  }
+  const base = gearPassives(startingGear());
+  assert.equal(base.riposteDamageBonus, 0);
+  assert.equal(base.parryWindowBonusMs, 0);
+
+  let g = addGear(addGear(startingGear(), 'mentor-wrist-cord'), 'graben-bounty-badge');
+  g = equip(g, 'mentor-wrist-cord', 'accessory1');
+  g = equip(g, 'graben-bounty-badge', 'accessory2');
+  const combo = gearPassives(g);
+  assert.equal(combo.riposteDamageBonus, 0.15);
+  assert.equal(combo.staggerDamageBonus, 0.2);
+
+  let twoParry = addGear(addGear(startingGear(), 'untied-knot'), 'pio-wood-charm');
+  twoParry = equip(twoParry, 'untied-knot', 'accessory1');
+  twoParry = equip(twoParry, 'pio-wood-charm', 'accessory2');
+  assert.equal(gearPassives(twoParry).parryWindowBonusMs, 38);
 });

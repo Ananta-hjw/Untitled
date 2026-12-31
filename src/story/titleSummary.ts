@@ -3,7 +3,7 @@ import { QUEST_SAVE_KEY, parseQuests, type QuestId, type QuestState } from './qu
 import { CHAPTERS } from './chapterCards.ts';
 import { REST_SAVE_KEY, parseRestPoint } from './restPoints.ts';
 import { PRACTICE_KEY, practiceStorage } from './borrowedSave.ts';
-import { isProgressKey } from '../save/SaveStore.ts';
+import { isProgressKey, SAVE_SLOTS, SaveStore, type RawStorage, type SaveSlot } from '../save/SaveStore.ts';
 
 /**
  * 타이틀 화면의 이어하기 요약과 새 게임 초기화 (Phaser 없음, `tools/title-summary.test.mjs`).
@@ -56,6 +56,19 @@ export function titleSaveSummary(storage: SaveStorage | undefined): TitleSaveSum
     placeName,
     summaryText: `Lv. ${level} · ${chapter.number}장 ${chapter.title} · ${placeName}`,
   };
+}
+
+export interface SlotSummaryEntry {
+  readonly slot: SaveSlot;
+  readonly summary: TitleSaveSummary | null;
+}
+
+/** 세 저장 슬롯(0~2) 각각의 이어하기 요약을 돌려준다. */
+export function allSlotSummaries(raw: RawStorage | undefined): SlotSummaryEntry[] {
+  return SAVE_SLOTS.map(slot => ({
+    slot,
+    summary: raw ? titleSaveSummary(new SaveStore(raw, undefined, slot)) : null,
+  }));
 }
 
 /**

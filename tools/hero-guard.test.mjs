@@ -178,3 +178,16 @@ test('차지 패링을 아직 배우지 않았으면(canCharge false) 막기를 
   assert.equal(g.releaseCharge(BLOCK.chargeHoldMs + 20, false), 'none');
   assert.equal(g.unboundUntil, 0);
 });
+
+test('정밀 패링 접근성 배율(parryTimingScale)이 정밀 창과 전체 막기 창 길이에 반영된다', () => {
+  const strict = new HeroGuard();
+  strict.parryTimingScale = 0.8;
+  strict.startParry(100, false);
+  assert.equal(strict.activePerfectWindowMs, Math.round(BLOCK.whiffPerfectWindowsMs[0] * 0.8));
+
+  const lenient = new HeroGuard();
+  lenient.parryTimingScale = 1.35;
+  lenient.startParry(100, false);
+  assert.equal(lenient.activePerfectWindowMs, Math.round(BLOCK.whiffPerfectWindowsMs[0] * 1.35));
+  assert.ok(lenient.parryUntil >= 100 + lenient.activePerfectWindowMs + 80, '여유 모드에서도 전체 가드 창이 정밀 창보다 길다');
+});

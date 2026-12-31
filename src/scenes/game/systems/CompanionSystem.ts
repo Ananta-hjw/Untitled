@@ -65,6 +65,33 @@ export class CompanionSystem {
   /** 지금 동료가 저장하지 않는 손님(카야)인가 */
   get guest(): boolean { return !!this.id && !!COMPANIONS[this.id].guest; }
 
+  /** HUD 동료 미니 표시용 현재 상태 (동료가 없거나 숨어 있으면 undefined) */
+  hudStatus(now: number): {
+    readonly name: string;
+    readonly hp: number;
+    readonly maxHp: number;
+    readonly downed: boolean;
+    readonly recoverSec: number;
+    readonly skill?: { readonly label: string; readonly ready: boolean; readonly cooldownSec: number };
+  } | undefined {
+    const c = this.npc;
+    if (!this.id || !c || !c.visible) return undefined;
+    const combat = c.combatStatus(now);
+    const maxHp = combat?.maxHp ?? 100;
+    const hp = c.downed ? 0 : (combat?.hp ?? maxHp);
+    const recoverSec = c.downed && this.downAt !== undefined
+      ? Math.max(1, Math.ceil((this.downAt + COMPANION.recoverMs - now) / 1000))
+      : 0;
+    return {
+      name: COMPANIONS[this.id].name,
+      hp,
+      maxHp,
+      downed: c.downed,
+      recoverSec,
+      skill: combat?.skill,
+    };
+  }
+
   /**
    * 저장된 동료를 읽는다. 개발 빌드에서는 ?companion=joan으로 정할 수 있다(?companion=none은 해제).
    * left: 이야기에서 떠난 동료(3장 메인 2 뒤의 조안)는 지운다. guest: 이 맵에서 함께 싸우는 손님이 있으면 그 손님이다.

@@ -1,6 +1,6 @@
 import type { QuestDef } from '../../../story/quests.ts';
 import type { SaveStorage } from '../../../entities/saveData.ts';
-import type { StatBlock } from '../../../entities/attributes.ts';
+import { canRespec, pointsSpent, respecCost, zeroStats, type StatBlock } from '../../../entities/attributes.ts';
 import { CHARACTER_SAVE_KEY, newCharacter, parseCharacter, serializeCharacter, type CharacterData } from '../../../entities/characterData.ts';
 import {
   addGear, buyGear, enhanceSlot, grantEnhance, grantSlotRank, promoteSlotWithCost, promotionRecipe, sellGear,
@@ -150,6 +150,12 @@ export class EconomySystem {
     this.setFlask(next);
   }
 
+  /** 마물 수첩 누적 보상 등으로 물약 병의 회복량이나 최대 횟수를 직접 늘린다. */
+  upgradeFlaskBonus(gain: { charges?: number; heal?: number }): void {
+    if (!gain.charges && !gain.heal) return;
+    this.setFlask(upgradeFlask(this.flask, gain));
+  }
+
   /** 물약 버튼 글자: 남은 횟수/최대 횟수 */
   flaskLabel(): string {
     return `물약 ${this.flask.left}/${flaskMax(this.flask)}`;
@@ -190,6 +196,18 @@ export class EconomySystem {
   setAlloc(alloc: StatBlock): void {
     this.character = { ...this.character, alloc };
     this.saveCharacter();
+  }
+
+  /** 분배한 능력치를 모두 되돌리고 골드를 낸다. 분배한 포인트가 없거나 골드가 모자라면 undefined. */
+  respecStats(level: number): { cost: number; refunded: number } | undefined {
+    const alloc = this.character.alloc;
+    if (!canRespec(alloc)) return undefined;
+    const cost = respecCost(level);
+    if (this.inventory.gold < cost) return undefined;
+    const refunded = pointsSpent(alloc);
+    this.setInventory(addGold(this.inventory, -cost));
+    this.setAlloc(zeroStats());
+    return { cost, refunded };
   }
 
   /** 대장간 강화: 골드를 내고 한 칸을 +1. 골드가 모자라거나 강화하지 않는 가게면 undefined. */

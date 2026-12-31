@@ -21,7 +21,12 @@ import { MistWeaverEffects, preloadMistWeaverEffects } from '../combat/MistWeave
 import { FogApparition, placePreviewBell, preloadFogEncounter, SHRINE_BELL_SPOT, SIA_APPARITION_SPOT } from '../story/fogApparition';
 import { MONSTERS, WATER_PUDDLE, monsterDamageTaken, type EnemyHit, type EnemyKey } from '../combat/monsterTypes';
 import { ABSORB, NO_ABSORB, absorbDamageScale, waterMobilityActive, type AbsorbState } from '../combat/absorb';
+import { BossFightTracker, formatClearTime } from '../combat/bossSummary';
+import { isParryRiposteActive } from '../combat/parry';
 import { staggerDamageMultiplier, staggerStunRatio } from '../combat/stagger';
+import {
+  BOSS_REMATCH_SAVE_KEY, BossRematchSession, parseBossRematch, rematchLabel, unlockedRematches,
+} from '../story/bossRematch';
 import { HeroInput } from './game/hero/HeroInput';
 import { HeroDodge, dodgeCooldownMs } from './game/hero/HeroDodge';
 import { HeroAttack } from './game/hero/HeroAttack';
@@ -69,9 +74,8 @@ import { DUSK_MOTH_LEVEL, levelHint, spawnLevel, xpForKill } from '../combat/mon
 import { deriveStats, pointsLeft, totalStats, type DerivedStats, type StatId } from '../entities/attributes';
 import { newCharacter, type CharacterData } from '../entities/characterData';
 import {
-  GEAR, SLOT_INFO, armorAppearanceStage, clampRank, equip, gearBonus, gearCount, unequip,
-  type EnhanceSlotId, type GearId, type GearShopId,
-  gearScales,
+  GEAR, NO_PASSIVES, SLOT_INFO, armorAppearanceStage, clampRank, equip, gearBonus, gearCount, gearPassives, gearScales, unequip,
+  type AggregatedPassives, type EnhanceSlotId, type GearId, type GearShopId,
 } from '../items/equipment';
 import { weaponVisualForRank } from '../entities/weaponPose';
 import type { CharacterPanel, CharacterTab, CharacterView } from '../ui/CharacterPanel';
@@ -141,7 +145,7 @@ import { NightBellStage } from './NightBellStage';
 import type { StealthStage } from '../world/StealthStage';
 import type { DeathPanel } from '../ui/DeathPanel';
 import { deathReport, emptyDamageLog, recordDamage, type DamageLog } from '../combat/damageLog';
-import { audioScale, justDodgeWindowMs, sizeScale, type Settings } from '../ui/settingsData';
+import { audioScale, justDodgeWindowMs, parryWindowScale, sizeScale, type Settings } from '../ui/settingsData';
 import { HERO_NAME, type DialogueLine } from '../story/dialogues';
 import { type Interactable } from '../world/interactables';
 import { MARKER_STYLE, Npc, preloadNpcs, type NpcCombatActs } from '../entities/Npc';
@@ -295,6 +299,7 @@ export class GameScene extends Phaser.Scene {
   private damageLog: DamageLog = emptyDamageLog();
   /** 1장 보스: 경고·체력 막대, 싸우는 보스, 경고가 끝나는 시각과 그때 나올 무리, 포효가 끝나는 시각 (게임 시계) */
   private bossHud?: BossHud;
+  private bossTracker = new BossFightTracker();
   /** 보스전의 공통 흐름: 경고·결계·등장·체력 막대 (scenes/game/encounters/BossFight.ts) */
   private bossFight!: BossFight<Enemy>;
   /** 대화 흐름: 말을 건 자리의 계획을 차례로 한다 (scenes/game/TalkFlow.ts) */
@@ -360,6 +365,7 @@ export class GameScene extends Phaser.Scene {
   /** 대장간·축하창을 닫고 필드로 돌아온 직후 재생할 시온 외형 진화 변신 연출 */
   private pendingAppearanceReveal?: UpgradeVisual;
   private dialogue!: DialogueBox;
+  private dialogueLogKey?: Phaser.Input.Keyboard.Key;
   private primaryAction: ActionIcon = 'attack';
   /** 설정에 따른 저스트 회피 인정 시간(ms) */
   private justDodgeWindow = JUST_DODGE.windowMs;
@@ -370,6 +376,7 @@ export class GameScene extends Phaser.Scene {
   private stats: LevelStats = statsForLevel(1);
   /** 레벨·능력치·장비로 계산한 전투 수치. 바뀔 때마다 recomputeStats()로 다시 만든다. */
   private derived: DerivedStats = deriveStats(1, totalStats(newCharacter().alloc));
+  private passives: AggregatedPassives = NO_PASSIVES;
   private storage?: SaveStorage;
   private arrivalFadeInMs?: number;
   private arrivedAtNight = false;
@@ -691,6 +698,14 @@ export class GameScene extends Phaser.Scene {
     this.feedback = new CombatFeedback(this.feedbackParts());
     this.cues = new EnemyCues(this.enemyCuesHost());
     this.hero = new HeroKit(this.heroKitHost());
+    this.bossTracker = new BossFightTracker();
+    this.hero.style.onEvent = (kind, rank) => {
+      if (!this.bossTracker.active) return;
+      if (kind === 'hurt') { this.bossTracker.recordHitTaken(); return; }
+      this.bossTracker.recordRank(rank);
+      if (kind === 'parry' || kind === 'chainBreak' || kind === 'unbound') this.bossTracker.recordPerfectParry();
+      else if (kind === 'justDodge') this.bossTracker.recordJustDodge();
+    };
     this.stageObstacles = [];
     this.upgradeCelebration = undefined;
     this.pendingAppearanceReveal = undefined;
@@ -785,10 +800,11 @@ export class GameScene extends Phaser.Scene {
 
       get stats() { return scene.stats; },
       get derived() { return scene.derived; },
+      get passives() { return scene.passives; },
       get resonating() { return scene.resonating; },
       get weaponRank() { return scene.character.gear.rank.weapon; },
       get justDodgeWindow() { return scene.justDodgeWindow; },
-      damageScale: () => this.resonanceDamage(),
+      damageScale: () => this.resonanceDamage() * this.heroHurt.whetstoneDamageScale(this.now),
       mitigated: raw => mitigatedTaken(raw, this.takenScales()),
       taken: raw => this.heroHurt.taken(this.now, raw, this.takenScales()),
 
@@ -923,6 +939,7 @@ export class GameScene extends Phaser.Scene {
       else this.onResume();
     });
     this.dialogue = new DialogueBox(this);
+    this.dialogueLogKey = this.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.H);
     this.panels = new GamePanels(this.panelsHost());
     this.guideCard = new GuideCard(this);
     this.rangeGuide = new RangeGuide(this);
@@ -2256,6 +2273,7 @@ export class GameScene extends Phaser.Scene {
       },
       enter: (boss, line, now, barName, title) => {
         const c = boss.character;
+        this.bossTracker.start(now);
         this.bossHud?.showBar(barName ?? boss.stats.name, boss.level, c.hp, c.maxHp, boss.stagger?.current ?? 0, boss.stagger?.max ?? 0);
         // 칭호가 있는 보스는 이름 카드를 띄운다 (combat/bossTitles.ts).
         if (title) this.bossHud?.showTitleCard(barName ?? boss.stats.name, title, now);
@@ -2410,6 +2428,7 @@ export class GameScene extends Phaser.Scene {
       drawHud: () => this.drawHud(),
       settingsApplied: (settings) => {
         this.justDodgeWindow = justDodgeWindowMs(settings.justDodgeTiming);
+        if (this.guard) this.guard.parryTimingScale = parryWindowScale(settings.parryTiming);
         bgmPlayer.setVolume(audioScale(settings.bgmVolume));
         this.combatAudio.setVolume(audioScale(settings.sfxVolume));
         this.syncBgm();
@@ -2430,12 +2449,22 @@ export class GameScene extends Phaser.Scene {
           play: n => this.transitions.replayChapter(n as ChapterNumber),
         },
         notebook: { owned: () => this.monsterNotebook.owned, open: () => this.openNotebook() },
+        rematch: {
+          list: () => {
+            const records = parseBossRematch(this.storage?.getItem(BOSS_REMATCH_SAVE_KEY));
+            return unlockedRematches(this.quests).map(boss => ({ id: boss.id, label: rematchLabel(boss, records[boss.id]) }));
+          },
+          start: id => this.startBossRematch(id as BossPracticeId),
+        },
         // 보스 연습은 APK(정식 빌드)에서도 항상 보인다(사용자 요청).
         practice: {
           bosses: BOSS_PRACTICES.map(p => ({ id: p.id, label: `${p.chapter} · ${p.name}` })),
-          active: () => this.bossPractice.active?.name ?? this.mindTraining.active?.title,
+          active: () => this.bossRematch.active?.name ?? this.bossPractice.active?.name ?? this.mindTraining.active?.title,
           start: id => this.startBossPractice(id as BossPracticeId),
-          end: () => { if (!this.mindTraining.leave()) this.endBossPractice(); },
+          end: () => {
+            if (this.leaveBossRematch()) return;
+            if (!this.mindTraining.leave()) this.endBossPractice();
+          },
         },
         debugWeaponRank: {
           current: () => this.character.gear.rank.weapon,
@@ -2455,6 +2484,7 @@ export class GameScene extends Phaser.Scene {
       pauseOptions: () => this.ui.pauseOptions(),
       characterActions: {
         allocate: (stat) => ui.allocateStat(stat),
+        respec: () => ui.respecStats(),
         enhance: (slot) => ui.enhanceGearSlot(slot),
         promote: (slot) => ui.promoteGearSlot(slot),
         equip: (id, slot) => ui.changeGear(equip(this.character.gear, id, slot), `${GEAR[id].name} 장착`),
@@ -2485,9 +2515,35 @@ export class GameScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- 보스 연습 (디버그)
 
-  /** 상태는 저장소에만 있어 쓸 때마다 만든다 (story/bossPractice.ts). */
+  /** 상태는 저장소에만 있어 쓸 때마다 만든다 (story/bossPractice.ts, story/bossRematch.ts). */
   private get bossPractice(): BossPracticeSession {
     return new BossPracticeSession(practiceStorage(this.storage));
+  }
+
+  private get bossRematch(): BossRematchSession {
+    return new BossRematchSession(practiceStorage(this.storage));
+  }
+
+  /** 기억 속의 대련: 쓰러뜨린 보스를 기록·S랭크·무피격 배지 도전으로 다시 불러낸다. */
+  private startBossRematch(id: BossPracticeId): void {
+    const back = this.bossRematch.returnSpot ?? { map: this.mapId, at: { x: this.player.x, y: this.player.y }, hp: this.player.hp };
+    const practice = this.bossRematch.begin(id, back);
+    if (!practice) {
+      this.hud.showCallout('저장소를 쓸 수 없어 기억 속의 대련을 시작하지 못했다');
+      if (this.player?.alive) this.onResume();
+      return;
+    }
+    this.clearPracticeRegistry();
+    this.restartWithFade({ map: practice.map, at: { ...practice.at } });
+  }
+
+  /** 기억 속의 대련을 중단하고 원래 자리로 돌아간다. */
+  private leaveBossRematch(): boolean {
+    const back = this.bossRematch.leave();
+    if (!back) return false;
+    this.clearPracticeRegistry();
+    this.restartWithFade({ map: back.map, at: { ...back.at }, hp: back.hp });
+    return true;
   }
 
   /** 보스 연습을 들어가거나 나올 때 세션 캐시(지름길·물약 대기)가 본편 저장에 섞이지 않게 비운다. */
@@ -2556,6 +2612,7 @@ export class GameScene extends Phaser.Scene {
       get itemPanel() { return scene.panels!.items; },
       get celebration() { return scene.upgradeCelebration; },
       slowed: () => this.heroHurt.slowed(this.now),
+      internalDamage: () => this.heroHurt.internalDamage,
       canOpenPanel: () => !this.opening && !this.menuOpen(),
       hideForPanel: () => {
         this.setQuickButtonsVisible(false);
@@ -2709,7 +2766,7 @@ export class GameScene extends Phaser.Scene {
       if (input.escape) panel.close();
       else if (input.character) panel.shortcut(input.character);
     }, panel => panel.close()),
-    overlay(() => this.dialogue, (dialogue, input) => this.updateDialogue(dialogue, input), dialogue => dialogue.advance()),
+    overlay(() => this.dialogue, (dialogue, input) => this.updateDialogue(dialogue, input), dialogue => dialogue.isLogOpen ? dialogue.closeLog() : dialogue.advance()),
     overlay(() => this.panels?.worldMap.made, (map, input) => {
       map.update(this.time.now);
       if (input.escape || input.map) map.close();
@@ -2735,6 +2792,14 @@ export class GameScene extends Phaser.Scene {
     dialogue.update(input.step);
     this.stages.dialogueUpdate(input.step);
     this.miniGame?.dialogueUpdate?.(input.step);
+    if (this.dialogueLogKey && Phaser.Input.Keyboard.JustDown(this.dialogueLogKey)) {
+      dialogue.toggleLog();
+      return;
+    }
+    if (dialogue.isLogOpen) {
+      if (input.escape) dialogue.closeLog();
+      return;
+    }
     if (input.confirm()) dialogue.advance();
   }
 
@@ -3391,6 +3456,7 @@ export class GameScene extends Phaser.Scene {
 
   private onDialoguePointer(pointer?: Phaser.Input.Pointer): void {
     if (!this.dialogue.isOpen || this.panels?.pause.made?.isOpen) return;
+    if (this.dialogue.isLogOpen || (pointer && this.dialogue.isPointerOnControls(pointer.x, pointer.y))) return;
     // 이 누름은 대화를 넘기는 데 썼다. 같은 누름이 그 자리의 전투 버튼(공명·막기 등)으로 이어지지 않게 적어 둔다.
     if (pointer) this.dialogueTap = { id: pointer.id, downTime: pointer.downTime };
     this.dialogue.advance();
@@ -3852,7 +3918,13 @@ export class GameScene extends Phaser.Scene {
       if (this.skillSlots[i] !== 'shatter') { button.setEnabled(false); return; }
       button.setEnabled(canUse && this.shatterSkill.ready(time));
       button.setCooldown(this.shatterSkill.cooldownLeft(time), SHATTER.cooldownMs);
-      if (!pressed || !canUse || !this.shatterSkill.start(time)) return;
+      if (!pressed || !canUse) return;
+      const quickCancel = isParryRiposteActive(time, this.guard.parryRiposteUntil);
+      if (!this.shatterSkill.start(time, quickCancel)) return;
+      if (quickCancel) {
+        this.guard.parryRiposteUntil = 0;
+        this.progressEffects.showPopup(player.x, player.y - 190, '캔슬 파쇄!', '#ffe875');
+      }
       this.combatAudio.unlock();
       this.hero.blade.drop();
       this.heroAttack.resetCombo();
@@ -3875,8 +3947,12 @@ export class GameScene extends Phaser.Scene {
       untargetable: enemy => enemy === this.mistWeaver?.caster || enemy === this.holdoutCaster,
       spots: () => { const live = this.stages.liveSpots; return live.length ? [...this.interactables, ...live] : this.interactables; },
       input: () => { const v = this.readInput(); return { x: v.x, y: v.y }; },
-      heroDamage: () => ({ max: this.stats.damageMax, scale: this.resonanceDamage(), absorbScale: absorbDamageScale(this.absorbSystem.active?.tier ?? 0) }),
-      strikeEnemy: (enemy, damage, dirX, dirY) => this.hero.shatter.strike(enemy, damage, dirX, dirY),
+      heroDamage: () => ({
+        max: this.stats.damageMax,
+        scale: this.resonanceDamage() * this.heroHurt.whetstoneDamageScale(this.now),
+        absorbScale: absorbDamageScale(this.absorbSystem.active?.tier ?? 0),
+      }),
+      strikeEnemy: (enemy, damage, dirX, dirY, quickCancel) => this.hero.shatter.strike(enemy, damage, dirX, dirY, quickCancel),
       breakSpot: (spot) => {
         if (spot.act) this.stages.use(spot.id);
         else if (!this.gates.breakWall(this.gatesHost(), spot)) this.openDialogue(spot);
@@ -3999,10 +4075,10 @@ export class GameScene extends Phaser.Scene {
     else if (pressed && player.alive && player.hp >= player.maxHp) this.hud.showCallout('체력이 가득 차 있다');
   }
 
-  /** 물약 병에서 한 모금 마신다. 완료한 퀘스트의 회복량 강화를 적용한다. */
+  /** 물약 병에서 한 모금 마신다. 완료한 퀘스트와 장신구 패시브의 회복량 강화를 적용한다. */
   private drinkFlask(): boolean {
     const player = this.player;
-    const heal = this.economy.drink(this.now, player.hp, player.maxHp, questFlaskHealBonus(this.quests));
+    const heal = this.economy.drink(this.now, player.hp, player.maxHp, questFlaskHealBonus(this.quests) + this.passives.flaskHealBonus);
     if (heal === undefined) return false;
     player.hp += heal;
     this.combatAudio.unlock();
@@ -4082,20 +4158,38 @@ export class GameScene extends Phaser.Scene {
     this.ui?.clearSkillKeys();
   }
 
-  /** 아이템을 쓸 때의 몸 상태 (체력·느려짐) */
+  /** 아이템을 쓸 때의 몸 상태 (체력·느려짐·내상) */
   private useStatus(): UseStatus {
     const player = this.player;
-    return { hp: player.hp, maxHp: player.maxHp, slowed: this.heroHurt.slowed(this.now) };
+    return { hp: player.hp, maxHp: player.maxHp, slowed: this.heroHurt.slowed(this.now), internalDamage: this.heroHurt.internalDamage };
   }
 
-  /** 소모품을 쓴다: 느려짐을 푼다. 효과가 없으면 쓰지 않는다. */
+  /** 소모품을 쓴다: 느려짐 해소·내상 회복·전투 보조 버프. 효과가 없으면 쓰지 않는다. */
   private useBagItem(id: ItemId): boolean {
     const player = this.player;
     const result = this.economy.useItem(id, this.useStatus(), this.now);
     if (!result) return false;
-    if (result.cured) {
-      this.combatAudio.unlock();
-      this.combatAudio.playPotion();
+    this.combatAudio.unlock();
+    this.combatAudio.playPotion();
+    if (result.curedRally) {
+      const recovered = this.hero.gains.rallyAll();
+      if (recovered > 0) {
+        this.impacts.rallyHealPulse(player.x, player.y, this.now);
+        this.progressEffects.showPopup(player.x, player.y - 190, `내상 +${recovered}`, '#9effc0');
+      }
+      this.hud.showCallout('내상이 가라앉았다');
+    }
+    if (result.buff === 'whetstone') {
+      this.heroHurt.applyWhetstone(this.now);
+      player.flash(0xffe49c);
+      this.progressEffects.showPopup(player.x, player.y - 190, '공격력·태세 강화 (30초)', '#ffd97a');
+      this.hud.showCallout('칼날을 갈았다 · 30초간 공격력 +15%, 태세 피해 +20%');
+    } else if (result.buff === 'steady') {
+      this.heroHurt.applySteady(this.now);
+      player.flash(0x9ee8c4);
+      this.progressEffects.showPopup(player.x, player.y - 190, '둔화 저항 (25초)', '#9ee8c4');
+      this.hud.showCallout(result.cured ? '느려짐 해소 · 25초간 둔화 저항' : '25초간 둔화 저항');
+    } else if (result.cured) {
       this.heroHurt.cure();
       this.hud.showCallout('몸이 가벼워졌다');
     }
@@ -4191,6 +4285,13 @@ export class GameScene extends Phaser.Scene {
       get quests() { return scene.quests; },
       say: text => this.hud.showCallout(text),
       reward: (gold, items) => this.economyUi.giveRewards(gold, items),
+      milestone: (m) => {
+        if (m.gold > 0) this.economyUi.giveRewards(m.gold, []);
+        if (m.flaskHeal || m.flaskCharges) {
+          this.economy.upgradeFlaskBonus({ heal: m.flaskHeal, charges: m.flaskCharges });
+          this.refreshInventory();
+        }
+      },
     };
   }
 
@@ -4215,6 +4316,9 @@ export class GameScene extends Phaser.Scene {
   /** 레벨·분배한 능력치·장비로 전투 수치를 다시 계산한다. */
   private recomputeStats(): void {
     const stats = totalStats(this.character.alloc, gearBonus(this.character.gear));
+    this.passives = gearPassives(this.character.gear);
+    if (this.guard) this.guard.parryWindowBonusMs = this.passives.parryWindowBonusMs;
+    if (this.heroHurt) this.heroHurt.rallyBonusScale = 1 + this.passives.rallyRecoverBonus;
     this.derived = deriveStats(this.progress.level, stats, gearScales(this.character.gear));
     this.stats = { maxHp: this.derived.maxHp, damageMin: this.derived.damageMin, damageMax: this.derived.damageMax };
   }
@@ -4231,6 +4335,7 @@ export class GameScene extends Phaser.Scene {
       const max = this.stats.maxHp + this.heroHurt.herb;
       player.setMaxHp(max, false);
       if (max > beforeHp && player.alive) player.hp = Math.min(max, player.hp + (max - beforeHp));
+      else if (player.hp > max) player.hp = max;
     }
     this.drawHud();
     this.panels?.character.made?.refresh(this.characterView());
@@ -4516,6 +4621,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.shake(460, 0.011);
     this.feedback.zoom(1.1, 160, 640);
     this.timeFeel.hitStop(110);
+    const summary = this.bossTracker.finish(this.now, this.hero.style.rank);
     // 칭호가 있는 보스는 느린 화면과 위아래 띠 속에 「격파」와 이름, 칭호를 띄운다 (combat/bossTitles.ts).
     if (title && this.bossHud) {
       this.bossHud.showFinale(barName, title, this.now);
@@ -4523,6 +4629,37 @@ export class GameScene extends Phaser.Scene {
     } else {
       this.timeFeel.slowOut(0.18, 380);
       this.hud.showCallout(`${withParticle(barName, '을/를')} 쓰러뜨렸다!`);
+    }
+    if (this.bossRematch.active) {
+      const done = this.bossRematch.complete({
+        durationMs: summary?.durationMs ?? 0,
+        peakRank: summary?.peakRank,
+        noHit: summary?.noHit ?? false,
+      });
+      if (done) {
+        const { outcome, back } = done;
+        const notes = [
+          formatClearTime(summary?.durationMs ?? 0),
+          summary?.peakRank ? `최고 ${summary.peakRank}랭크` : '',
+          summary?.noHit ? '무피격!' : '',
+          ...outcome.badges,
+          outcome.bonusGold > 0 ? `+${outcome.bonusGold} G` : '',
+        ].filter(Boolean).join(' · ');
+        this.hud.showCallout(`기억 속의 대련 완료 · ${notes}`);
+        this.time.delayedCall(2400, () => {
+          this.clearPracticeRegistry();
+          if (back) this.restartWithFade({ map: back.map, at: { ...back.at }, hp: back.hp });
+          else this.restartWithFade({ fromTitle: true });
+        });
+      }
+      return;
+    }
+    if (summary) {
+      this.hud.showCallout(summary.line);
+      if (!this.bossPractice.active) {
+        if (summary.bonusGold > 0) this.economyUi.giveRewards(summary.bonusGold, []);
+        if (summary.bonusXp > 0 && this.player) this.gainXp(summary.bonusXp, this.player.x, this.player.y - 210);
+      }
     }
   }
 
@@ -4659,6 +4796,7 @@ export class GameScene extends Phaser.Scene {
       acts: (npc, focused) => this.allyActs(npc, time, (enemy) => companionDamage(this.stats.damageMin, this.stats.damageMax, focused(enemy))),
       allies: () => this.combatAllies(),
     });
+    this.hud.setCompanion(this.companions.hudStatus(time));
   }
 
   /** 브라우저 테스트와 장면의 옛 이름: 동료는 CompanionSystem에 있다. */
@@ -4919,6 +5057,11 @@ export class GameScene extends Phaser.Scene {
     this.clearHoldInputs();
     this.attackButton.setVisible(false);
     this.hideTalkMarker();
+    const rematch = this.bossRematch.active;
+    if (rematch) {
+      this.deathPanel?.open(deathReport(this.damageLog), `기억 대련 다시(${rematch.name})`, () => this.startBossRematch(rematch.id));
+      return;
+    }
     const practice = this.bossPractice.active;
     if (practice) {
       // 보스 연습 중에 쓰러지면 맡겨 둔 저장에서 같은 보스 앞으로 다시 시작한다(잔광도 남지 않는다).

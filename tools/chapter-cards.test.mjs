@@ -88,6 +88,9 @@ test('부 끝 카드: 5장의 끝 카드는 「제1부 끝 · 흰 꽃의 길」�
   assert.equal(part.title, '흰 꽃의 길');
   assert.ok(part.recap.some(r => r.label === '지나온 길'));
   assert.ok(part.recap.some(r => r.value.includes('흰 옷의 치유사')));
+  const part3 = chapterCardView('end-15', ctx());
+  assert.equal(part3.heading, '제3부 끝');
+  assert.equal(part3.title, '바위 고원과 칙령도시');
   // 부의 마지막 장이 아닌 장은 그대로 「제n장 끝」이다.
   for (const n of [1, 2, 3, 4]) assert.equal(chapterCardView(`end-${n}`, ctx()).heading, `제${n}장 끝`);
 });

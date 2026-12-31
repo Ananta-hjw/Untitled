@@ -592,6 +592,17 @@ export class Npc extends Phaser.GameObjects.Container {
     return result;
   }
 
+  /** 동료 미니 HUD에 보여 줄 현재 체력·대표 기술 상태. 전투 프로필이 없으면 undefined. */
+  combatStatus(now: number): {
+    readonly hp: number;
+    readonly maxHp: number;
+    readonly skill?: { readonly label: string; readonly ready: boolean; readonly cooldownSec: number };
+  } | undefined {
+    const f = this.fighter;
+    if (!f) return undefined;
+    return { hp: Math.max(0, Math.round(f.hp)), maxHp: f.maxHp, skill: f.signatureStatus(now) };
+  }
+
   /** 연출을 마치고 평소처럼 돌아다니게 한다. */
   release(): void {
     this.scripted = false;

@@ -4,7 +4,7 @@ import { slipBear } from './bearSlip.ts';
 import type { HeroCombat } from './HeroCombat';
 
 export interface JustDodgeHost extends Pick<HeroCombat,
-  'now' | 'player' | 'rig' | 'feedback' | 'dodge' | 'attack' | 'aim' | 'style' | 'focusCompanion'> {
+  'now' | 'player' | 'rig' | 'feedback' | 'dodge' | 'attack' | 'aim' | 'style' | 'passives' | 'focusCompanion'> {
   /** 지금 자리에서의 회피 대기 시간 (ms) */
   dodgeCooldownMs(): number;
   /** 회피 버튼을 지금 상태에 맞춘다 */
@@ -25,7 +25,7 @@ export class JustDodge {
     const { now, player, rig, feedback, dodge } = host;
     const heavyCounter = enemy.heavyRush;
     dodge.markJust(now, host.dodgeCooldownMs(), JUST_DODGE.cooldownRefundRatio);
-    feedback.feel.slowMotion(JUST_DODGE.slowMs);
+    feedback.feel.slowMotion(JUST_DODGE.slowMs + (host.passives?.justDodgeSlowBonusMs ?? 0));
     host.aim.counterTarget = enemy;
     host.attack.openCounter(now);
     host.showDodgeReady(dodge.ready(now));

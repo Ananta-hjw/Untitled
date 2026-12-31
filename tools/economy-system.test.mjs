@@ -152,3 +152,22 @@ test('분배한 능력치가 레벨에 비해 많으면 분배만 처음으로 �
   const low = new EconomySystem(storage);
   assert.equal(low.loadCharacter(1).alloc.vit, 0);
 });
+
+test('능력치 초기화: 골드를 차감하고 분배한 능력치를 모두 되돌리며, 부족하면 거절한다', () => {
+  const storage = memory();
+  const economy = new EconomySystem(storage);
+  economy.loadCharacter(10);
+  assert.equal(economy.respecStats(10), undefined, '분배가 없으면 초기화하지 않는다');
+  economy.setAlloc({ str: 5, vit: 3, def: 2, dex: 0 });
+  economy.changeGold(300);
+  assert.equal(economy.respecStats(10), undefined, '골드가 모자라면(500G 필요) 초기화하지 않는다');
+  economy.changeGold(300);
+  const res = economy.respecStats(10);
+  assert.deepEqual(res, { cost: 500, refunded: 10 });
+  assert.equal(economy.gold, 100);
+  assert.deepEqual(economy.character.alloc, { str: 0, vit: 0, def: 0, dex: 0 });
+  const reloaded = new EconomySystem(storage);
+  reloaded.loadCharacter(10);
+  assert.deepEqual(reloaded.character.alloc, { str: 0, vit: 0, def: 0, dex: 0 });
+  assert.equal(reloaded.gold, 100);
+});

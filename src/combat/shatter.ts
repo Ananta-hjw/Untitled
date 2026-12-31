@@ -15,6 +15,10 @@ export const SHATTER = {
   name: '파쇄 일격',
   /** 모으는 시간: 이동·공격·막기를 하지 못한다 */
   chargeMs: 420,
+  /** 정밀 패링 직후 캔슬 파쇄 시 모으는 시간 배율 (40% 단축 → 252ms) */
+  cancelChargeScale: 0.6,
+  /** 정밀 패링 직후 캔슬 파쇄 시 추가 피해 배율 (+15%) */
+  cancelDamageScale: 1.15,
   /** 내려친 뒤 다시 움직일 때까지 */
   recoverMs: 360,
   /** 다시 쓸 수 있을 때까지 (내려친 순간부터) */
@@ -77,27 +81,37 @@ export class ShatterSwing {
   private startedAt = -Infinity;
   private struck = false;
   private dirValue: Point = { x: 1, y: 0 };
+  private chargeMs: number = SHATTER.chargeMs;
+  private quickCancel = false;
   /** 다시 쓸 수 있는 시각 */
   readyAt = 0;
   active = false;
 
   get dir(): Point { return this.dirValue; }
 
+  /** 정밀 패링 직후 캔슬 파쇄(빠른 차지)로 나갔는지 */
+  get isQuickCancel(): boolean { return this.quickCancel; }
+
+  /** 이번 파쇄 일격의 모으기 시간(ms) */
+  get activeChargeMs(): number { return this.chargeMs; }
+
   /** 모으는 중인가 (아직 내려치지 않았다) */
   get charging(): boolean { return this.active && !this.struck; }
 
   /** 내려친 뒤 후딜 후반부인지 (회피·막기 캔슬 허용 구간) */
   canCancel(time: number): boolean {
-    return this.active && this.struck && time - this.startedAt >= SHATTER.chargeMs + SHATTER.recoverMs * 0.5;
+    return this.active && this.struck && time - this.startedAt >= this.chargeMs + SHATTER.recoverMs * 0.5;
   }
 
   ready(time: number): boolean { return !this.active && time >= this.readyAt; }
 
-  /** 모으기를 시작한다. 쓸 수 없으면 false. */
-  start(time: number, dir: Point): boolean {
+  /** 모으기를 시작한다. quickCancel=true(정밀 패링 직후)면 차지 시간이 40% 줄어든다. 쓸 수 없으면 false. */
+  start(time: number, dir: Point, quickCancel = false): boolean {
     if (!this.ready(time)) return false;
     const length = Math.hypot(dir.x, dir.y) || 1;
     this.dirValue = { x: dir.x / length, y: dir.y / length };
+    this.quickCancel = quickCancel;
+    this.chargeMs = quickCancel ? Math.round(SHATTER.chargeMs * SHATTER.cancelChargeScale) : SHATTER.chargeMs;
     this.startedAt = time;
     this.struck = false;
     this.active = true;
@@ -112,19 +126,19 @@ export class ShatterSwing {
   /** 모은 정도 0..1 (모으는 그림에 쓴다) */
   progress(time: number): number {
     if (!this.active) return 0;
-    return Math.min(1, Math.max(0, (time - this.startedAt) / SHATTER.chargeMs));
+    return Math.min(1, Math.max(0, (time - this.startedAt) / this.chargeMs));
   }
 
   /** 이번 프레임에 일어난 일: 내려친 순간 'strike' 한 번, 다 끝나면 'end' 한 번 */
   step(time: number): ShatterEvent | undefined {
     if (!this.active) return undefined;
     const elapsed = time - this.startedAt;
-    if (!this.struck && elapsed >= SHATTER.chargeMs) {
+    if (!this.struck && elapsed >= this.chargeMs) {
       this.struck = true;
-      this.readyAt = this.startedAt + SHATTER.chargeMs + SHATTER.cooldownMs;
+      this.readyAt = this.startedAt + this.chargeMs + SHATTER.cooldownMs;
       return 'strike';
     }
-    if (this.struck && elapsed >= SHATTER.chargeMs + SHATTER.recoverMs) {
+    if (this.struck && elapsed >= this.chargeMs + SHATTER.recoverMs) {
       this.active = false;
       return 'end';
     }

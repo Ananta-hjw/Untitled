@@ -13,6 +13,8 @@ import type { MonsterKind } from '../combat/monsterTypes.ts';
  */
 
 export type ItemId = 'slime-gel' | 'antidote-herb'
+  // 전투 보조 소모품 (체력 직접 회복은 넣지 않고 물약 병 원칙을 유지한다)
+  | 'whetstone' | 'rally-incense' | 'steady-salve'
   // 1장 축제 전야: 시아가 손목에 묶어 준 하늘색 리본 (습격 뒤 찾는 붉은 머리끈과 다른 물건)
   | 'sia-festival-ribbon'
   | 'serena-lunch' | 'sia-pebble' | 'vernel-memo'
@@ -57,13 +59,22 @@ export type ItemId = 'slime-gel' | 'antidote-herb'
   // 대장간 승급 재료: 철광석 조각(무기), 청동 주괴(투구·갑옷), 무두질한 가죽(장갑·신발), 공명 광석(3~5단계)
   | 'iron-shard' | 'bronze-ingot' | 'tanned-leather' | 'resonance-ore';
 
+export type ConsumableBuff = 'whetstone' | 'steady';
+
+export const CONSUMABLE_BUFFS = {
+  whetstone: { durationMs: 30_000, damageScale: 1.15, staggerScale: 1.2 },
+  steady: { durationMs: 25_000 },
+} as const;
+
 export interface ItemDef {
   id: ItemId;
   name: string;
   description: string;
   kind: 'consumable' | 'material' | 'keepsake';
-  /** 쓰면 푸는 상태 (slow: 잿빛 나방·부식 웅덩이의 느려짐) */
-  cures?: 'slow';
+  /** 쓰면 푸는 상태 (slow: 느려짐, rally: 쌓인 내상 즉시 회복) */
+  cures?: 'slow' | 'rally';
+  /** 쓰면 걸리는 전투 보조 버프 */
+  buff?: ConsumableBuff;
   /** 물품 창의 효과 줄을 대신하는 설명 (기념품의 숨은 효과 등) */
   note?: string;
   /** 잡화점에서 살 때 값. 없으면 팔지 않는다 */
@@ -75,6 +86,9 @@ export interface ItemDef {
 export const ITEMS: Record<ItemId, ItemDef> = {
   'slime-gel': { id: 'slime-gel', name: '슬라임 점액', description: '끈적한 재료. 상점에 팔 수 있다.', kind: 'material', sellPrice: 4 },
   'antidote-herb': { id: 'antidote-herb', name: '해독 약초', description: '씹으면 몸이 가벼워진다. 잿빛 가루의 느려짐을 푼다.', kind: 'consumable', cures: 'slow', price: 15, sellPrice: 6 },
+  'whetstone': { id: 'whetstone', name: '벼림 숫돌', description: '칼날을 빠르게 갈아 예리함을 깨운다. 30초 동안 공격력과 태세 피해가 오른다.', kind: 'consumable', buff: 'whetstone', price: 45, sellPrice: 18 },
+  'rally-incense': { id: 'rally-incense', name: '내상 진정 향초', description: '막기 충격으로 쌓인 내상을 가라앉히는 마른 향초. 지금 쌓인 내상을 즉시 회복한다.', kind: 'consumable', cures: 'rally', price: 35, sellPrice: 14 },
+  'steady-salve': { id: 'steady-salve', name: '부동 연고', description: '발목에 바르는 진득한 약초 연고. 느려짐을 풀고 25초 동안 둔화에 저항한다.', kind: 'consumable', cures: 'slow', buff: 'steady', price: 40, sellPrice: 16 },
   'serena-lunch': { id: 'serena-lunch', name: '세레나의 도시락 보자기', description: '세레나가 도시락을 싸 준 붉은 체크 보자기. 도시락은 따뜻할 때 다 먹었다.', kind: 'keepsake', sellPrice: 0 },
   'sia-festival-ribbon': { id: 'sia-festival-ribbon', name: '시아의 축제 리본', description: '축제 전야에 시아가 손목에 묶어 준 하늘색 리본. "내가 묶었으니까 안 풀려."', kind: 'keepsake', sellPrice: 0 },
   'sia-pebble': { id: 'sia-pebble', name: '시아의 조약돌', description: '시아가 개울가에서 오빠 몫으로 하나 더 주워 둔 매끈한 조약돌.', kind: 'keepsake', sellPrice: 0 },
@@ -111,14 +125,14 @@ export const ITEMS: Record<ItemId, ItemDef> = {
 export type ShopId = 'merina' | 'fern' | 'willow' | 'white-spring' | 'graben';
 /** 상점마다 파는 물건 (보여 주는 순서) */
 export const SHOP_STOCK: Record<ShopId, ItemId[]> = {
-  merina: ['antidote-herb'],
-  fern: ['antidote-herb'],
+  merina: ['antidote-herb', 'whetstone'],
+  fern: ['antidote-herb', 'whetstone', 'steady-salve'],
   // 3장 버들목 역참의 카운터 (바스크).
-  willow: ['antidote-herb'],
+  willow: ['antidote-herb', 'whetstone', 'rally-incense'],
   // 5장 하얀 샘 성읍의 순례 용품점.
-  'white-spring': ['antidote-herb'],
+  'white-spring': ['antidote-herb', 'whetstone', 'rally-incense', 'steady-salve'],
   // 12장 그라벤 종탑 거리의 잡화점.
-  graben: ['antidote-herb'],
+  graben: ['antidote-herb', 'whetstone', 'rally-incense', 'steady-salve'],
 };
 
 /** 물품 창에 보여 줄 효과 한 줄 (예: "느려짐 해소") */
@@ -127,6 +141,9 @@ export function itemEffectText(id: ItemId): string {
   if (def.note) return def.note;
   if (def.kind === 'keepsake') return '소중한 기념품 · 팔 수 없다';
   if (def.kind === 'material') return def.sellPrice > 0 ? '재료 · 상점 판매 가능' : '승급 재료 · 팔 수 없다';
+  if (def.buff === 'whetstone') return '30초간 공격력 +15% · 태세 피해 +20%';
+  if (def.buff === 'steady') return '느려짐 해소 · 25초간 둔화 저항';
+  if (def.cures === 'rally') return '쌓인 내상 즉시 회복';
   return def.cures === 'slow' ? '느려짐 해소' : '';
 }
 
@@ -171,13 +188,20 @@ export function removeItem(inv: Inventory, id: ItemId, count = 1): Inventory | n
 }
 
 /** 아이템을 쓸 때의 몸 상태 */
-export interface UseStatus { hp: number; maxHp: number; slowed: boolean }
-export interface UseResult { inventory: Inventory; cured: boolean }
+export interface UseStatus { hp: number; maxHp: number; slowed: boolean; internalDamage?: number }
+export interface UseResult {
+  inventory: Inventory;
+  cured: boolean;
+  curedRally?: boolean;
+  buff?: ConsumableBuff;
+}
 
-/** 지금 쓰면 효과가 있는지 (느려져 있을 때). 쓰러진 뒤에는 못 쓴다. */
+/** 지금 쓰면 효과가 있는지. 쓰러진 뒤에는 못 쓴다. */
 export function canUse(id: ItemId, status: UseStatus): boolean {
   const def = ITEMS[id];
   if (def.kind !== 'consumable' || status.hp <= 0) return false;
+  if (def.buff) return true;
+  if (def.cures === 'rally') return (status.internalDamage ?? 0) > 0;
   return def.cures === 'slow' && status.slowed;
 }
 
@@ -189,10 +213,13 @@ export function useConsumable(inv: Inventory, id: ItemId, status: UseStatus): Us
   const inventory = removeItem(inv, id);
   if (!inventory) return null;
   const def = ITEMS[id];
-  return {
+  const result: UseResult = {
     inventory,
     cured: def.cures === 'slow' && status.slowed,
   };
+  if (def.cures === 'rally' && (status.internalDamage ?? 0) > 0) result.curedRally = true;
+  if (def.buff) result.buff = def.buff;
+  return result;
 }
 
 /** 산다. 골드가 모자라거나 팔지 않는 물건(그 상점에 없는 물건)이거나 가방이 가득하면 null. */

@@ -5,7 +5,7 @@ import { staggerDamageMultiplier } from '../../../combat/stagger.ts';
 import { ATTACK_FEEL, VERTICAL_SPEED_RATIO } from '../../../config.ts';
 import type { HeroCombat } from './HeroCombat';
 
-export interface ShatterBlowHost extends Pick<HeroCombat, 'now' | 'enemies' | 'feedback' | 'style' | 'shellBlocked' | 'resolveHit' | 'isBoss'> {
+export interface ShatterBlowHost extends Pick<HeroCombat, 'now' | 'enemies' | 'feedback' | 'style' | 'hurt' | 'passives' | 'shellBlocked' | 'resolveHit' | 'isBoss'> {
   /** 쓰러뜨리면 이름과 칭호가 뜨는 마무리 연출이 있는 보스인지 */
   hasFinale(enemy: Enemy): boolean;
   /** 맞은 적의 몸이 움찔한다 */
@@ -23,15 +23,17 @@ export class ShatterBlow {
     this.host = host;
   }
 
-  strike(enemy: Enemy, damage: number, dirX: number, dirY: number): void {
+  strike(enemy: Enemy, damage: number, dirX: number, dirY: number, quickCancel = false): void {
     const { now, enemies, feedback, style, shellBlocked, resolveHit, isBoss, hasFinale } = this.host;
     const { impacts, audio } = feedback;
     const c = enemy.character;
     const chestY = c.y - enemy.stats.height * 0.45;
     if (shellBlocked(enemy, true, c.x, chestY, true)) return;
     enemy.breakShell(now + SHATTER.shellBreakMs, now);
+    const staggerMult = staggerDamageMultiplier(enemy.stagger);
+    const brokenBonus = staggerMult > 1 ? 1 + (this.host.passives?.staggerDamageBonus ?? 0) : 1;
     const taken = monsterDamageTaken(
-      Math.round(damage * staggerDamageMultiplier(enemy.stagger) * style.damageScale * (enemy.damageTakenScale ?? 1)),
+      Math.round(damage * staggerDamageMultiplier(enemy.stagger) * brokenBonus * style.damageScale * (enemy.damageTakenScale ?? 1)),
       enemy.stats.defense,
     );
     const died = c.hurt(taken, 0xffe0a0);
@@ -50,7 +52,7 @@ export class ShatterBlow {
     if (died || enemy.boss || enemy.elite) resolveHit(enemy, died, dirX, dirY, SHATTER.push);
     else this.throwBack(enemy, dirX, dirY);
     // 보스가 포효로 넘어간 뒤에 깎아야, 포효 중에는 자세가 무너지지 않는 규칙이 지켜진다.
-    if (!died) this.crackStance(enemy, dirX, dirY, chestY);
+    if (!died) this.crackStance(enemy, dirX, dirY, chestY, quickCancel ? 1.5 : 1);
   }
 
   private throwBack(enemy: Enemy, dirX: number, dirY: number): void {
@@ -59,10 +61,11 @@ export class ShatterBlow {
     this.host.flinch(enemy);
   }
 
-  private crackStance(enemy: Enemy, dirX: number, dirY: number, chestY: number): void {
-    const { now, feedback } = this.host;
+  private crackStance(enemy: Enemy, dirX: number, dirY: number, chestY: number, bonusScale = 1): void {
+    const { now, feedback, hurt } = this.host;
     const c = enemy.character;
-    if (!enemy.stagger || !enemy.applyStaggerAmount(now, SHATTER.staggerDamage).broke) return;
+    const amount = Math.max(SHATTER.staggerDamage, Math.round(SHATTER.staggerDamage * bonusScale * (hurt?.whetstoneStaggerScale(now) ?? 1)));
+    if (!enemy.stagger || !enemy.applyStaggerAmount(now, amount).broke) return;
     feedback.impacts.parryBurst(c.x, chestY, dirX, dirY, 'chainBreak', 3, now, c.y + 2);
     feedback.impacts.screenFlash(0xffe066, 0.18, 220);
     feedback.audio.playChainBreak();

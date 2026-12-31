@@ -90,25 +90,26 @@ export function nextAppearanceRank(rank: number): number | null {
   return APPEARANCE_RANKS.find((stage) => stage > r) ?? null;
 }
 
-/** 현재 공개된 무기 외형의 이름 (3·5단계 외형은 추후 확정). */
-export function weaponAppearanceName(rank: number): string | undefined {
-  return ({ 0: '나무검', 1: '도란의 검' } as Record<number, string>)[appearanceStage(rank)];
+/** 단계별 무기 외형 이름 (1·3·5단계에서 외형이 바뀐다). */
+export function weaponAppearanceName(rank: number): string {
+  return ({ 0: '나무검', 1: '도란의 검', 3: '벼린 강철검', 5: '성광의 검' } as Record<number, string>)[appearanceStage(rank)] ?? '나무검';
 }
 
-function undecidedAppearance(stage: number): string {
-  return `외형 ${stage}단계 · 추후 확정`;
+/** 단계별 방어구 세트 외형 이름 (1·3·5단계에서 외형이 바뀐다). */
+export function armorAppearanceName(setRank: number): string | undefined {
+  return ({ 1: '수련 가죽갑', 3: '비늘 철갑', 5: '성광의 갑주' } as Record<number, string>)[appearanceStage(setRank)];
 }
 
-/** 무기 외형 설명 (예: "2단계 진화 (도란의 검)", "3단계 진화 (외형 3단계 · 추후 확정)"). */
+/** 무기 외형 설명 (예: "2단계 진화 (도란의 검)", "3단계 진화 (벼린 강철검)"). */
 export function weaponAppearanceLabel(rank: number): string {
-  return `${rankLabel(rank)} (${weaponAppearanceName(rank) ?? undecidedAppearance(appearanceStage(rank))})`;
+  return `${rankLabel(rank)} (${weaponAppearanceName(rank)})`;
 }
 
-/** 방어구 세트 설명: 세트 단계와 그 단계가 보여 줄 외형 단계(세부 색·외형은 추후 확정). */
+/** 방어구 세트 설명 (예: "기본", "3단계 진화 (비늘 철갑)"). */
 export function armorAppearanceLabel(setRank: number): string {
   const s = clampRank(setRank);
   if (s === 0) return '기본';
-  return `${rankLabel(s)} (${undecidedAppearance(appearanceStage(s))})`;
+  return `${rankLabel(s)} (${armorAppearanceName(s) ?? `외형 ${appearanceStage(s)}단계`})`;
 }
 
 /** 장비 창·대장간에 표시할 칸 제목 (예: "무기 +3 · 1단계 진화"). */
@@ -281,12 +282,53 @@ export type GearId =
   | 'origin-echo-pendant' | 'twin-seal-band'
   | 'hourglass-charm' | 'stasis-crest';
 
+export interface GearPassive {
+  /** 캐릭터 창·상점에 표시할 한 줄 설명 */
+  readonly label: string;
+  /** 발도 반격 피해 추가 비율 (예: 0.15 = +15%) */
+  readonly riposteDamageBonus?: number;
+  /** 태세 붕괴(기절) 적 추가 피해 비율 (예: 0.2 = +20%) */
+  readonly staggerDamageBonus?: number;
+  /** 저스트 회피 감속 연장 (ms) */
+  readonly justDodgeSlowBonusMs?: number;
+  /** 내상 회복(랠리·자연 회복) 효율 추가 비율 (예: 0.35 = +35%) */
+  readonly rallyRecoverBonus?: number;
+  /** 패링 시 공명 충전 추가 조각 */
+  readonly resonanceGainBonus?: number;
+  /** 회복 물약 한 모금 회복량 추가 (+HP) */
+  readonly flaskHealBonus?: number;
+  /** 정밀 패링 판정 창 연장 (ms) */
+  readonly parryWindowBonusMs?: number;
+}
+
+export interface AggregatedPassives {
+  readonly riposteDamageBonus: number;
+  readonly staggerDamageBonus: number;
+  readonly justDodgeSlowBonusMs: number;
+  readonly rallyRecoverBonus: number;
+  readonly resonanceGainBonus: number;
+  readonly flaskHealBonus: number;
+  readonly parryWindowBonusMs: number;
+}
+
+export const NO_PASSIVES: AggregatedPassives = {
+  riposteDamageBonus: 0,
+  staggerDamageBonus: 0,
+  justDodgeSlowBonusMs: 0,
+  rallyRecoverBonus: 0,
+  resonanceGainBonus: 0,
+  flaskHealBonus: 0,
+  parryWindowBonusMs: 0,
+};
+
 export interface GearDef {
   id: GearId;
   name: string;
   description: string;
   kind: 'accessory';
   stats: Partial<StatBlock>;
+  /** 장신구 고유 패시브 (착용 시 전투·회복에 반영) */
+  passive?: GearPassive;
   /** 살 때 값. 없으면 상점에서 팔지 않는다(퀘스트 유품 등). */
   price?: number;
   /** 파는 곳. 없으면 도란의 대장간 */
@@ -296,51 +338,83 @@ export interface GearDef {
 }
 
 export const GEAR: Record<GearId, GearDef> = {
-  'clover-charm': { id: 'clover-charm', name: '네잎 부적', description: '발걸음을 가볍게 하고 급소를 노리게 해 주는 작은 부적.', kind: 'accessory', stats: { dex: 3 }, price: 150, sellPrice: 60 },
-  'blue-bead': { id: 'blue-bead', name: '푸른 구슬 목걸이', description: '몸을 단단히 지켜 주는 푸른 구슬 목걸이.', kind: 'accessory', stats: { def: 2, vit: 2 }, price: 150, sellPrice: 60 },
+  'clover-charm': { id: 'clover-charm', name: '네잎 부적', description: '발걸음을 가볍게 하고 급소를 노리게 해 주는 작은 부적.', kind: 'accessory', stats: { dex: 3 }, passive: { label: '정밀 패링 여유 +10ms', parryWindowBonusMs: 10 }, price: 150, sellPrice: 60 },
+  'blue-bead': { id: 'blue-bead', name: '푸른 구슬 목걸이', description: '몸을 단단히 지켜 주는 푸른 구슬 목걸이.', kind: 'accessory', stats: { def: 2, vit: 2 }, passive: { label: '물약 회복량 +10 HP', flaskHealBonus: 10 }, price: 150, sellPrice: 60 },
   // 1장 서브 퀘스트 "축제 장식용 들꽃" 보상: 리네아가 엮어 준 약속의 팔찌라 상점에 팔 수 없다.
-  'wildflower-bracelet': { id: 'wildflower-bracelet', name: '리네아의 들꽃 팔찌', description: '리네아가 하늘색 들꽃으로 엮어 준 팔찌. 손목에 차면 마음이 놓인다.', kind: 'accessory', stats: { vit: 2 }, sellPrice: 0 },
-  'trainee-sash': { id: 'trainee-sash', name: '수련생의 띠', description: '루안이 처음 가르친 제자에게 매어 주던 낡은 띠. 매듭이 단단해 쉽게 풀리지 않는다.', kind: 'accessory', stats: { str: 2 }, sellPrice: 0 },
+  'wildflower-bracelet': { id: 'wildflower-bracelet', name: '리네아의 들꽃 팔찌', description: '리네아가 하늘색 들꽃으로 엮어 준 팔찌. 손목에 차면 마음이 놓인다.', kind: 'accessory', stats: { vit: 2 }, passive: { label: '내상 회복 효율 +20%', rallyRecoverBonus: 0.2 }, sellPrice: 0 },
+  'trainee-sash': { id: 'trainee-sash', name: '수련생의 띠', description: '루안이 처음 가르친 제자에게 매어 주던 낡은 띠. 매듭이 단단해 쉽게 풀리지 않는다.', kind: 'accessory', stats: { str: 2 }, passive: { label: '발도 반격 피해 +10%', riposteDamageBonus: 0.1 }, sellPrice: 0 },
   // 2장 물안개 나루 마르타의 대장간: 종을 부었던 집안의 청동 장신구
-  'bronze-bell-earring': { id: 'bronze-bell-earring', name: '청동 방울 귀걸이', description: '울리지 않게 속을 막은 작은 청동 방울. 손놀림과 일격이 날카로워진다.', kind: 'accessory', stats: { str: 3, dex: 3 }, price: 300, sellPrice: 115, shop: 'marta' },
+  'bronze-bell-earring': { id: 'bronze-bell-earring', name: '청동 방울 귀걸이', description: '울리지 않게 속을 막은 작은 청동 방울. 손놀림과 일격이 날카로워진다.', kind: 'accessory', stats: { str: 3, dex: 3 }, passive: { label: '패링 공명 충전 +1조각', resonanceGainBonus: 1 }, price: 300, sellPrice: 115, shop: 'marta' },
   // 2장 페른의 수레: 길 떠나는 사람의 장신구
-  'reed-knot-bracelet': { id: 'reed-knot-bracelet', name: '갈대 매듭 팔찌', description: '물가 사람들이 무사히 돌아오라고 엮는 갈대 매듭 팔찌.', kind: 'accessory', stats: { vit: 3, dex: 3 }, price: 300, sellPrice: 115, shop: 'fern' },
+  'reed-knot-bracelet': { id: 'reed-knot-bracelet', name: '갈대 매듭 팔찌', description: '물가 사람들이 무사히 돌아오라고 엮는 갈대 매듭 팔찌.', kind: 'accessory', stats: { vit: 3, dex: 3 }, passive: { label: '내상 회복 효율 +20%', rallyRecoverBonus: 0.2 }, price: 300, sellPrice: 115, shop: 'fern' },
   // 2장 서브 퀘스트 "다시 나는 연" 보상: 핀의 연 꼬리 천으로 만든 부적이라 팔 수 없다. 행운(급소·회피)은 민첩으로 준다.
-  'finn-kite-charm': { id: 'finn-kite-charm', name: '핀의 행운 부적', description: '핀의 빨간 연 꼬리 천을 접어 만든 작은 부적. 몸이 가벼워지고 운이 따른다.', kind: 'accessory', stats: { dex: 4 }, sellPrice: 0 },
+  'finn-kite-charm': { id: 'finn-kite-charm', name: '핀의 행운 부적', description: '핀의 빨간 연 꼬리 천을 접어 만든 작은 부적. 몸이 가벼워지고 운이 따른다.', kind: 'accessory', stats: { dex: 4 }, passive: { label: '저스트 회피 감속 +0.1초', justDodgeSlowBonusMs: 100 }, sellPrice: 0 },
   // 3장 서브 "카야의 덫" 보상: 사냥꾼의 표식이라 팔 수 없다. 숲길을 잃지 않는 발걸음은 민첩으로 준다.
-  'kaya-feather': { id: 'kaya-feather', name: '카야의 깃털 장신구', description: '카야가 활 끝에 매어 두었던 깃털 장식. 이걸 단 사람은 숲에서 길을 잃지 않는다고 한다. 발걸음이 가벼워진다.', kind: 'accessory', stats: { dex: 5 }, sellPrice: 0 },
+  'kaya-feather': { id: 'kaya-feather', name: '카야의 깃털 장신구', description: '카야가 활 끝에 매어 두었던 깃털 장식. 이걸 단 사람은 숲에서 길을 잃지 않는다고 한다. 발걸음이 가벼워진다.', kind: 'accessory', stats: { dex: 5 }, passive: { label: '저스트 회피 감속 +0.12초', justDodgeSlowBonusMs: 120 }, sellPrice: 0 },
   // 4장: 브람을 이기면 받는 표식. 팔 수 없다. 용병의 칼(힘)과 버티는 몸(방어·체력)을 준다.
-  'mercenary-crest': { id: 'mercenary-crest', name: '녹슨 용병단 표식', description: '브람과 옛 동료들이 함께 달았던 용병단의 표식. 녹이 슬어 문양이 반쯤 지워졌다.', kind: 'accessory', stats: { str: 6, def: 5, vit: 4 }, sellPrice: 0 },
-  'bronze-ring': { id: 'bronze-ring', name: '청동 반지', description: '마르타가 집안에 전해 내려온 사당 종의 남은 청동으로 두드려 만든 반지. 안쪽에 물결무늬가 새겨져 있다. 몸이 단단해진다.', kind: 'accessory', stats: { vit: 3, def: 3 }, sellPrice: 0 },
+  'mercenary-crest': { id: 'mercenary-crest', name: '녹슨 용병단 표식', description: '브람과 옛 동료들이 함께 달았던 용병단의 표식. 녹이 슬어 문양이 반쯤 지워졌다.', kind: 'accessory', stats: { str: 6, def: 5, vit: 4 }, passive: { label: '태세 붕괴 피해 +14%', staggerDamageBonus: 0.14 }, sellPrice: 0 },
+  'bronze-ring': { id: 'bronze-ring', name: '청동 반지', description: '마르타가 집안에 전해 내려온 사당 종의 남은 청동으로 두드려 만든 반지. 안쪽에 물결무늬가 새겨져 있다. 몸이 단단해진다.', kind: 'accessory', stats: { vit: 3, def: 3 }, passive: { label: '물약 회복량 +12 HP', flaskHealBonus: 12 }, sellPrice: 0 },
   // 5장 하얀 샘 성읍 순례 용품점 장신구
-  'white-lily-rosary': { id: 'white-lily-rosary', name: '백합 묵주', description: '하얀 샘 성읍 순례자들이 품에 지니는 하얀 나무 묵주. 묵직한 온기가 몸을 지켜 준다.', kind: 'accessory', stats: { vit: 5, def: 4 }, price: 550, sellPrice: 210, shop: 'white-spring' },
-  'pilgrim-lily-brooch': { id: 'pilgrim-lily-brooch', name: '순례자의 백합 브로치', description: '백합 꽃잎을 새긴 은빛 순례 브로치. 먼 길을 버텨 내는 발걸음과 손끝을 날카롭게 다듬어 준다.', kind: 'accessory', stats: { str: 5, dex: 5 }, price: 550, sellPrice: 210, shop: 'white-spring' },
+  'white-lily-rosary': { id: 'white-lily-rosary', name: '백합 묵주', description: '하얀 샘 성읍 순례자들이 품에 지니는 하얀 나무 묵주. 묵직한 온기가 몸을 지켜 준다.', kind: 'accessory', stats: { vit: 5, def: 4 }, passive: { label: '내상 회복 효율 +25%', rallyRecoverBonus: 0.25 }, price: 550, sellPrice: 210, shop: 'white-spring' },
+  'pilgrim-lily-brooch': { id: 'pilgrim-lily-brooch', name: '순례자의 백합 브로치', description: '백합 꽃잎을 새긴 은빛 순례 브로치. 먼 길을 버텨 내는 발걸음과 손끝을 날카롭게 다듬어 준다.', kind: 'accessory', stats: { str: 5, dex: 5 }, passive: { label: '패링 공명 충전 +1조각', resonanceGainBonus: 1 }, price: 550, sellPrice: 210, shop: 'white-spring' },
   // 6장: 스승을 이긴 제자가 받는 손목끈. 팔 수 없다. 칼을 놓치지 않는 손(힘)과 끝까지 기다리는 눈(민첩)을 준다.
-  'mentor-wrist-cord': { id: 'mentor-wrist-cord', name: '스승의 손목끈', description: '루안이 젊을 때부터 매던 낡은 가죽 손목끈. 지친 날에도 손에서 칼이 떨어지지 않게 붙잡아 준다.', kind: 'accessory', stats: { str: 6, dex: 6 }, sellPrice: 0 },
+  'mentor-wrist-cord': { id: 'mentor-wrist-cord', name: '스승의 손목끈', description: '루안이 젊을 때부터 매던 낡은 가죽 손목끈. 지친 날에도 손에서 칼이 떨어지지 않게 붙잡아 준다.', kind: 'accessory', stats: { str: 6, dex: 6 }, passive: { label: '발도 반격 피해 +15%', riposteDamageBonus: 0.15 }, sellPrice: 0 },
   // 7장: 녹슬지 않는 유적의 쇠. 팔 수 없다. 버티는 몸(방어)과 조금의 힘을 준다.
-  'ruins-iron-ring': { id: 'ruins-iron-ring', name: '유적의 철반지', description: '천 년을 녹슬지 않고 버틴 유적의 쇠를 도란이 가늘게 말아 만든 반지. 손끝까지 묵직하고 단단해진다.', kind: 'accessory', stats: { def: 7, str: 4 }, sellPrice: 0 },
+  'ruins-iron-ring': { id: 'ruins-iron-ring', name: '유적의 철반지', description: '천 년을 녹슬지 않고 버틴 유적의 쇠를 도란이 가늘게 말아 만든 반지. 손끝까지 묵직하고 단단해진다.', kind: 'accessory', stats: { def: 7, str: 4 }, passive: { label: '정밀 패링 여유 +15ms', parryWindowBonusMs: 15 }, sellPrice: 0 },
   // 10장: 불길 속에서도 소리가 맑은 방울. 팔 수 없다. 버티는 몸(방어)과 가벼운 발(민첩)을 준다.
-  'singed-bell': { id: 'singed-bell', name: '그을린 방울', description: '연기 속에서 할머니가 흔들던 작은 방울. 겉은 까맣게 그을렸는데 소리는 맑다. 길을 잃은 쪽도, 찾는 쪽도 듣는다.', kind: 'accessory', stats: { def: 7, dex: 5 }, sellPrice: 0 },
+  'singed-bell': { id: 'singed-bell', name: '그을린 방울', description: '연기 속에서 할머니가 흔들던 작은 방울. 겉은 까맣게 그을렸는데 소리는 맑다. 길을 잃은 쪽도, 찾는 쪽도 듣는다.', kind: 'accessory', stats: { def: 7, dex: 5 }, passive: { label: '정밀 패링 여유 +15ms', parryWindowBonusMs: 15 }, sellPrice: 0 },
   // 12장: 그라벤 종탑 대장간 장신구, 피오의 목검 부적, 현상금 게시판 완수 휘장
-  'graben-wall-seal': { id: 'graben-wall-seal', name: '그라벤 성벽 인장', description: '그라벤 대장장이가 성벽 문양을 작게 본떠 두드린 쇠 인장. 몸이 흔들리지 않게 받쳐 준다.', kind: 'accessory', stats: { def: 6, vit: 5 }, price: 720, sellPrice: 260, shop: 'graben' },
-  'pio-wood-charm': { id: 'pio-wood-charm', name: '피오의 목검 부적', description: '겨루기 뒤 피오가 깎아 건넨 손가락만 한 작은 목검 부적. 받아 내는 손목이 가벼워진다.', kind: 'accessory', stats: { dex: 6, def: 4 }, sellPrice: 0 },
-  'graben-bounty-badge': { id: 'graben-bounty-badge', name: '그라벤 현상금 휘장', description: '여섯 현상금 의뢰를 모두 끝낸 이에게 시민들이 모아 준 놋쇠 휘장. 어떤 길에서도 흔들리지 않는다.', kind: 'accessory', stats: { str: 7, dex: 7, vit: 5 }, sellPrice: 0 },
+  'graben-wall-seal': { id: 'graben-wall-seal', name: '그라벤 성벽 인장', description: '그라벤 대장장이가 성벽 문양을 작게 본떠 두드린 쇠 인장. 몸이 흔들리지 않게 받쳐 준다.', kind: 'accessory', stats: { def: 6, vit: 5 }, passive: { label: '물약 회복량 +18 HP', flaskHealBonus: 18 }, price: 720, sellPrice: 260, shop: 'graben' },
+  'pio-wood-charm': { id: 'pio-wood-charm', name: '피오의 목검 부적', description: '겨루기 뒤 피오가 깎아 건넨 손가락만 한 작은 목검 부적. 받아 내는 손목이 가벼워진다.', kind: 'accessory', stats: { dex: 6, def: 4 }, passive: { label: '정밀 패링 여유 +18ms', parryWindowBonusMs: 18 }, sellPrice: 0 },
+  'graben-bounty-badge': { id: 'graben-bounty-badge', name: '그라벤 현상금 휘장', description: '여섯 현상금 의뢰를 모두 끝낸 이에게 시민들이 모아 준 놋쇠 휘장. 어떤 길에서도 흔들리지 않는다.', kind: 'accessory', stats: { str: 7, dex: 7, vit: 5 }, passive: { label: '태세 붕괴 피해 +20%', staggerDamageBonus: 0.2 }, sellPrice: 0 },
   // 13장: 팔 수 없다. 다림추는 버티는 몸과 힘을, 얼음 구슬은 가벼운 발과 체력을 준다.
-  'mason-plumb': { id: 'mason-plumb', name: '석공의 다림추', description: '늙은 석공이 평생 쓴 작은 쇠 추. 실에 매달면 늘 똑바로 아래를 가리킨다. 지금 똑바로 서 있는지 모르겠을 때 보라고 했다.', kind: 'accessory', stats: { str: 7, def: 6 }, sellPrice: 0 },
-  'ice-bead-necklace': { id: 'ice-bead-necklace', name: '얼음 구슬 목걸이', description: '고갯길 절벽 속 굴에서 찾은 구슬 목걸이. 여름에도 녹지 않고, 쥐고 있으면 숨이 고르게 가라앉는다.', kind: 'accessory', stats: { dex: 7, vit: 5 }, sellPrice: 0 },
+  'mason-plumb': { id: 'mason-plumb', name: '석공의 다림추', description: '늙은 석공이 평생 쓴 작은 쇠 추. 실에 매달면 늘 똑바로 아래를 가리킨다. 지금 똑바로 서 있는지 모르겠을 때 보라고 했다.', kind: 'accessory', stats: { str: 7, def: 6 }, passive: { label: '태세 붕괴 피해 +15%', staggerDamageBonus: 0.15 }, sellPrice: 0 },
+  'ice-bead-necklace': { id: 'ice-bead-necklace', name: '얼음 구슬 목걸이', description: '고갯길 절벽 속 굴에서 찾은 구슬 목걸이. 여름에도 녹지 않고, 쥐고 있으면 숨이 고르게 가라앉는다.', kind: 'accessory', stats: { dex: 7, vit: 5 }, passive: { label: '내상 회복 효율 +35%', rallyRecoverBonus: 0.35 }, sellPrice: 0 },
   // 14장: 팔 수 없다. 서두르지 않는 손끝(민첩)과 봉한 것을 봉한 채로 두는 버팀(방어)을 준다.
-  'untied-knot': { id: 'untied-knot', name: '안 푼 매듭', description: '라젠이 묶은 작은 가죽 매듭. 아직 아무도 풀지 못했다고 한다. 궁금해도 풀지 않는 사람에게만 어울린다.', kind: 'accessory', stats: { dex: 8, def: 6 }, sellPrice: 0 },
+  'untied-knot': { id: 'untied-knot', name: '안 푼 매듭', description: '라젠이 묶은 작은 가죽 매듭. 아직 아무도 풀지 못했다고 한다. 궁금해도 풀지 않는 사람에게만 어울린다.', kind: 'accessory', stats: { dex: 8, def: 6 }, passive: { label: '정밀 패링 여유 +20ms', parryWindowBonusMs: 20 }, sellPrice: 0 },
   // 15장: 팔 수 없다. 멀리까지 닿는 볕(힘)과 휘어도 다시 펴지는 버팀(체력)을 준다.
-  'sunlit-shard': { id: 'sunlit-shard', name: '볕이 드는 조각', description: '휜 거울에서 떨어져 나온 유리 조각에 요른이 테를 둘러 주었다. 볕이 없는 데서도 조금 빛난다.', kind: 'accessory', stats: { str: 8, vit: 7 }, sellPrice: 0 },
+  'sunlit-shard': { id: 'sunlit-shard', name: '볕이 드는 조각', description: '휜 거울에서 떨어져 나온 유리 조각에 요른이 테를 둘러 주었다. 볕이 없는 데서도 조금 빛난다.', kind: 'accessory', stats: { str: 8, vit: 7 }, passive: { label: '패링 공명 충전 +1조각', resonanceGainBonus: 1 }, sellPrice: 0 },
   // 숨은 구역 고유 장신구 (능력 잠금 구역에서만 획득, 팔 수 없다)
-  'stream-pebble-charm': { id: 'stream-pebble-charm', name: '급류 조약돌 부적', description: '동쪽 개울가 급류 너머 섬에서 주운 매끈한 조약돌 부적. 거센 물살을 버텨 낸 듯 발걸음이 가벼워진다.', kind: 'accessory', stats: { dex: 8, vit: 6 }, sellPrice: 0 },
-  'old-ferry-seal': { id: 'old-ferry-seal', name: '옛 나루 인장', description: '강가 길 끊어진 다리 너머 창고에서 찾은 청동 인장. 낡았지만 무게감이 손끝에 착 감긴다.', kind: 'accessory', stats: { str: 8, dex: 6 }, sellPrice: 0 },
-  'void-iron-ring': { id: 'void-iron-ring', name: '소멸의 검은 반지', description: '서쪽 숲길 깊은 결계 너머에서 얻은 검붉은 쇠반지. 차갑지만 쥐고 있으면 흔들림이 사라진다.', kind: 'accessory', stats: { str: 10, dex: 8, def: 6 }, sellPrice: 0 },
-  'origin-echo-pendant': { id: 'origin-echo-pendant', name: '근원의 울림 펜던트', description: '눈보라 고개의 이중 봉인실에 잠들어 있던 맑고 깊은 펜던트. 두 울림이 고르게 맞물려 몸놀림을 깨운다.', kind: 'accessory', stats: { str: 11, dex: 11, vit: 8 }, sellPrice: 0 },
-  'twin-seal-band': { id: 'twin-seal-band', name: '이중 봉인 팔찌', description: '바위 고원 절벽 속 단련실에서 거둔 팔찌. 밝은 고리와 어두운 고리가 엮여 굳건한 버팀을 준다.', kind: 'accessory', stats: { str: 12, def: 10, vit: 10 }, sellPrice: 0 },
-  'hourglass-charm': { id: 'hourglass-charm', name: '모래시계 부적', description: '버들밭 시간봉인 석실에서 찾은 작은 유리 모래시계. 모래가 아주 천천히 떨어져 찰나의 틈을 읽게 해 준다.', kind: 'accessory', stats: { str: 10, dex: 13, vit: 8 }, sellPrice: 0 },
-  'stasis-crest': { id: 'stasis-crest', name: '정지된 찰나의 문장', description: '고대 시간 무기고를 지키던 수호자 너머에서 얻은 청은 문장. 흔들림 없는 호흡과 날카로운 반격을 이끌어 낸다.', kind: 'accessory', stats: { str: 14, dex: 13, def: 10, vit: 10 }, sellPrice: 0 },
+  'stream-pebble-charm': { id: 'stream-pebble-charm', name: '급류 조약돌 부적', description: '동쪽 개울가 급류 너머 섬에서 주운 매끈한 조약돌 부적. 거센 물살을 버텨 낸 듯 발걸음이 가벼워진다.', kind: 'accessory', stats: { dex: 8, vit: 6 }, passive: { label: '저스트 회피 감속 +0.15초', justDodgeSlowBonusMs: 150 }, sellPrice: 0 },
+  'old-ferry-seal': { id: 'old-ferry-seal', name: '옛 나루 인장', description: '강가 길 끊어진 다리 너머 창고에서 찾은 청동 인장. 낡았지만 무게감이 손끝에 착 감긴다.', kind: 'accessory', stats: { str: 8, dex: 6 }, passive: { label: '정밀 패링 여유 +15ms', parryWindowBonusMs: 15 }, sellPrice: 0 },
+  'void-iron-ring': { id: 'void-iron-ring', name: '소멸의 검은 반지', description: '서쪽 숲길 깊은 결계 너머에서 얻은 검붉은 쇠반지. 차갑지만 쥐고 있으면 흔들림이 사라진다.', kind: 'accessory', stats: { str: 10, dex: 8, def: 6 }, passive: { label: '태세 붕괴 피해 +18%', staggerDamageBonus: 0.18 }, sellPrice: 0 },
+  'origin-echo-pendant': { id: 'origin-echo-pendant', name: '근원의 울림 펜던트', description: '눈보라 고개의 이중 봉인실에 잠들어 있던 맑고 깊은 펜던트. 두 울림이 고르게 맞물려 몸놀림을 깨운다.', kind: 'accessory', stats: { str: 11, dex: 11, vit: 8 }, passive: { label: '패링 공명 충전 +2조각', resonanceGainBonus: 2 }, sellPrice: 0 },
+  'twin-seal-band': { id: 'twin-seal-band', name: '이중 봉인 팔찌', description: '바위 고원 절벽 속 단련실에서 거둔 팔찌. 밝은 고리와 어두운 고리가 엮여 굳건한 버팀을 준다.', kind: 'accessory', stats: { str: 12, def: 10, vit: 10 }, passive: { label: '물약 회복량 +25 HP', flaskHealBonus: 25 }, sellPrice: 0 },
+  'hourglass-charm': { id: 'hourglass-charm', name: '모래시계 부적', description: '버들밭 시간봉인 석실에서 찾은 작은 유리 모래시계. 모래가 아주 천천히 떨어져 찰나의 틈을 읽게 해 준다.', kind: 'accessory', stats: { str: 10, dex: 13, vit: 8 }, passive: { label: '저스트 회피 감속 +0.2초', justDodgeSlowBonusMs: 200 }, sellPrice: 0 },
+  'stasis-crest': { id: 'stasis-crest', name: '정지된 찰나의 문장', description: '고대 시간 무기고를 지키던 수호자 너머에서 얻은 청은 문장. 흔들림 없는 호흡과 날카로운 반격을 이끌어 낸다.', kind: 'accessory', stats: { str: 14, dex: 13, def: 10, vit: 10 }, passive: { label: '발도 반격 피해 +18%', riposteDamageBonus: 0.18 }, sellPrice: 0 },
 };
+
+/** 착용 중인 장신구 2칸의 고유 패시브를 모두 합산한다. */
+export function gearPassives(gear: Gear): AggregatedPassives {
+  let riposteDamageBonus = 0;
+  let staggerDamageBonus = 0;
+  let justDodgeSlowBonusMs = 0;
+  let rallyRecoverBonus = 0;
+  let resonanceGainBonus = 0;
+  let flaskHealBonus = 0;
+  let parryWindowBonusMs = 0;
+  for (const slot of ACCESSORY_SLOT_IDS) {
+    const id = gear.equipped[slot];
+    const p = id ? GEAR[id]?.passive : undefined;
+    if (!p) continue;
+    riposteDamageBonus += p.riposteDamageBonus ?? 0;
+    staggerDamageBonus += p.staggerDamageBonus ?? 0;
+    justDodgeSlowBonusMs += p.justDodgeSlowBonusMs ?? 0;
+    rallyRecoverBonus += p.rallyRecoverBonus ?? 0;
+    resonanceGainBonus += p.resonanceGainBonus ?? 0;
+    flaskHealBonus += p.flaskHealBonus ?? 0;
+    parryWindowBonusMs += p.parryWindowBonusMs ?? 0;
+  }
+  return {
+    riposteDamageBonus: Math.round(riposteDamageBonus * 1000) / 1000,
+    staggerDamageBonus: Math.round(staggerDamageBonus * 1000) / 1000,
+    justDodgeSlowBonusMs: Math.min(400, justDodgeSlowBonusMs),
+    rallyRecoverBonus: Math.round(rallyRecoverBonus * 1000) / 1000,
+    resonanceGainBonus,
+    flaskHealBonus,
+    parryWindowBonusMs: Math.min(45, parryWindowBonusMs),
+  };
+}
 export const GEAR_IDS = Object.keys(GEAR) as GearId[];
 export const MAX_GEAR_STACK = 9;
 

@@ -108,3 +108,20 @@ test('3·4장 몬스터·보스 속성 매핑(서리·부식·물결)과 물결 
   assert.equal(waterMobilityActive(absorbParry(NO_ABSORB, 'frost')), false);
   assert.equal(waterMobilityActive(absorbParry(NO_ABSORB, 'water')), true);
 });
+
+test('2~6단 관통 일섬은 담은 속성의 약화 효과를 돌려주고, 0~1단과 7단은 돌려주지 않는다', async () => {
+  const { minorFlashElement } = await import('../src/combat/absorb.ts');
+  assert.equal(minorFlashElement(NO_ABSORB), undefined);
+  assert.equal(minorFlashElement({ tier: 1, element: 'frost', charged: true }), undefined);
+  assert.equal(minorFlashElement({ tier: 7, element: 'frost', charged: true }), undefined);
+  const frost = minorFlashElement({ tier: 3, element: 'frost', charged: true });
+  assert.ok(frost?.chillMs && frost.chillMs >= 900);
+  const corrosion = minorFlashElement({ tier: 4, element: 'corrosion', charged: true });
+  assert.ok(corrosion?.poolMs && corrosion.poolMs > 0);
+  const mist = minorFlashElement({ tier: 2, element: 'mist', charged: true });
+  assert.ok(mist?.laneScale && mist.laneScale > 1);
+  const water = minorFlashElement({ tier: 5, element: 'water', charged: true });
+  assert.ok(water?.waterBurstRatio && water.waterBurstRatio > 0);
+  const force = minorFlashElement({ tier: 6, element: 'force', charged: true });
+  assert.ok(force?.knockbackScale && force.knockbackScale > 1 && force.staggerBonus === 1);
+});

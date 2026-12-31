@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MONSTERS } from '../src/combat/monsterTypes.ts';
 import {
-  EMPTY_NOTEBOOK, NOTEBOOK, NOTEBOOK_NEED, NOTEBOOK_SAVE_KEY, entryState, notebookEntry, parseNotebook, recordKill, recordMeeting, regionDone,
-  serializeNotebook, settleNotebook, startNotebook,
+  EMPTY_NOTEBOOK, NOTEBOOK, NOTEBOOK_MILESTONES, NOTEBOOK_NEED, NOTEBOOK_SAVE_KEY, entryState, nextNotebookMilestone,
+  notebookEntry, notebookTotals, parseNotebook, recordKill, recordMeeting, regionDone, serializeNotebook, settleNotebook, startNotebook,
 } from '../src/story/monsterNotebook.ts';
 import { QUESTS } from '../src/story/quests.ts';
 import { MonsterNotebook } from '../src/scenes/game/systems/MonsterNotebook.ts';
@@ -123,4 +123,35 @@ test('한 지역을 다 채우면 골드를 한 번, 모두 채우면 기념품�
 test('수첩을 받은 뒤 마친 퀘스트의 마물도 채워진다', () => {
   assert.equal(entryState(notebookEntry('river-fish-hunter'), EMPTY_NOTEBOOK, owned()), 'unseen');
   assert.equal(entryState(notebookEntry('river-fish-hunter'), EMPTY_NOTEBOOK, owned({ 'river-angler': { status: 'done', step: 0, count: 0 } })), 'full');
+});
+
+test('누적 완전 기록 마일스톤(28·32·36·40종)을 달성하면 보상이 한 번씩만 지급되고 저장된다', () => {
+  const quests = owned(), storage = memory();
+  const milestones = [];
+  const book = new MonsterNotebook({
+    storage,
+    quests,
+    say: () => {},
+    reward: () => {},
+    milestone: (m) => milestones.push(m.count),
+  });
+  book.sync();
+  assert.deepEqual(milestones, [], '7장 수령 직후(26종)에는 마일스톤을 아직 달성하지 않았다');
+  assert.equal(nextNotebookMilestone(book.pages)?.count, NOTEBOOK_MILESTONES[0].count);
+
+  for (const r of NOTEBOOK) {
+    for (const e of r.entries) for (let i = 0; i < e.need; i++) book.killed(foe(e.id));
+  }
+  assert.deepEqual(milestones, NOTEBOOK_MILESTONES.map(m => m.count));
+  assert.equal(nextNotebookMilestone(book.pages), undefined);
+  const { full, total } = notebookTotals(book.pages, quests);
+  assert.equal(full, total);
+
+  // 다시 불러와도 이미 받은 마일스톤은 두 번 주지 않는다.
+  const reloaded = parseNotebook(storage.getItem(NOTEBOOK_SAVE_KEY));
+  assert.deepEqual(reloaded?.milestones, NOTEBOOK_MILESTONES.map(m => m.count));
+  const again = [];
+  const second = new MonsterNotebook({ storage, quests, say: () => {}, reward: () => {}, milestone: (m) => again.push(m.count) });
+  second.sync();
+  assert.deepEqual(again, []);
 });

@@ -51,7 +51,13 @@ export interface CharacterView {
   hp: number;
   /** 잿빛 가루·부식 웅덩이로 느려져 있는지 (해독 약초를 쓸 수 있는지) */
   slowed: boolean;
+  /** 현재 쌓인 내상 수치 (내상 진정 향초 사용 가능 여부) */
+  internalDamage?: number;
   pointsLeft: number;
+  /** 이미 분배한 능력치 포인트 합계 (능력치 초기화 표시용) */
+  spentPoints?: number;
+  /** 능력치 초기화 골드 비용 */
+  respecCost?: number;
   /** 최종 능력치(기본 + 분배 + 장비)와 그중 장비 몫 */
   stats: StatBlock;
   bonus: Partial<StatBlock>;
@@ -64,6 +70,7 @@ export interface CharacterView {
 
 export interface CharacterActions {
   allocate(stat: StatId): void;
+  respec?(): void;
   enhance(slot: EnhanceSlotId): void;
   promote(slot: EnhanceSlotId): void;
   equip(id: GearId, slot: SlotId): void;
@@ -119,6 +126,8 @@ export class CharacterPanel {
   }[] = [];
   private readonly summaryTitle: Phaser.GameObjects.Text;
   private readonly metrics: { label: Phaser.GameObjects.Text; value: Phaser.GameObjects.Text }[] = [];
+  private readonly respecButton: Phaser.GameObjects.Text;
+  private respecArmed = false;
   // 장비·강화·승급 칸 (일곱 칸: 0~4는 기본 칸, 5~6은 장신구 칸)
   private readonly slots: { icon: IconView; label: Phaser.GameObjects.Text; hit: Phaser.GameObjects.Zone }[] = [];
   private readonly slotRects = new Map<SlotId, { left: number; top: number; width: number; height: number }>();
@@ -198,7 +207,7 @@ export class CharacterPanel {
         value: this.text('', 19, MENU_COLOR.gold, true).setOrigin(0, .5),
         gain: this.text('', 14, '#bfb49f').setOrigin(0, .5),
         preview,
-        plus: this.button('+', () => this.actions.allocate(id)),
+        plus: this.button('+', () => { this.respecArmed = false; this.actions.allocate(id); }),
       });
     }
     this.summaryTitle = this.text('전투 능력', 21, MENU_COLOR.ink, true).setOrigin(0, .5);
@@ -208,6 +217,7 @@ export class CharacterPanel {
         value: this.text('', 18, MENU_COLOR.ink, true).setOrigin(1, .5),
       });
     }
+    this.respecButton = menuButton(scene, DEPTH + 3, '', () => this.onRespecTap(), 16);
 
     for (const slot of SLOT_IDS) {
       this.slots.push({
@@ -361,6 +371,7 @@ export class CharacterPanel {
   private openWith(view: CharacterView): void {
     this.open = true;
     this.lightboxOpen = false;
+    this.respecArmed = false;
     this.bagFilter = 'all';
     this.selectedEntry = undefined;
     this.selectedSlot = 'weapon';
@@ -425,6 +436,7 @@ export class CharacterPanel {
   private switchTab(tab: CharacterTab): void {
     if (!this.open || this.mode !== 'character' || tab === this.tab) return;
     this.tab = tab;
+    this.respecArmed = false;
     this.selectedEntry = undefined;
     this.page = 0;
     this.setStatus('');
@@ -638,6 +650,43 @@ export class CharacterPanel {
         .setColor(i === 0 || i === 3 || i === 5 ? MENU_COLOR.gold : MENU_COLOR.ink)
         .setPosition(right - 20, rowY).setVisible(true);
     });
+    if (this.actions.respec) {
+      const spent = view.spentPoints ?? 0;
+      const cost = view.respecCost ?? 100;
+      const canPay = spent > 0 && view.inventory.gold >= cost;
+      if (!canPay) this.respecArmed = false;
+      const label = spent <= 0
+        ? '능력치 초기화 (분배 없음)'
+        : this.respecArmed
+          ? `한 번 더 눌러 초기화 (−${cost.toLocaleString()} G)`
+          : `능력치 초기화  ${cost.toLocaleString()} G`;
+      const style = !canPay ? 'disabled' : this.respecArmed ? 'danger' : 'quiet';
+      this.respecButton.setText(label);
+      placeMenuButton(g, this.respecButton, summaryX + summaryWidth / 2, y + totalHeight - 36, summaryWidth - 28, 44, style);
+    }
+  }
+
+  private onRespecTap(): void {
+    const view = this.view;
+    if (!view || !this.actions.respec) return;
+    const spent = view.spentPoints ?? 0;
+    const cost = view.respecCost ?? 100;
+    if (spent <= 0) {
+      this.setStatus('되돌릴 분배 능력치가 없어요.', true);
+      return;
+    }
+    if (view.inventory.gold < cost) {
+      this.setStatus(`골드가 부족해요. 능력치 초기화에는 ${cost.toLocaleString()} G가 필요합니다.`, true);
+      return;
+    }
+    if (!this.respecArmed) {
+      this.respecArmed = true;
+      this.setStatus(`분배한 ${spent}포인트를 모두 되돌릴까요? 버튼을 한 번 더 누르면 ${cost.toLocaleString()} G를 내고 초기화합니다.`);
+      this.render();
+      return;
+    }
+    this.respecArmed = false;
+    this.actions.respec();
   }
 
   private renderSlotCard(slot: SlotId, index: number, view: CharacterView, left: number, top: number, tileWidth: number): void {
@@ -952,8 +1001,8 @@ export class CharacterPanel {
       description = def.description;
       if (def.kind === 'consumable') {
         label = '사용';
-        enabled = canUse(shown.id, { hp: view.hp, maxHp: view.derived.maxHp, slowed: view.slowed });
-        if (!enabled) label = '해제할 상태 없음';
+        enabled = canUse(shown.id, { hp: view.hp, maxHp: view.derived.maxHp, slowed: view.slowed, internalDamage: view.internalDamage });
+        if (!enabled) label = def.cures === 'rally' ? '회복할 내상 없음' : '해제할 상태 없음';
       } else if (def.kind === 'keepsake') {
         label = '그림 크게 보기';
         enabled = true;
@@ -963,6 +1012,7 @@ export class CharacterPanel {
       this.detailName.setText(def.name);
       const statLine = statsText(def.stats);
       if (statLine) specs.push({ label: '능력치', value: statLine, color: MENU_COLOR.gold });
+      if (def.passive) specs.push({ label: '고유 효과', value: def.passive.label, color: '#9ee8c4' });
       description = def.description;
       if (this.mode === 'smithy') {
         const buying = this.shopTab === 'buy';
@@ -1009,7 +1059,7 @@ export class CharacterPanel {
   private hideAll(): void {
     this.slotFxTween?.stop();
     this.slotFx.clear().setVisible(false);
-    for (const o of [this.shade, this.panel, this.title, this.gold, this.status, this.closeButton, this.header, this.summaryTitle,
+    for (const o of [this.shade, this.panel, this.title, this.gold, this.status, this.closeButton, this.header, this.summaryTitle, this.respecButton,
       this.gridLabel, this.pageLabel, this.previous, this.next, this.detailName, this.detailBadge, this.detailText, this.detailNote, this.actionButton, this.secondButton,
       ...Object.values(this.tabs), ...Object.values(this.shopTabs), ...Object.values(this.bagFilterButtons),
       this.lightboxShade, this.lightboxFrame, this.lightboxImage, this.lightboxTitle, this.lightboxDesc, this.lightboxClose]) o.setVisible(false);

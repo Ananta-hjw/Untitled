@@ -85,15 +85,37 @@ test('해독 약초는 느려짐을 풀고, 마나를 채우는 물건은 없다
   assert.equal(itemEffectText('antidote-herb'), '느려짐 해소');
 });
 
-test('상점마다 파는 물건이 다르다: 메리나와 페른은 해독 약초를 판다. 상점에 없는 물건은 못 산다', async () => {
-  const { SHOP_STOCK } = await import('../src/items/inventory.ts');
-  assert.deepEqual(SHOP_STOCK.merina, ['antidote-herb']);
-  assert.deepEqual(SHOP_STOCK.fern, ['antidote-herb']);
+test('상점마다 파는 물건이 다르다: 메리나·페른·버들목·하얀 샘·그라벤에 전투 보조 소모품이 입고된다. 상점에 없는 물건은 못 산다', async () => {
+  const { SHOP_STOCK, CONSUMABLE_BUFFS, canUse, useConsumable, itemEffectText } = await import('../src/items/inventory.ts');
+  assert.deepEqual(SHOP_STOCK.merina, ['antidote-herb', 'whetstone']);
+  assert.deepEqual(SHOP_STOCK.fern, ['antidote-herb', 'whetstone', 'steady-salve']);
+  assert.ok(SHOP_STOCK.willow.includes('rally-incense'));
+  assert.ok(SHOP_STOCK['white-spring'].includes('steady-salve') && SHOP_STOCK['white-spring'].includes('rally-incense'));
+  assert.ok(SHOP_STOCK.graben.includes('whetstone') && SHOP_STOCK.graben.includes('rally-incense'));
   for (const ids of Object.values(SHOP_STOCK)) for (const id of ids) assert.ok(ITEMS[id].price > 0, id);
   const rich = addGold(emptyInventory(), 500);
   assert.equal(buy(rich, 'slime-gel', 1, 'fern'), null);
+  assert.equal(buy(rich, 'rally-incense', 1, 'merina'), null, '메리나 상점에 없는 물건은 못 산다');
   assert.equal(countOf(buy(rich, 'antidote-herb', 2, 'fern'), 'antidote-herb'), 2);
   assert.equal(buy(rich, 'antidote-herb', 2, 'fern').gold, 500 - ITEMS['antidote-herb'].price * 2);
+
+  // 전투 보조 소모품 3종 동작 검증
+  const alive = { hp: 80, maxHp: 100, slowed: false, internalDamage: 0 };
+  assert.equal(canUse('whetstone', alive), true);
+  assert.equal(canUse('steady-salve', alive), true);
+  assert.equal(canUse('rally-incense', alive), false, '내상이 없으면 내상 진정 향초를 쓰지 않는다');
+  assert.equal(canUse('rally-incense', { ...alive, internalDamage: 18 }), true);
+  const usedWhetstone = useConsumable(addItem(emptyInventory(), 'whetstone', 1), 'whetstone', alive);
+  assert.equal(usedWhetstone?.buff, 'whetstone');
+  assert.equal(CONSUMABLE_BUFFS.whetstone.damageScale, 1.15);
+  const usedIncense = useConsumable(addItem(emptyInventory(), 'rally-incense', 1), 'rally-incense', { ...alive, internalDamage: 20 });
+  assert.equal(usedIncense?.curedRally, true);
+  const usedSalve = useConsumable(addItem(emptyInventory(), 'steady-salve', 1), 'steady-salve', { ...alive, slowed: true });
+  assert.equal(usedSalve?.cured, true);
+  assert.equal(usedSalve?.buff, 'steady');
+  assert.match(itemEffectText('whetstone'), /공격력/);
+  assert.match(itemEffectText('rally-incense'), /내상/);
+  assert.match(itemEffectText('steady-salve'), /둔화 저항/);
 });
 
 test('1장 서브 보상 아이템: 기념품(도시락 보자기·조약돌·연구 메모)은 사용·판매할 수 없다', async () => {

@@ -1,5 +1,8 @@
 import type { MonsterKind } from '../../../combat/monsterTypes.ts';
-import { STAT_IDS, STAT_INFO, allocate, deriveStats, pointsLeft, totalStats, type DerivedStats, type StatId } from '../../../entities/attributes.ts';
+import {
+  STAT_IDS, STAT_INFO, allocate, canRespec, deriveStats, pointsLeft, pointsSpent, respecCost, totalStats,
+  type DerivedStats, type StatId,
+} from '../../../entities/attributes.ts';
 import type { CharacterData } from '../../../entities/characterData.ts';
 import {
   GEAR, MAX_RANK, SLOT_INFO, appearanceStage, armorAppearanceStage, armorSetRank, gearBonus, gearScales,
@@ -60,6 +63,8 @@ export interface EconomyUiHost {
   readonly celebration: CelebrationView | undefined;
   /** 잿빛 가루·부식으로 느려져 있는지 */
   slowed(): boolean;
+  /** 쌓인 내상 수치 (내상 진정 향초 표시용) */
+  internalDamage?(): number;
   /** 창을 열 수 있는지 (살아 있고, 연출·메뉴·대화 중이 아님) */
   canOpenPanel(): boolean;
   /** 창을 열 때: 누르고 있던 입력을 비우고 전투 버튼·대화 표시를 숨긴다. */
@@ -106,7 +111,10 @@ export class EconomyUi {
       level: host.level,
       hp: host.hero?.hp ?? host.baseMaxHp,
       slowed: host.slowed(),
+      internalDamage: host.internalDamage?.() ?? 0,
       pointsLeft: pointsLeft(host.level, character.alloc),
+      spentPoints: pointsSpent(character.alloc),
+      respecCost: respecCost(host.level),
       stats: totalStats(character.alloc, bonus),
       bonus,
       derived: { ...host.derived, maxHp: host.hero?.maxHp ?? host.derived.maxHp },
@@ -174,7 +182,13 @@ export class EconomyUi {
       const slowedBefore = host.slowed();
       const used = host.useBagItem(action.id);
       const def = ITEMS[action.id];
-      const gained = slowedBefore && !host.slowed() ? '느려짐 해소' : '';
+      const gained = def.buff === 'whetstone'
+        ? '공격력 +15% · 태세 피해 +20% (30초)'
+        : def.buff === 'steady'
+          ? (slowedBefore && !host.slowed() ? '느려짐 해소 · 둔화 저항 (25초)' : '둔화 저항 (25초)')
+          : def.cures === 'rally'
+            ? '내상 회복'
+            : slowedBefore && !host.slowed() ? '느려짐 해소' : '';
       items?.setStatus(used ? `${def.name} 사용 · ${gained}` : '지금은 이 물품을 사용할 수 없어요.', !used);
       items?.refresh(economy.inventory);
       if (character?.isOpen) {
@@ -209,6 +223,26 @@ export class EconomyUi {
     economy.setAlloc(next);
     host.applyCharacterChange();
     host.characterPanel.made?.setStatus(`능력치를 올렸어요 · 남은 포인트 ${pointsLeft(host.level, next)}`);
+  }
+
+  /** 분배한 능력치를 모두 초기화하고 포인트를 돌려받는다. */
+  respecStats(): void {
+    const { economy, host } = this;
+    const panel = host.characterPanel.made;
+    if (!canRespec(economy.character.alloc)) {
+      panel?.setStatus('되돌릴 분배 능력치가 없어요.', true);
+      return;
+    }
+    const cost = respecCost(host.level);
+    if (economy.gold < cost) {
+      panel?.setStatus(`골드가 부족해요. 능력치 초기화에는 ${cost.toLocaleString()} G가 필요합니다.`, true);
+      return;
+    }
+    const result = economy.respecStats(host.level);
+    if (!result) return;
+    host.refreshInventory();
+    host.applyCharacterChange();
+    panel?.setStatus(`능력치 초기화 완료 · ${result.refunded}포인트 반환 · −${result.cost.toLocaleString()} G`);
   }
 
   /** 장신구를 끼거나 뺀다. next가 null이면 그 칸에 낄 수 없다. */

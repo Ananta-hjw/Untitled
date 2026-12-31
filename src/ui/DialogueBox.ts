@@ -22,6 +22,8 @@ import kargasPortrait from '../assets/monsters/kargas/dialogue.webp?url';
 import hagelPortrait from '../assets/chapter4/hagel/dialogue-768.webp?url';
 import deserterPortrait from '../assets/chapter4/caravan/deserters/a/dialogue.webp?url';
 import Phaser from 'phaser';
+import { DialogueLog, sessionDialogueLog } from '../story/dialogueLog';
+import { MENU_COLOR, drawMenuCard, drawMenuFrame, menuButton, menuText, placeMenuButton } from './menuSkin';
 import gordPortrait from '../assets/chapter4/main2/characters/gord/dialogue.webp?url';
 import tavernPortrait from '../assets/chapter4/main2/characters/tavernkeeper/dialogue.webp?url';
 import tomaPortrait from '../assets/chapter4/main2/characters/toma/dialogue-768.webp?url';
@@ -380,8 +382,11 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
   if (map === 'messenger-post') preloadWillowQuestArt(scene, ['dispatch-box']);
 }
 
+const LOG_PAGE_SIZE = 5;
+
 export class DialogueBox {
   private readonly scene: Phaser.Scene;
+  private readonly log: DialogueLog;
   private readonly shade: Phaser.GameObjects.Rectangle;
   private readonly panel: Phaser.GameObjects.Graphics;
   private readonly portrait: Phaser.GameObjects.Image;
@@ -390,6 +395,19 @@ export class DialogueBox {
   private readonly nameText: Phaser.GameObjects.Text;
   private readonly bodyText: Phaser.GameObjects.Text;
   private readonly nextMark: Phaser.GameObjects.Text;
+  private readonly logButton: Phaser.GameObjects.Text;
+  private readonly logShade: Phaser.GameObjects.Rectangle;
+  private readonly logPanel: Phaser.GameObjects.Graphics;
+  private readonly logTitle: Phaser.GameObjects.Text;
+  private readonly logEmpty: Phaser.GameObjects.Text;
+  private readonly logRows: Array<{ speaker: Phaser.GameObjects.Text; body: Phaser.GameObjects.Text }> = [];
+  private readonly logPrev: Phaser.GameObjects.Text;
+  private readonly logNext: Phaser.GameObjects.Text;
+  private readonly logPageLabel: Phaser.GameObjects.Text;
+  private readonly logClose: Phaser.GameObjects.Text;
+  private logOpen = false;
+  private logPage = 0;
+  private logButtonBounds = { x: 0, y: 0, w: 0, h: 0 };
   private lines: readonly DialogueLine[] = [];
   private index = 0;
   private shown = 0;
@@ -403,8 +421,9 @@ export class DialogueBox {
   private onLine?: (index: number) => void;
   private width = 0;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, log: DialogueLog = sessionDialogueLog) {
     this.scene = scene;
+    this.log = log;
     const depth = DEPTH_UI + 20;
     this.shade = scene.add.rectangle(0, 0, 10, 10, 0x000000, 0.35).setOrigin(0).setScrollFactor(0).setDepth(depth).setInteractive();
     this.backdrop = scene.add.image(0, 0, '__DEFAULT').setName('dialogue-backdrop')
@@ -442,11 +461,86 @@ export class DialogueBox {
       .setScrollFactor(0)
       .setDepth(depth + 3)
       .setResolution(2);
+    this.logButton = scene.add
+      .text(0, 0, '기록 (H)', {
+        fontFamily: FONT,
+        fontSize: '15px',
+        fontStyle: 'bold',
+        color: '#e8c37a',
+        backgroundColor: '#261b12',
+        padding: { x: 12, y: 5 },
+      })
+      .setOrigin(1, 1)
+      .setScrollFactor(0)
+      .setDepth(depth + 4)
+      .setResolution(2)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerover', () => this.logButton.setColor('#fff2cf'))
+      .on('pointerout', () => this.logButton.setColor('#e8c37a'))
+      .on('pointerup', () => this.toggleLog());
+
+    const logDepth = depth + 10;
+    this.logShade = scene.add.rectangle(0, 0, 10, VIEW_HEIGHT, 0x070503, 0.78)
+      .setOrigin(0).setScrollFactor(0).setDepth(logDepth).setInteractive();
+    this.logPanel = scene.add.graphics().setScrollFactor(0).setDepth(logDepth + 1);
+    this.logTitle = menuText(scene, logDepth + 2, '대화 기록', 28, MENU_COLOR.gold, true).setOrigin(0, 0.5);
+    this.logEmpty = menuText(scene, logDepth + 2, '기록된 대사가 아직 없어요.', 18, MENU_COLOR.muted).setOrigin(0.5);
+    for (let i = 0; i < LOG_PAGE_SIZE; i++) {
+      this.logRows.push({
+        speaker: menuText(scene, logDepth + 2, '', 15, MENU_COLOR.gold, true).setOrigin(0, 0),
+        body: menuText(scene, logDepth + 2, '', 15, '#f5ead2').setOrigin(0, 0).setLineSpacing(3),
+      });
+    }
+    this.logPrev = menuButton(scene, logDepth + 2, '◀ 이전', () => this.turnLogPage(-1), 17);
+    this.logNext = menuButton(scene, logDepth + 2, '다음 ▶', () => this.turnLogPage(1), 17);
+    this.logPageLabel = menuText(scene, logDepth + 2, '', 16, MENU_COLOR.muted, true).setOrigin(0.5);
+    this.logClose = menuButton(scene, logDepth + 2, '닫기', () => this.closeLog(), 18);
+    this.setLogVisible(false);
     this.setVisible(false);
   }
 
   get isOpen(): boolean {
     return this.lines.length > 0;
+  }
+
+  get isLogOpen(): boolean {
+    return this.logOpen;
+  }
+
+  /** 포인터가 대화 기록 버튼이나 기록 창 위에 있는지 (전역 대화 넘기기를 막기 위해) */
+  isPointerOnControls(x: number, y: number): boolean {
+    if (this.logOpen) return true;
+    const b = this.logButtonBounds;
+    return this.logButton.visible && x >= b.x - 6 && x <= b.x + b.w + 6 && y >= b.y - 6 && y <= b.y + b.h + 6;
+  }
+
+  toggleLog(): void {
+    if (!this.isOpen) return;
+    if (this.logOpen) this.closeLog();
+    else this.openLog();
+  }
+
+  openLog(): void {
+    if (!this.isOpen) return;
+    this.logOpen = true;
+    this.logPage = Math.max(0, this.log.pageCount(LOG_PAGE_SIZE) - 1);
+    this.setLogVisible(true);
+    this.drawLogOverlay();
+  }
+
+  closeLog(): void {
+    if (!this.logOpen) return;
+    this.logOpen = false;
+    this.setLogVisible(false);
+  }
+
+  private turnLogPage(delta: number): void {
+    if (!this.logOpen) return;
+    const pages = this.log.pageCount(LOG_PAGE_SIZE);
+    const next = Math.max(0, Math.min(pages - 1, this.logPage + delta));
+    if (next === this.logPage) return;
+    this.logPage = next;
+    this.drawLogOverlay();
   }
 
   open(lines: readonly DialogueLine[], onClose?: () => void, onLine?: (index: number) => void): void {
@@ -465,7 +559,7 @@ export class DialogueBox {
 
   /** 탭하거나 키를 눌렀을 때. */
   advance(): void {
-    if (!this.isOpen) return;
+    if (!this.isOpen || this.logOpen) return;
     const text = this.lines[this.index].text;
     if (this.shown < text.length) {
       this.shown = text.length;
@@ -482,6 +576,7 @@ export class DialogueBox {
 
   close(): void {
     if (!this.isOpen) return;
+    this.closeLog();
     this.lines = [];
     this.setVisible(false);
     const onClose = this.onClose;
@@ -514,12 +609,16 @@ export class DialogueBox {
     this.width = width;
     this.shade.setSize(width, height);
     this.shade.input?.hitArea.setSize(width, height);
+    this.logShade.setSize(width, height);
+    this.logShade.input?.hitArea.setSize(width, height);
     if (this.isOpen) this.drawPanel();
+    if (this.logOpen) this.drawLogOverlay();
   }
 
   private showLine(): void {
     this.onLine?.(this.index);
     const line = this.lines[this.index];
+    this.log.push(line.speaker, line.text);
     this.shown = 0;
     this.elapsed = 0;
     this.revealAt = buildRevealSchedule(line.text);
@@ -558,6 +657,7 @@ export class DialogueBox {
     this.panel.setAlpha(panelAlpha);
     this.nameText.setAlpha(panelAlpha);
     this.bodyText.setAlpha(panelAlpha);
+    this.logButton.setAlpha(panelAlpha);
     this.shade.setAlpha(openT);
     if (this.portrait.visible) {
       const pT = Math.min(1, this.portraitElapsed / PORTRAIT_EASE_MS);
@@ -607,16 +707,79 @@ export class DialogueBox {
         .setScale(Math.min(maxWidth / this.illustration.width, maxHeight / this.illustration.height));
     }
     this.nameText.setPosition(left + 22, top + 6);
+    this.logButton.setPosition(right - 14, top + 4);
+    this.logButtonBounds = {
+      x: this.logButton.x - this.logButton.width,
+      y: this.logButton.y - this.logButton.height,
+      w: this.logButton.width,
+      h: this.logButton.height,
+    };
     this.bodyText.setPosition(left + 28, top + 30).setWordWrapWidth(right - left - 70, true);
     this.nextMark.setPosition(right - 18, top + PANEL_HEIGHT - 12);
   }
 
+  private drawLogOverlay(): void {
+    const width = this.width || this.scene.scale.gameSize.width;
+    const panelW = Math.min(width - 64, 880);
+    const panelH = 608;
+    const x = (width - panelW) / 2;
+    const y = (VIEW_HEIGHT - panelH) / 2;
+    const right = x + panelW;
+    const g = this.logPanel;
+    drawMenuFrame(g, x, y, panelW, panelH);
+    g.lineStyle(1, 0x574737).lineBetween(x + 24, y + 66, right - 24, y + 66);
+    this.logTitle.setPosition(x + 28, y + 36);
+
+    const pages = this.log.pageCount(LOG_PAGE_SIZE);
+    const slice = this.log.pageSlice(this.logPage, LOG_PAGE_SIZE);
+    this.logEmpty.setPosition(x + panelW / 2, y + panelH / 2 - 20).setVisible(slice.length === 0);
+
+    const rowTop = y + 80;
+    const rowH = 84;
+    const rowGap = 8;
+    const innerW = panelW - 48;
+    this.logRows.forEach((row, i) => {
+      const entry = slice[i];
+      if (!entry) {
+        row.speaker.setVisible(false);
+        row.body.setVisible(false);
+        return;
+      }
+      const ry = rowTop + i * (rowH + rowGap);
+      drawMenuCard(g, x + 24, ry, innerW, rowH);
+      row.speaker.setText(entry.speaker).setPosition(x + 38, ry + 8).setVisible(true);
+      row.body.setText(entry.text).setWordWrapWidth(innerW - 28, true).setPosition(x + 38, ry + 28).setVisible(true);
+    });
+
+    const footerY = y + panelH - 38;
+    const cx = x + panelW / 2;
+    const hasPrev = this.logPage > 0;
+    const hasNext = this.logPage + 1 < pages;
+    this.logPrev.setAlpha(hasPrev ? 1 : 0.4);
+    this.logNext.setAlpha(hasNext ? 1 : 0.4);
+    placeMenuButton(g, this.logPrev, cx - 102, footerY, 102, 44, 'quiet');
+    this.logPageLabel.setText(`${this.logPage + 1} / ${pages}`).setPosition(cx, footerY);
+    placeMenuButton(g, this.logNext, cx + 102, footerY, 102, 44, 'quiet');
+    placeMenuButton(g, this.logClose, right - 88, footerY, 128, 44, 'primary');
+  }
+
+  private setLogVisible(visible: boolean): void {
+    for (const o of [this.logShade, this.logPanel, this.logTitle, this.logEmpty, this.logPrev, this.logNext, this.logPageLabel, this.logClose]) {
+      o.setVisible(visible);
+    }
+    for (const row of this.logRows) {
+      row.speaker.setVisible(visible);
+      row.body.setVisible(visible);
+    }
+  }
+
   private setVisible(visible: boolean): void {
-    for (const object of [this.shade, this.panel, this.nameText, this.bodyText, this.nextMark]) object.setVisible(visible);
+    for (const object of [this.shade, this.panel, this.nameText, this.bodyText, this.nextMark, this.logButton]) object.setVisible(visible);
     if (!visible) {
       this.portrait.setVisible(false);
       this.illustration.setVisible(false);
       this.backdrop.setVisible(false);
+      this.closeLog();
     }
   }
 }
