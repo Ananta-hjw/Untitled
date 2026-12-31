@@ -187,7 +187,9 @@ export class WallDescenderPainter {
       const p = running ? clamp((now - cast.at) / WALL_DESCENDER.haze.fakeMs) : 0, mark = cast.mark ?? spot;
       const height = wallUp(spot.y) * (running ? Math.max(0, 1 - p * 2.4) : 1);
       const x = spot.x + (mark.x - spot.x) * p, y = spot.y + (mark.y - spot.y) * p;
-      sprite.applyAfterimage(ghost, x + Math.sin(now / 90 + index * 2) * 2, y - height).clearTint().setDepth(y).setAlpha((running ? 1 - p ** 2 : 0.96));
+      const facingRight = (mark.x - spot.x) >= 0;
+      sprite.applyPoseAfterimage(ghost, x + Math.sin(now / 90 + index * 2) * 2, y - height, 'descender-lunge', running ? 1 : 0, facingRight)
+        .clearTint().setDepth(y).setAlpha((running ? 1 - p ** 2 : 0.96));
     });
     for (let i = used; i < this.ghosts.length; i++) this.ghosts[i]!.setVisible(false);
   }

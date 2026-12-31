@@ -38,8 +38,8 @@ export const WALL_DESCENDER = {
   rush: { speed: 1500, lockMs: 240, rx: 96, ry: 62, damageScale: 0.85, push: 1.4, edge: 0.93, descendShare: 0.3 },
   /** 내리꽂기: 그림자가 쫓다가 마지막 lockMs 동안 굳는다. 그림자는 시온의 걸음보다 느리다 */
   plunge: { hopMs: 230, up: 460, lockMs: 460, fallMs: 130, strikeMs: 170, followSpeed: 250, rx: 132, ry: 80, damageScale: 0.85, push: 1.3 },
-  /** 긁어 뿌리는 돌: returns개를 되돌려 맞히면 떨어진다 */
-  gravel: { strikeMs: 70, speed: 620, range: 1100, rx: 40, ry: 32, damageScale: 0.42, returns: 2, returnMs: 1100 },
+  /** 긁어 뿌리는 돌: returns개를 되돌려 맞히면 떨어진다. 마지막 돌을 던진 뒤 lingerMs 동안 벽에 남아 반사탄을 받는다 */
+  gravel: { strikeMs: 70, lingerMs: 560, speed: 620, range: 1100, rx: 40, ry: 32, damageScale: 0.42, returns: 2, returnMs: 650 },
   /** 아지랑이: 세 몸이 벌어져 붙는 간격과, 가짜가 달려 나가는 길이 */
   haze: { spread: 0.44, fakeMs: 460 },
   /** 신호대의 불빛: 이 체력 비율을 넘을 때마다 한 번. litMs가 지나면 불이 켜진다 */

@@ -234,14 +234,18 @@ export class StoneCladPainter {
   }
 
   /** 몸에 붙은 돌: 갈라질수록 작아지고 떨린다. 몸보다 앞이면 앞에, 뒤면 뒤에 그린다 */
-  private drawArmor({ body, height, aim, armor, cast }: CladView, lift: number | undefined, now: number): void {
+  private drawArmor({ body, height, aim, armor, cast, opened }: CladView, lift: number | undefined, now: number): void {
+    const vertical = Math.abs(aim.y) > 0.72 && Math.abs(aim.x) < 0.6;
     for (const part of STONE_PARTS) {
-      const art = this.plates[part], left = armor.mantled || lift === undefined ? 0 : armor.left(part);
+      const art = this.plates[part], left = armor.mantled || opened || lift === undefined ? 0 : armor.left(part);
       art.setVisible(left > 0);
       if (left <= 0) continue;
       const at = this.partAt(part, body, aim, height), { width, forward } = PLACES[part];
       const loose = left < 0.5 ? Math.sin(now / 45) * 2.4 : 0, squeeze = body.sprite.scaleY;
-      art.setPosition(at.x + loose, body.y + (at.y - body.y) * squeeze - lift!).setScale((width / art.width) * (0.72 + 0.28 * left))
+      const px = vertical ? body.x + (at.x - body.x) * 0.55 : at.x;
+      const py = body.y + (at.y - body.y) * squeeze - lift!;
+      const scale = (width / art.width) * (0.72 + 0.28 * left);
+      art.setPosition(px + loose, py).setScale(vertical ? scale * 0.8 : scale, scale)
         .setFlipX(aim.x < 0).setDepth(body.y + (part === 'back' ? 1 : Math.sign(aim.y * forward || 1)));
     }
     this.mantle.setVisible(armor.mantled);

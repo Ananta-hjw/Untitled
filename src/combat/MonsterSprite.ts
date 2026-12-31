@@ -640,6 +640,28 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     return image.setTexture(this.image.texture.key, this.image.frame.name)
       .setPosition(x + this.image.x, y + this.image.y)
       .setOrigin(this.image.originX, this.image.originY).setScale(this.image.scaleX, this.image.scaleY)
+      .setFlipX(this.image.flipX)
+      .setTint(0xbacbe0).setDepth(y).setVisible(true);
+  }
+
+  /** 특정 자세 프레임과 좌우 방향으로 잔상·분신 Image를 갱신한다. */
+  applyPoseAfterimage(image: Phaser.GameObjects.Image, x: number, y: number, name: string, index: number, facingRight: boolean): Phaser.GameObjects.Image {
+    const f = this.frames.get(`${name}-${facingRight ? 'right' : 'left'}-${index}`)
+      ?? this.frames.get(`${name}-down-left-${index}`)
+      ?? this.poseFrame(name, index)?.frame;
+    if (!f) return this.applyAfterimage(image, x, y).setFlipX(!facingRight);
+    const key = this.motionSheet(f);
+    const texture = this.scene.textures.get(key);
+    const source = this.sheetData?.sheets[f.sheet];
+    if (!source) return this.applyAfterimage(image, x, y).setFlipX(!facingRight);
+    const sx = texture.getSourceImage().width / source.width, sy = texture.getSourceImage().height / source.height;
+    const flip = facingRight !== !!f.flip;
+    const originX = (this.kind === 'hagel' || f.flip) && flip ? 1 - f.originX : f.originX;
+    return image.setTexture(texture.key, f.name)
+      .setPosition(x, y)
+      .setOrigin(originX, f.originY)
+      .setScale(this.scale0 * f.scale / sx, this.scale0 * f.scale / sy)
+      .setFlipX(flip)
       .setTint(0xbacbe0).setDepth(y).setVisible(true);
   }
 

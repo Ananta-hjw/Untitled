@@ -236,10 +236,17 @@ export class AbsorbSystem {
     let keep = 0;
     for (let i = 0; i < this.shots.length; i++) {
       const shot = this.shots[i]!;
+      // 벽을 내려온 자에게 되돌린 돌은 지상 장애물 위로 날아 벽에 붙어 기어가는 보스에게 정확히 돌아간다.
+      const airborneReturn = shot.source.kind === 'wall-descender';
+      if (airborneReturn && shot.source.character.alive) {
+        const sc = shot.source.character;
+        const tdx = sc.x - shot.x, tdy = sc.y - shot.y, dist = Math.hypot(tdx, tdy);
+        if (dist > 1) { shot.dx = tdx / dist; shot.dy = tdy / dist; }
+      }
       const step = SHOT_SPEED * dt;
       const nx = shot.x + shot.dx * step;
       const ny = shot.y + shot.dy * step;
-      if (!host.clearPath(shot.x, shot.y, nx, ny) || shot.travelled + step >= SHOT_RANGE) {
+      if ((!airborneReturn && !host.clearPath(shot.x, shot.y, nx, ny)) || shot.travelled + step >= SHOT_RANGE) {
         host.impacts.dust(shot.x, shot.y, 4, time, 28);
         continue;
       }
@@ -248,7 +255,8 @@ export class AbsorbSystem {
       let target: Enemy | undefined;
       for (const enemy of host.enemies) {
         const c = enemy.character;
-        if (c.alive && !enemy.untouchable && !host.shotImmune(enemy) && enemyHitReaches(hitBox, c.x, c.y)) {
+        const canHit = !enemy.untouchable || (airborneReturn && enemy === shot.source);
+        if (c.alive && canHit && !host.shotImmune(enemy) && enemyHitReaches(hitBox, c.x, c.y)) {
           target = enemy;
           break;
         }

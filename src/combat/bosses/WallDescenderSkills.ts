@@ -54,8 +54,8 @@ export interface WallCast {
 export interface WallStone extends Vec { dx: number; dy: number; gone: number; warns: boolean }
 
 const reachable = (hero: Vec, stone: Vec): boolean => Math.abs(hero.x - stone.x) < 220 && Math.abs(hero.y - stone.y) < 170;
-/** 굳은 자리에서 이만에 벗어났어야 아슬아슬하게 피한 것이다 (ms) */
-const NARROW_MS = 320;
+/** 굳은 자리에서 이 안에 벗어났어야 아슬아슬하게 피한 것이다 (ms) */
+const NARROW_MS = 420;
 
 /** 「벽을 내려온 자」 (15장, 규칙은 wallDescender.ts) */
 export class WallDescenderSkills extends SkillCaster<WallCast> {
@@ -111,10 +111,13 @@ export class WallDescenderSkills extends SkillCaster<WallCast> {
   get damageTakenScale(): number { return this.opened ? W.damageTaken.open : W.damageTaken.ground; }
   /** 마지막으로 본 시각 (untouchable은 시각을 받지 않는다) */
   private clock = 0;
+  /** 등장 착지 자세 유지 기한 */
+  private entryUntil = 0;
 
   start(time: number): void {
     this.clock = time;
     this.readyAt = time + W.firstSkillMs;
+    this.entryUntil = time + 420;
     this.body.sprite?.showPose('descender-fall', 0);
   }
 
@@ -164,7 +167,10 @@ export class WallDescenderSkills extends SkillCaster<WallCast> {
     if (!cast || cast.step !== 'strike' && cast.step !== 'windup') return false;
     const { kind } = cast.beats[cast.round]!;
     if (kind === 'claw') this.fall(time, 'parried');
-    else if ((kind === 'rush' || kind === 'haze') && cast.step === 'strike') this.fall(time, 'stopped');
+    else if ((kind === 'rush' || kind === 'haze') && cast.step === 'strike') {
+      this.up = 0;
+      this.fall(time, 'stopped');
+    }
     return true;
   }
 
@@ -220,6 +226,7 @@ export class WallDescenderSkills extends SkillCaster<WallCast> {
   protected override dropped(): void {
     super.dropped();
     this.up = 0;
+    this.body.sprite?.endPose();
     this.painter.settle();
   }
 
@@ -406,7 +413,7 @@ export class WallDescenderSkills extends SkillCaster<WallCast> {
       case 'lamp': return this.crash(cast, turn, elapsed);
       case 'gravel':
         if (!cast.landed) { cast.landed = true; this.throwStone(turn); }
-        if (elapsed >= W.gravel.strikeMs) this.advance(cast, turn);
+        if (elapsed >= (cast.round + 1 < cast.beats.length ? W.gravel.strikeMs : W.gravel.lingerMs)) this.advance(cast, turn);
     }
   }
 
@@ -542,11 +549,20 @@ export class WallDescenderSkills extends SkillCaster<WallCast> {
   private showBodyPose(time: number): void {
     const { cast, body: { sprite } } = this;
     if (!sprite) return;
-    if (this.opened) { sprite.showPose('descender-recoil', 0); return; }
-    if (!cast) return;
+    if (this.entryUntil > 0 && time >= this.entryUntil) {
+      this.entryUntil = 0;
+      sprite.endPose();
+    }
+    if (this.opened) { sprite.showPose('descender-fallen', 0); return; }
+    if (!cast) {
+      if (this.entryUntil === 0) sprite.endPose();
+      return;
+    }
     const elapsed = time - cast.at, kind = cast.beats[cast.round]?.kind;
-    if (cast.step === 'recover') sprite.showPose('descender-lunge', 2);
-    else if (cast.step === 'climb' || cast.step === 'drop') sprite.showPose('descender-lunge', 1);
+    if (cast.step === 'recover') {
+      if (elapsed >= 120) sprite.endPose();
+      else sprite.showPose('descender-lunge', 2);
+    } else if (cast.step === 'climb' || cast.step === 'drop') sprite.showPose('descender-lunge', 1);
     else if (kind === 'claw') sprite.showPose('descender-claw', cast.step === 'windup' ? 0 : elapsed < W.claw.strikeMs * 0.8 ? 1 : 2);
     else if (kind === 'rush' || kind === 'haze') sprite.showPose('descender-lunge', cast.step === 'windup' ? 0 : 1);
     else if (kind === 'gravel') sprite.showPose('descender-claw', cast.step === 'windup' ? 0 : 1);
