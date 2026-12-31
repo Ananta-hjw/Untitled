@@ -17,6 +17,7 @@ import { NORTH_RUINS, NORTH_RUINS_OUTER, RUINS_ENTRY } from './northRuins.ts';
 import { NORTH_RUINS_SANCTUM, NORTH_SANCTUM } from './northSanctum.ts';
 import { MESSENGER_POST } from './messengerPost.ts';
 import { PILGRIM_GORGE, PILGRIM_GORGE_MAP } from './pilgrimGorge.ts';
+import { DRY_GULLY, DRY_GULLY_MAP } from './dryGully.ts';
 import { PLATEAU_FOOT, PLATEAU_FOOT_MAP } from './plateauFoot.ts';
 import { GRABEN, GRABEN_BARRACKS, GRABEN_BARRACKS_MAP, GRABEN_MAP, type GrabenRoomId } from './graben.ts';
 import { GRABEN_STREET, GRABEN_STREET_MAP } from './grabenStreet.ts';
@@ -78,6 +79,7 @@ export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' 
   | 'plateau-foot' | 'graben' | 'graben-street' | 'graben-camp' | GrabenRoomId
   // 13장 (docs/story-part3.md 제13장): 채석장과 옛 갱도, 예전 맵의 금 간 벽 너머
   | 'stone-gorge' | 'old-mine' | 'sunlit-village' | SunlitRoomId | HiddenCaveId
+  | typeof DRY_GULLY
   // 5장 (docs/story-chapter5.md)
   | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | StationOfficeId | ApothecaryId | WhiteSpringRoomId | HospiceRoomId;
 
@@ -427,6 +429,7 @@ export const MAPS = {
   [NORTH_SANCTUM]: NORTH_RUINS_SANCTUM,
   [PILGRIM_GORGE]: PILGRIM_GORGE_MAP,
   [PLATEAU_FOOT]: PLATEAU_FOOT_MAP,
+  [DRY_GULLY]: DRY_GULLY_MAP,
   [GRABEN]: { ...GRABEN_MAP, interactables: [...GRABEN_MAP.interactables, ...closedDoorSpots(GRABEN)] },
   [GRABEN_BARRACKS]: GRABEN_BARRACKS_MAP,
   [GRABEN_STREET]: GRABEN_STREET_MAP,

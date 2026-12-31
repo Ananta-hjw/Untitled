@@ -8,6 +8,8 @@ import { FORK_LILY_GATE, HERB_GARDEN_STAGE, LILY_ROAD_STAGE, SPRING_SOURCE_STAGE
 import { HOSPICE_WARD, HOSPICE_HERB_ROOM, HOSPICE_PRAYER_ROOM } from '../hospiceRooms';
 import { GORGE_EMBERS_STAGE } from './gorgeEmbers';
 import { LINEA_IN_YARD_STAGE, LINEA_WARD_STAGE, WHITE_CART_ARRIVES } from './whiteWard';
+import { DRY_GULLY_ENTRY_STAGE, DRY_GULLY_STAGE } from './dryGully';
+import { SPARROW_MEMOS_STAGE } from './sparrowMemos';
 import { PLATEAU_FOOT_STAGE } from './plateauFoot';
 import { OLD_MINE_STAGE } from './oldMine';
 import { STONE_GORGE_STAGE } from './stoneGorge';
@@ -77,9 +79,10 @@ export const MAP_STAGES: StageRegistry = {
   // 9장 메인 2 「순례자 아랫길」
   'pilgrim-gorge': [GORGE_EMBERS_STAGE, PILGRIM_GORGE_STAGE, IRIS_SCOUT_ART],
   // 11장 「법이 새겨진 도시」 · 12장 「벽 안쪽의 하루」
-  'plateau-foot': [PLATEAU_FOOT_STAGE],
+  'plateau-foot': [PLATEAU_FOOT_STAGE, DRY_GULLY_ENTRY_STAGE],
+  'dry-gully': [DRY_GULLY_STAGE],
   graben: [GRABEN_STAGE],
-  'in-graben-barracks': [GRABEN_BARRACKS_STAGE],
+  'in-graben-barracks': [GRABEN_BARRACKS_STAGE, SPARROW_MEMOS_STAGE],
   'graben-street': [GRABEN_STREET_STAGE],
   'graben-camp': [GRABEN_CAMP_STAGE],
   // 13장 「받침돌 하나」와, 예전 맵의 금 간 벽 너머
