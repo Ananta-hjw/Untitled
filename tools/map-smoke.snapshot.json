@@ -87,7 +87,7 @@
     "waterdrop-mushroom"
    ],
    "spots": [
-    "rowen-brush-hint",
+    "field-light-monolith",
     "south-field-sign"
    ],
    "doors": [],
@@ -119,7 +119,7 @@
    ],
    "spots": [
     "forest-cracked-wall",
-    "rowen-lower-bridge",
+    "forest-void-barrier",
     "west-forest-sign"
    ],
    "doors": [],
@@ -151,7 +151,8 @@
     "stone-sentry"
    ],
    "spots": [
-    "east-stream-sign"
+    "east-stream-sign",
+    "stream-gap-crossing"
    ],
    "doors": [],
    "exits": {
@@ -184,9 +185,7 @@
    ],
    "spots": [
     "east-pass-cracked-wall",
-    "east-pass-sign",
-    "pass-ladder-bottom-hint",
-    "pass-ladder-top"
+    "east-pass-sign"
    ],
    "doors": [],
    "exits": {
@@ -217,8 +216,7 @@
     "ward-beetle"
    ],
    "spots": [
-    "ruins-cracked-wall",
-    "ruins-faint-wall"
+    "ruins-origin-vault"
    ],
    "doors": [],
    "exits": {
@@ -240,7 +238,9 @@
    "map": "north-ruins-sanctum",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "sanctum-void-door"
+   ],
    "doors": [],
    "exits": {
     "north-ruins-outer@1616,2920": null
@@ -269,7 +269,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -303,7 +303,9 @@
     "cliff-hawk",
     "cliff-hawk"
    ],
-   "spots": [],
+   "spots": [
+    "plateau-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-gorge@0,1200": null,
@@ -400,7 +402,9 @@
     "frost-wolf",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "camp-time-vault"
+   ],
    "doors": [],
    "exits": {
     "graben@80,1040": null,
@@ -430,7 +434,9 @@
     "rock-shell",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "gorge-void-rift"
+   ],
    "doors": [],
    "exits": {
     "graben-camp@0,1600": "갇힌 사람들을 두고 갈 수는 없어"
@@ -451,7 +457,9 @@
    "map": "sunlit-village",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
    "doors": [],
    "exits": {
     "graben-camp@0,1250": null
@@ -463,6 +471,27 @@
    },
    "stages": [
     "sunlit-village"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-sunlit-cellar": {
+   "map": "in-sunlit-cellar",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jorn-cellar"
    ],
    "companion": null,
    "shade": false,
@@ -562,6 +591,408 @@
    "shade": false,
    "errors": []
   },
+  "ridge-cave": {
+   "map": "ridge-cave",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "ridge-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "gorge-cave": {
+   "map": "gorge-cave",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "cliff-hawk"
+   ],
+   "spots": [
+    "gorge-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "stream-island": {
+   "map": "stream-island",
+   "npcs": [],
+   "enemies": [
+    "shoal-glider",
+    "shoal-glider"
+   ],
+   "spots": [
+    "stream-island-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "swamp-isle": {
+   "map": "swamp-isle",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "swamp-isle-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "river-ruin": {
+   "map": "river-ruin",
+   "npcs": [],
+   "enemies": [
+    "drifting-weight",
+    "water-magpie"
+   ],
+   "spots": [
+    "river-ruin-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "field-vault": {
+   "map": "field-vault",
+   "npcs": [],
+   "enemies": [
+    "ashen-moth",
+    "moss-statue"
+   ],
+   "spots": [
+    "field-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "island-shrine-vault": {
+   "map": "island-shrine-vault",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "island-shrine-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "backwood-vault": {
+   "map": "backwood-vault",
+   "npcs": [],
+   "enemies": [
+    "channel-keeper",
+    "spring-snail"
+   ],
+   "spots": [
+    "backwood-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "forest-void-nest": {
+   "map": "forest-void-nest",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "forest-void-nest-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "sanctum-archive": {
+   "map": "sanctum-archive",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "sanctum-archive-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "gorge-rift-chamber": {
+   "map": "gorge-rift-chamber",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "gorge-rift-chamber-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "blizzard-echo-vault": {
+   "map": "blizzard-echo-vault",
+   "npcs": [],
+   "enemies": [
+    "frost-bat",
+    "rock-shell"
+   ],
+   "spots": [
+    "blizzard-echo-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "spring-origin-sanctum": {
+   "map": "spring-origin-sanctum",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "spring-origin-sanctum-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "ruins-origin-chamber": {
+   "map": "ruins-origin-chamber",
+   "npcs": [],
+   "enemies": [
+    "moss-statue",
+    "rock-shell"
+   ],
+   "spots": [
+    "ruins-origin-chamber-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "plateau-origin-forge": {
+   "map": "plateau-origin-forge",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "plateau-origin-forge-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "willow-time-vault": {
+   "map": "willow-time-vault",
+   "npcs": [],
+   "enemies": [
+    "channel-keeper",
+    "moss-statue"
+   ],
+   "spots": [
+    "willow-time-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "lily-time-sanctum": {
+   "map": "lily-time-sanctum",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "lily-time-sanctum-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "camp-time-armory": {
+   "map": "camp-time-armory",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "camp-time-armory-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "reed-swamp": {
    "map": "reed-swamp",
    "npcs": [],
@@ -572,7 +1003,7 @@
     "swamp-lurker"
    ],
    "spots": [
-    "swamp-deck-winch",
+    "swamp-gap-crossing",
     "swamp-gate-latch"
    ],
    "doors": [],
@@ -625,7 +1056,8 @@
     "mist-phantom"
    ],
    "spots": [
-    "island-boat"
+    "island-boat",
+    "island-light-seal"
    ],
    "doors": [],
    "exits": {},
@@ -741,7 +1173,9 @@
     "shoal-toad",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "willow-time-gate"
+   ],
    "doors": [],
    "exits": {
     "willow-village@1110,1990": null
@@ -826,7 +1260,9 @@
     "spring-snail",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "backwood-light-arch"
+   ],
    "doors": [],
    "exits": {
     "pond-village@1000,2180": null
@@ -980,7 +1416,7 @@
     "rock-shell"
    ],
    "spots": [
-    "pass-frozen-chasm"
+    "blizzard-origin-seal"
    ],
    "doors": [],
    "exits": {
@@ -1034,7 +1470,9 @@
     "water-magpie",
     "water-magpie"
    ],
-   "spots": [],
+   "spots": [
+    "lily-time-arch"
+   ],
    "doors": [],
    "exits": {
     "white-spring-fork@0,1000": null,
@@ -1228,7 +1666,9 @@
     "spring-snail",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "spring-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "white-spring-hospice@1580,2180": null
@@ -1881,7 +2321,7 @@
     "waterdrop-mushroom"
    ],
    "spots": [
-    "rowen-brush-hint",
+    "field-light-monolith",
     "south-field-sign"
    ],
    "doors": [],
@@ -1913,7 +2353,7 @@
    ],
    "spots": [
     "forest-cracked-wall",
-    "rowen-lower-bridge",
+    "forest-void-barrier",
     "west-forest-sign"
    ],
    "doors": [],
@@ -1945,7 +2385,8 @@
     "stone-sentry"
    ],
    "spots": [
-    "east-stream-sign"
+    "east-stream-sign",
+    "stream-gap-crossing"
    ],
    "doors": [],
    "exits": {
@@ -1978,9 +2419,7 @@
    ],
    "spots": [
     "east-pass-cracked-wall",
-    "east-pass-sign",
-    "pass-ladder-bottom-hint",
-    "pass-ladder-top"
+    "east-pass-sign"
    ],
    "doors": [],
    "exits": {
@@ -2011,8 +2450,7 @@
     "ward-beetle"
    ],
    "spots": [
-    "ruins-cracked-wall",
-    "ruins-faint-wall"
+    "ruins-origin-vault"
    ],
    "doors": [],
    "exits": {
@@ -2034,7 +2472,9 @@
    "map": "north-ruins-sanctum",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "sanctum-void-door"
+   ],
    "doors": [],
    "exits": {
     "north-ruins-outer@1616,2920": null
@@ -2063,7 +2503,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -2097,7 +2537,9 @@
     "cliff-hawk",
     "cliff-hawk"
    ],
-   "spots": [],
+   "spots": [
+    "plateau-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-gorge@0,1200": null,
@@ -2194,7 +2636,9 @@
     "frost-wolf",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "camp-time-vault"
+   ],
    "doors": [],
    "exits": {
     "graben@80,1040": null,
@@ -2224,7 +2668,9 @@
     "rock-shell",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "gorge-void-rift"
+   ],
    "doors": [],
    "exits": {
     "graben-camp@0,1600": "갇힌 사람들을 두고 갈 수는 없어"
@@ -2245,7 +2691,9 @@
    "map": "sunlit-village",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
    "doors": [],
    "exits": {
     "graben-camp@0,1250": null
@@ -2257,6 +2705,27 @@
    },
    "stages": [
     "sunlit-village"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-sunlit-cellar": {
+   "map": "in-sunlit-cellar",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jorn-cellar"
    ],
    "companion": null,
    "shade": false,
@@ -2356,6 +2825,408 @@
    "shade": false,
    "errors": []
   },
+  "ridge-cave": {
+   "map": "ridge-cave",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "ridge-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "gorge-cave": {
+   "map": "gorge-cave",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "cliff-hawk"
+   ],
+   "spots": [
+    "gorge-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "stream-island": {
+   "map": "stream-island",
+   "npcs": [],
+   "enemies": [
+    "shoal-glider",
+    "shoal-glider"
+   ],
+   "spots": [
+    "stream-island-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "swamp-isle": {
+   "map": "swamp-isle",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "swamp-isle-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "river-ruin": {
+   "map": "river-ruin",
+   "npcs": [],
+   "enemies": [
+    "drifting-weight",
+    "water-magpie"
+   ],
+   "spots": [
+    "river-ruin-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "field-vault": {
+   "map": "field-vault",
+   "npcs": [],
+   "enemies": [
+    "ashen-moth",
+    "moss-statue"
+   ],
+   "spots": [
+    "field-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "island-shrine-vault": {
+   "map": "island-shrine-vault",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "island-shrine-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "backwood-vault": {
+   "map": "backwood-vault",
+   "npcs": [],
+   "enemies": [
+    "channel-keeper",
+    "spring-snail"
+   ],
+   "spots": [
+    "backwood-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "forest-void-nest": {
+   "map": "forest-void-nest",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "forest-void-nest-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "sanctum-archive": {
+   "map": "sanctum-archive",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "sanctum-archive-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "gorge-rift-chamber": {
+   "map": "gorge-rift-chamber",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "gorge-rift-chamber-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "blizzard-echo-vault": {
+   "map": "blizzard-echo-vault",
+   "npcs": [],
+   "enemies": [
+    "frost-bat",
+    "rock-shell"
+   ],
+   "spots": [
+    "blizzard-echo-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "spring-origin-sanctum": {
+   "map": "spring-origin-sanctum",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "spring-origin-sanctum-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "ruins-origin-chamber": {
+   "map": "ruins-origin-chamber",
+   "npcs": [],
+   "enemies": [
+    "moss-statue",
+    "rock-shell"
+   ],
+   "spots": [
+    "ruins-origin-chamber-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "plateau-origin-forge": {
+   "map": "plateau-origin-forge",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "plateau-origin-forge-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "willow-time-vault": {
+   "map": "willow-time-vault",
+   "npcs": [],
+   "enemies": [
+    "channel-keeper",
+    "moss-statue"
+   ],
+   "spots": [
+    "willow-time-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "lily-time-sanctum": {
+   "map": "lily-time-sanctum",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "lily-time-sanctum-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "camp-time-armory": {
+   "map": "camp-time-armory",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "camp-time-armory-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "reed-swamp": {
    "map": "reed-swamp",
    "npcs": [],
@@ -2366,7 +3237,7 @@
     "swamp-lurker"
    ],
    "spots": [
-    "swamp-deck-winch",
+    "swamp-gap-crossing",
     "swamp-gate-latch"
    ],
    "doors": [],
@@ -2419,7 +3290,8 @@
     "mist-phantom"
    ],
    "spots": [
-    "island-boat"
+    "island-boat",
+    "island-light-seal"
    ],
    "doors": [],
    "exits": {},
@@ -2535,7 +3407,9 @@
     "shoal-toad",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "willow-time-gate"
+   ],
    "doors": [],
    "exits": {
     "willow-village@1110,1990": null
@@ -2620,7 +3494,9 @@
     "spring-snail",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "backwood-light-arch"
+   ],
    "doors": [],
    "exits": {
     "pond-village@1000,2180": null
@@ -2774,7 +3650,7 @@
     "rock-shell"
    ],
    "spots": [
-    "pass-frozen-chasm"
+    "blizzard-origin-seal"
    ],
    "doors": [],
    "exits": {
@@ -2828,7 +3704,9 @@
     "water-magpie",
     "water-magpie"
    ],
-   "spots": [],
+   "spots": [
+    "lily-time-arch"
+   ],
    "doors": [],
    "exits": {
     "white-spring-fork@0,1000": null,
@@ -3022,7 +3900,9 @@
     "spring-snail",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "spring-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "white-spring-hospice@1580,2180": null
@@ -3679,7 +4559,7 @@
     "waterdrop-mushroom"
    ],
    "spots": [
-    "rowen-brush-hint",
+    "field-light-monolith",
     "south-field-sign"
    ],
    "doors": [],
@@ -3711,7 +4591,7 @@
    ],
    "spots": [
     "forest-cracked-wall",
-    "rowen-lower-bridge",
+    "forest-void-barrier",
     "west-forest-sign"
    ],
    "doors": [],
@@ -3743,7 +4623,8 @@
     "stone-sentry"
    ],
    "spots": [
-    "east-stream-sign"
+    "east-stream-sign",
+    "stream-gap-crossing"
    ],
    "doors": [],
    "exits": {
@@ -3776,9 +4657,7 @@
    ],
    "spots": [
     "east-pass-cracked-wall",
-    "east-pass-sign",
-    "pass-ladder-bottom-hint",
-    "pass-ladder-top"
+    "east-pass-sign"
    ],
    "doors": [],
    "exits": {
@@ -3809,8 +4688,7 @@
     "ward-beetle"
    ],
    "spots": [
-    "ruins-cracked-wall",
-    "ruins-faint-wall"
+    "ruins-origin-vault"
    ],
    "doors": [],
    "exits": {
@@ -3832,7 +4710,9 @@
    "map": "north-ruins-sanctum",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "sanctum-void-door"
+   ],
    "doors": [],
    "exits": {
     "north-ruins-outer@1616,2920": null
@@ -3861,7 +4741,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -3895,7 +4775,9 @@
     "cliff-hawk",
     "cliff-hawk"
    ],
-   "spots": [],
+   "spots": [
+    "plateau-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-gorge@0,1200": null,
@@ -3992,7 +4874,9 @@
     "frost-wolf",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "camp-time-vault"
+   ],
    "doors": [],
    "exits": {
     "graben@80,1040": null,
@@ -4022,7 +4906,9 @@
     "rock-shell",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "gorge-void-rift"
+   ],
    "doors": [],
    "exits": {
     "graben-camp@0,1600": "갇힌 사람들을 두고 갈 수는 없어"
@@ -4043,7 +4929,9 @@
    "map": "sunlit-village",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
    "doors": [],
    "exits": {
     "graben-camp@0,1250": null
@@ -4055,6 +4943,27 @@
    },
    "stages": [
     "sunlit-village"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-sunlit-cellar": {
+   "map": "in-sunlit-cellar",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jorn-cellar"
    ],
    "companion": null,
    "shade": false,
@@ -4154,6 +5063,408 @@
    "shade": false,
    "errors": []
   },
+  "ridge-cave": {
+   "map": "ridge-cave",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "ridge-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "gorge-cave": {
+   "map": "gorge-cave",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "cliff-hawk"
+   ],
+   "spots": [
+    "gorge-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "stream-island": {
+   "map": "stream-island",
+   "npcs": [],
+   "enemies": [
+    "shoal-glider",
+    "shoal-glider"
+   ],
+   "spots": [
+    "stream-island-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "swamp-isle": {
+   "map": "swamp-isle",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "swamp-isle-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "river-ruin": {
+   "map": "river-ruin",
+   "npcs": [],
+   "enemies": [
+    "drifting-weight",
+    "water-magpie"
+   ],
+   "spots": [
+    "river-ruin-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "field-vault": {
+   "map": "field-vault",
+   "npcs": [],
+   "enemies": [
+    "ashen-moth",
+    "moss-statue"
+   ],
+   "spots": [
+    "field-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "island-shrine-vault": {
+   "map": "island-shrine-vault",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "island-shrine-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "backwood-vault": {
+   "map": "backwood-vault",
+   "npcs": [],
+   "enemies": [
+    "channel-keeper",
+    "spring-snail"
+   ],
+   "spots": [
+    "backwood-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "forest-void-nest": {
+   "map": "forest-void-nest",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "forest-void-nest-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "sanctum-archive": {
+   "map": "sanctum-archive",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "sanctum-archive-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "gorge-rift-chamber": {
+   "map": "gorge-rift-chamber",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "gorge-rift-chamber-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "blizzard-echo-vault": {
+   "map": "blizzard-echo-vault",
+   "npcs": [],
+   "enemies": [
+    "frost-bat",
+    "rock-shell"
+   ],
+   "spots": [
+    "blizzard-echo-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "spring-origin-sanctum": {
+   "map": "spring-origin-sanctum",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "spring-origin-sanctum-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "ruins-origin-chamber": {
+   "map": "ruins-origin-chamber",
+   "npcs": [],
+   "enemies": [
+    "moss-statue",
+    "rock-shell"
+   ],
+   "spots": [
+    "ruins-origin-chamber-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "plateau-origin-forge": {
+   "map": "plateau-origin-forge",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "plateau-origin-forge-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "willow-time-vault": {
+   "map": "willow-time-vault",
+   "npcs": [],
+   "enemies": [
+    "channel-keeper",
+    "moss-statue"
+   ],
+   "spots": [
+    "willow-time-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "lily-time-sanctum": {
+   "map": "lily-time-sanctum",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "lily-time-sanctum-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "camp-time-armory": {
+   "map": "camp-time-armory",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "camp-time-armory-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "reed-swamp": {
    "map": "reed-swamp",
    "npcs": [],
@@ -4164,7 +5475,7 @@
     "swamp-lurker"
    ],
    "spots": [
-    "swamp-deck-winch",
+    "swamp-gap-crossing",
     "swamp-gate-latch"
    ],
    "doors": [],
@@ -4217,7 +5528,8 @@
     "mist-phantom"
    ],
    "spots": [
-    "island-boat"
+    "island-boat",
+    "island-light-seal"
    ],
    "doors": [],
    "exits": {},
@@ -4336,7 +5648,9 @@
     "shoal-toad",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "willow-time-gate"
+   ],
    "doors": [],
    "exits": {
     "willow-village@1110,1990": null
@@ -4421,7 +5735,9 @@
     "spring-snail",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "backwood-light-arch"
+   ],
    "doors": [],
    "exits": {
     "pond-village@1000,2180": null
@@ -4575,7 +5891,7 @@
     "rock-shell"
    ],
    "spots": [
-    "pass-frozen-chasm"
+    "blizzard-origin-seal"
    ],
    "doors": [],
    "exits": {
@@ -4629,7 +5945,9 @@
     "water-magpie",
     "water-magpie"
    ],
-   "spots": [],
+   "spots": [
+    "lily-time-arch"
+   ],
    "doors": [],
    "exits": {
     "white-spring-fork@0,1000": null,
@@ -4823,7 +6141,9 @@
     "spring-snail",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "spring-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "white-spring-hospice@1580,2180": null
@@ -5503,7 +6823,7 @@
     "waterdrop-mushroom"
    ],
    "spots": [
-    "rowen-brush-hint",
+    "field-light-monolith",
     "south-field-sign"
    ],
    "doors": [],
@@ -5535,7 +6855,7 @@
    ],
    "spots": [
     "forest-cracked-wall",
-    "rowen-lower-bridge",
+    "forest-void-barrier",
     "west-forest-sign"
    ],
    "doors": [],
@@ -5567,7 +6887,8 @@
     "stone-sentry"
    ],
    "spots": [
-    "east-stream-sign"
+    "east-stream-sign",
+    "stream-gap-crossing"
    ],
    "doors": [],
    "exits": {
@@ -5600,9 +6921,7 @@
    ],
    "spots": [
     "east-pass-cracked-wall",
-    "east-pass-sign",
-    "pass-ladder-bottom-hint",
-    "pass-ladder-top"
+    "east-pass-sign"
    ],
    "doors": [],
    "exits": {
@@ -5633,8 +6952,7 @@
     "ward-beetle"
    ],
    "spots": [
-    "ruins-cracked-wall",
-    "ruins-faint-wall"
+    "ruins-origin-vault"
    ],
    "doors": [],
    "exits": {
@@ -5656,7 +6974,9 @@
    "map": "north-ruins-sanctum",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "sanctum-void-door"
+   ],
    "doors": [],
    "exits": {
     "north-ruins-outer@1616,2920": null
@@ -5685,7 +7005,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -5719,7 +7039,9 @@
     "cliff-hawk",
     "cliff-hawk"
    ],
-   "spots": [],
+   "spots": [
+    "plateau-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-gorge@0,1200": null,
@@ -5816,7 +7138,9 @@
     "frost-wolf",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "camp-time-vault"
+   ],
    "doors": [],
    "exits": {
     "graben@80,1040": null,
@@ -5846,7 +7170,9 @@
     "rock-shell",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "gorge-void-rift"
+   ],
    "doors": [],
    "exits": {
     "graben-camp@0,1600": "갇힌 사람들을 두고 갈 수는 없어"
@@ -5867,7 +7193,9 @@
    "map": "sunlit-village",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
    "doors": [],
    "exits": {
     "graben-camp@0,1250": null
@@ -5879,6 +7207,27 @@
    },
    "stages": [
     "sunlit-village"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-sunlit-cellar": {
+   "map": "in-sunlit-cellar",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jorn-cellar"
    ],
    "companion": null,
    "shade": false,
@@ -5978,6 +7327,408 @@
    "shade": false,
    "errors": []
   },
+  "ridge-cave": {
+   "map": "ridge-cave",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "ridge-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "gorge-cave": {
+   "map": "gorge-cave",
+   "npcs": [],
+   "enemies": [
+    "ash-roller",
+    "cliff-hawk"
+   ],
+   "spots": [
+    "gorge-cave-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "stream-island": {
+   "map": "stream-island",
+   "npcs": [],
+   "enemies": [
+    "shoal-glider",
+    "shoal-glider"
+   ],
+   "spots": [
+    "stream-island-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "swamp-isle": {
+   "map": "swamp-isle",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "swamp-isle-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "river-ruin": {
+   "map": "river-ruin",
+   "npcs": [],
+   "enemies": [
+    "drifting-weight",
+    "water-magpie"
+   ],
+   "spots": [
+    "river-ruin-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "field-vault": {
+   "map": "field-vault",
+   "npcs": [],
+   "enemies": [
+    "ashen-moth",
+    "moss-statue"
+   ],
+   "spots": [
+    "field-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "island-shrine-vault": {
+   "map": "island-shrine-vault",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "island-shrine-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "backwood-vault": {
+   "map": "backwood-vault",
+   "npcs": [],
+   "enemies": [
+    "channel-keeper",
+    "spring-snail"
+   ],
+   "spots": [
+    "backwood-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "forest-void-nest": {
+   "map": "forest-void-nest",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "forest-void-nest-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "sanctum-archive": {
+   "map": "sanctum-archive",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "sanctum-archive-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "gorge-rift-chamber": {
+   "map": "gorge-rift-chamber",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "gorge-rift-chamber-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "blizzard-echo-vault": {
+   "map": "blizzard-echo-vault",
+   "npcs": [],
+   "enemies": [
+    "frost-bat",
+    "rock-shell"
+   ],
+   "spots": [
+    "blizzard-echo-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "spring-origin-sanctum": {
+   "map": "spring-origin-sanctum",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "spring-origin-sanctum-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "ruins-origin-chamber": {
+   "map": "ruins-origin-chamber",
+   "npcs": [],
+   "enemies": [
+    "moss-statue",
+    "rock-shell"
+   ],
+   "spots": [
+    "ruins-origin-chamber-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "plateau-origin-forge": {
+   "map": "plateau-origin-forge",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "plateau-origin-forge-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "willow-time-vault": {
+   "map": "willow-time-vault",
+   "npcs": [],
+   "enemies": [
+    "channel-keeper",
+    "moss-statue"
+   ],
+   "spots": [
+    "willow-time-vault-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "lily-time-sanctum": {
+   "map": "lily-time-sanctum",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "lily-time-sanctum-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "camp-time-armory": {
+   "map": "camp-time-armory",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "camp-time-armory-way-out"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "hidden-cache"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "reed-swamp": {
    "map": "reed-swamp",
    "npcs": [],
@@ -5988,7 +7739,7 @@
     "swamp-lurker"
    ],
    "spots": [
-    "swamp-deck-winch",
+    "swamp-gap-crossing",
     "swamp-gate-latch"
    ],
    "doors": [],
@@ -6041,7 +7792,8 @@
     "mist-phantom"
    ],
    "spots": [
-    "island-boat"
+    "island-boat",
+    "island-light-seal"
    ],
    "doors": [],
    "exits": {},
@@ -6157,7 +7909,9 @@
     "shoal-toad",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "willow-time-gate"
+   ],
    "doors": [],
    "exits": {
     "willow-village@1110,1990": null
@@ -6249,7 +8003,9 @@
     "spring-snail",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "backwood-light-arch"
+   ],
    "doors": [],
    "exits": {
     "pond-village@1000,2180": null
@@ -6406,7 +8162,7 @@
     "rock-shell"
    ],
    "spots": [
-    "pass-frozen-chasm"
+    "blizzard-origin-seal"
    ],
    "doors": [],
    "exits": {
@@ -6460,7 +8216,9 @@
     "water-magpie",
     "water-magpie"
    ],
-   "spots": [],
+   "spots": [
+    "lily-time-arch"
+   ],
    "doors": [],
    "exits": {
     "white-spring-fork@0,1000": null,
@@ -6654,7 +8412,9 @@
     "spring-snail",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "spring-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "white-spring-hospice@1580,2180": null
@@ -7268,7 +9028,8 @@
     "stone-sentry"
    ],
    "spots": [
-    "east-stream-sign"
+    "east-stream-sign",
+    "stream-gap-crossing"
    ],
    "doors": [],
    "exits": {
@@ -7373,7 +9134,7 @@
     "waterdrop-mushroom"
    ],
    "spots": [
-    "rowen-brush-hint",
+    "field-light-monolith",
     "south-field-sign"
    ],
    "doors": [],
@@ -7810,7 +9571,7 @@
     "waterdrop-mushroom"
    ],
    "spots": [
-    "rowen-brush-hint",
+    "field-light-monolith",
     "south-field-sign"
    ],
    "doors": [],
@@ -7891,7 +9652,7 @@
    ],
    "spots": [
     "forest-cracked-wall",
-    "rowen-lower-bridge",
+    "forest-void-barrier",
     "west-forest-sign"
    ],
    "doors": [],
@@ -8146,7 +9907,8 @@
     "stone-sentry"
    ],
    "spots": [
-    "east-stream-sign"
+    "east-stream-sign",
+    "stream-gap-crossing"
    ],
    "doors": [],
    "exits": {
@@ -8484,7 +10246,7 @@
    "enemies": [],
    "spots": [
     "story-bell-clapper",
-    "swamp-deck-winch",
+    "swamp-gap-crossing",
     "swamp-gate-latch"
    ],
    "doors": [],
@@ -8510,7 +10272,7 @@
    ],
    "enemies": [],
    "spots": [
-    "swamp-deck-winch",
+    "swamp-gap-crossing",
     "swamp-gate-latch"
    ],
    "doors": [],
@@ -8538,7 +10300,8 @@
     "mist-phantom"
    ],
    "spots": [
-    "island-boat"
+    "island-boat",
+    "island-light-seal"
    ],
    "doors": [],
    "exits": {},
@@ -8612,7 +10375,8 @@
     "mist-phantom"
    ],
    "spots": [
-    "island-boat"
+    "island-boat",
+    "island-light-seal"
    ],
    "doors": [],
    "exits": {},
@@ -8779,7 +10543,9 @@
     "shoal-toad",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "willow-time-gate"
+   ],
    "doors": [],
    "exits": {
     "willow-village@1110,1990": null
@@ -9191,7 +10957,9 @@
     "shoal-toad",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "willow-time-gate"
+   ],
    "doors": [],
    "exits": {
     "willow-village@1110,1990": null
@@ -9299,7 +11067,9 @@
     "spring-snail",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "backwood-light-arch"
+   ],
    "doors": [],
    "exits": {
     "pond-village@1000,2180": null
@@ -9935,7 +11705,7 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "pass-frozen-chasm"
+    "blizzard-origin-seal"
    ],
    "doors": [],
    "exits": {
@@ -10003,7 +11773,7 @@
     "rock-shell"
    ],
    "spots": [
-    "pass-frozen-chasm",
+    "blizzard-origin-seal",
     "story-frozen-ford"
    ],
    "doors": [],
@@ -10030,7 +11800,7 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "pass-frozen-chasm"
+    "blizzard-origin-seal"
    ],
    "doors": [],
    "exits": {
@@ -10064,7 +11834,7 @@
     "rock-shell"
    ],
    "spots": [
-    "pass-frozen-chasm"
+    "blizzard-origin-seal"
    ],
    "doors": [],
    "exits": {
@@ -10126,7 +11896,7 @@
     "rock-shell"
    ],
    "spots": [
-    "pass-frozen-chasm"
+    "blizzard-origin-seal"
    ],
    "doors": [],
    "exits": {
@@ -10185,7 +11955,7 @@
     "rock-shell"
    ],
    "spots": [
-    "pass-frozen-chasm"
+    "blizzard-origin-seal"
    ],
    "doors": [],
    "exits": {
@@ -10304,7 +12074,9 @@
     "water-magpie",
     "water-magpie"
    ],
-   "spots": [],
+   "spots": [
+    "lily-time-arch"
+   ],
    "doors": [],
    "exits": {
     "white-spring-fork@0,1000": null,
@@ -10340,7 +12112,9 @@
     "water-magpie",
     "water-magpie"
    ],
-   "spots": [],
+   "spots": [
+    "lily-time-arch"
+   ],
    "doors": [],
    "exits": {
     "white-spring-fork@0,1000": null,
@@ -10617,7 +12391,9 @@
     "water-magpie",
     "water-magpie"
    ],
-   "spots": [],
+   "spots": [
+    "lily-time-arch"
+   ],
    "doors": [],
    "exits": {
     "white-spring-fork@0,1000": null,
@@ -10728,7 +12504,9 @@
     "spring-snail",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "spring-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "white-spring-hospice@1580,2180": null
@@ -10762,7 +12540,9 @@
     "spring-snail",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "spring-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "white-spring-hospice@1580,2180": null
@@ -10817,7 +12597,9 @@
    "map": "spring-source",
    "npcs": [],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "spring-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "white-spring-hospice@1580,2180": null
@@ -10848,7 +12630,9 @@
     "spring-snail",
     "spring-snail"
    ],
-   "spots": [],
+   "spots": [
+    "spring-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "white-spring-hospice@1580,2180": null
@@ -11325,7 +13109,8 @@
    ],
    "spots": [
     "east-stream-sign",
-    "story-rowen-hill"
+    "story-rowen-hill",
+    "stream-gap-crossing"
    ],
    "doors": [],
    "exits": {
@@ -12858,8 +14643,7 @@
     "ward-beetle"
    ],
    "spots": [
-    "ruins-cracked-wall",
-    "ruins-faint-wall"
+    "ruins-origin-vault"
    ],
    "doors": [],
    "exits": {
@@ -12925,8 +14709,7 @@
     "ward-beetle"
    ],
    "spots": [
-    "ruins-cracked-wall",
-    "ruins-faint-wall"
+    "ruins-origin-vault"
    ],
    "doors": [],
    "exits": {
@@ -12961,8 +14744,7 @@
     "ward-beetle"
    ],
    "spots": [
-    "ruins-cracked-wall",
-    "ruins-faint-wall"
+    "ruins-origin-vault"
    ],
    "doors": [],
    "exits": {
@@ -12996,8 +14778,7 @@
     "ward-beetle"
    ],
    "spots": [
-    "ruins-cracked-wall",
-    "ruins-faint-wall",
+    "ruins-origin-vault",
     "story-ruins-pulley"
    ],
    "doors": [],
@@ -13033,8 +14814,7 @@
    ],
    "spots": [
     "rest-ruins",
-    "ruins-cracked-wall",
-    "ruins-faint-wall",
+    "ruins-origin-vault",
     "story-ancient-ore-2",
     "story-door-statue-0",
     "story-door-statue-1",
@@ -13073,8 +14853,7 @@
    ],
    "spots": [
     "rest-ruins",
-    "ruins-cracked-wall",
-    "ruins-faint-wall"
+    "ruins-origin-vault"
    ],
    "doors": [],
    "exits": {
@@ -13171,6 +14950,7 @@
    "npcs": [],
    "enemies": [],
    "spots": [
+    "sanctum-void-door",
     "story-stair-marks"
    ],
    "doors": [],
@@ -13204,8 +14984,7 @@
    ],
    "spots": [
     "rest-ruins",
-    "ruins-cracked-wall",
-    "ruins-faint-wall"
+    "ruins-origin-vault"
    ],
    "doors": [],
    "exits": {
@@ -13233,7 +15012,9 @@
     "moss-statue",
     "ward-beetle"
    ],
-   "spots": [],
+   "spots": [
+    "sanctum-void-door"
+   ],
    "doors": [],
    "exits": {
     "north-ruins-outer@1616,2920": null
@@ -13257,6 +15038,7 @@
    "npcs": [],
    "enemies": [],
    "spots": [
+    "sanctum-void-door",
     "story-door-socket-0",
     "story-door-socket-1",
     "story-door-socket-2",
@@ -13287,6 +15069,7 @@
    ],
    "enemies": [],
    "spots": [
+    "sanctum-void-door",
     "story-sanctum-pillar"
    ],
    "doors": [],
@@ -13314,6 +15097,7 @@
    ],
    "enemies": [],
    "spots": [
+    "sanctum-void-door",
     "story-kneeling-warden"
    ],
    "doors": [],
@@ -13414,7 +15198,8 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "orwen-asleep"
+    "orwen-asleep",
+    "sanctum-void-door"
    ],
    "doors": [],
    "exits": {
@@ -13462,7 +15247,8 @@
    "npcs": [],
    "enemies": [],
    "spots": [
-    "orwen-asleep"
+    "orwen-asleep",
+    "sanctum-void-door"
    ],
    "doors": [],
    "exits": {
@@ -13495,8 +15281,7 @@
    ],
    "spots": [
     "rest-ruins",
-    "ruins-cracked-wall",
-    "ruins-faint-wall"
+    "ruins-origin-vault"
    ],
    "doors": [],
    "exits": {
@@ -13730,8 +15515,6 @@
    "spots": [
     "east-pass-cracked-wall",
     "east-pass-sign",
-    "pass-ladder-bottom-hint",
-    "pass-ladder-top",
     "story-dor-tea"
    ],
    "doors": [],
@@ -13877,7 +15660,7 @@
     "swamp-lurker"
    ],
    "spots": [
-    "swamp-deck-winch",
+    "swamp-gap-crossing",
     "swamp-gate-latch"
    ],
    "doors": [],
@@ -14010,7 +15793,7 @@
    ],
    "spots": [
     "story-log-jam",
-    "swamp-deck-winch",
+    "swamp-gap-crossing",
     "swamp-gate-latch"
    ],
    "doors": [],
@@ -14045,7 +15828,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -14110,7 +15893,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -14151,7 +15934,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -14193,7 +15976,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -14233,7 +16016,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -14274,7 +16057,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -14431,7 +16214,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -14478,7 +16261,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -14514,7 +16297,7 @@
    ],
    "enemies": [],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -14557,7 +16340,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -14671,7 +16454,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -15075,7 +16858,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -15291,7 +17074,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -15350,6 +17133,7 @@
    "npcs": [],
    "enemies": [],
    "spots": [
+    "plateau-origin-gate",
     "story-wall-tracks"
    ],
    "doors": [],
@@ -15384,7 +17168,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -15424,7 +17208,9 @@
     "cliff-hawk",
     "cliff-hawk"
    ],
-   "spots": [],
+   "spots": [
+    "plateau-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-gorge@0,1200": "다친 사람들을 두고 갈 수는 없어",
@@ -15453,6 +17239,7 @@
    ],
    "enemies": [],
    "spots": [
+    "plateau-origin-gate",
     "story-mirror-signal"
    ],
    "doors": [],
@@ -15482,7 +17269,9 @@
     "iris[target]"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "plateau-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-gorge@0,1200": "다친 사람들을 두고 갈 수는 없어",
@@ -15511,7 +17300,9 @@
     "kairen[progress]"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "plateau-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-gorge@0,1200": "방패선을 두고 갈 수는 없어",
@@ -15576,7 +17367,9 @@
     "cliff-hawk",
     "cliff-hawk"
    ],
-   "spots": [],
+   "spots": [
+    "plateau-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-gorge@0,1200": null,
@@ -15731,7 +17524,9 @@
     "cliff-hawk",
     "cliff-hawk"
    ],
-   "spots": [],
+   "spots": [
+    "plateau-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-gorge@0,1200": null,
@@ -15790,7 +17585,7 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-broken-bridge",
+    "gorge-cracked-wall",
     "gorge-ladder-bottom-hint",
     "gorge-ladder-top",
     "gorge-plateau-path",
@@ -15914,7 +17709,9 @@
     "cliff-hawk",
     "cliff-hawk"
    ],
-   "spots": [],
+   "spots": [
+    "plateau-origin-gate"
+   ],
    "doors": [],
    "exits": {
     "pilgrim-gorge@0,1200": null,
@@ -15977,6 +17774,7 @@
     "rock-shell"
    ],
    "spots": [
+    "camp-time-vault",
     "story-roster-blanks"
    ],
    "doors": [],
@@ -16045,7 +17843,9 @@
     "toma"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "camp-time-vault"
+   ],
    "doors": [],
    "exits": {
     "graben@80,1040": "야영지 방책의 틈을 두고 갈 수는 없어",
@@ -16305,7 +18105,9 @@
     "frost-wolf",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "camp-time-vault"
+   ],
    "doors": [],
    "exits": {
     "graben@80,1040": null,
@@ -16398,7 +18200,9 @@
     "frost-wolf",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "camp-time-vault"
+   ],
    "doors": [],
    "exits": {
     "graben@80,1040": null,
@@ -16434,7 +18238,9 @@
     "rock-shell",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "gorge-void-rift"
+   ],
    "doors": [],
    "exits": {
     "graben-camp@0,1600": "갇힌 사람들을 두고 갈 수는 없어"
@@ -16498,7 +18304,9 @@
     "frost-wolf",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "camp-time-vault"
+   ],
    "doors": [],
    "exits": {
     "graben@80,1040": null,
@@ -16527,7 +18335,9 @@
     "kairen[progress]"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "gorge-void-rift"
+   ],
    "doors": [],
    "exits": {
     "graben-camp@0,1600": "갇힌 사람들을 두고 갈 수는 없어"
@@ -16561,7 +18371,9 @@
     "rock-shell",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "gorge-void-rift"
+   ],
    "doors": [],
    "exits": {
     "graben-camp@0,1600": null
@@ -16596,7 +18408,9 @@
     "frost-wolf",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "camp-time-vault"
+   ],
    "doors": [],
    "exits": {
     "graben@80,1040": null,
@@ -16630,7 +18444,9 @@
     "rock-shell",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "gorge-void-rift"
+   ],
    "doors": [],
    "exits": {
     "graben-camp@0,1600": null
@@ -16665,6 +18481,7 @@
     "rock-shell"
    ],
    "spots": [
+    "gorge-void-rift",
     "story-mine-wall"
    ],
    "doors": [],
@@ -16754,7 +18571,8 @@
     "rock-shell"
    ],
    "spots": [
-    "gorge-mine-door"
+    "gorge-mine-door",
+    "gorge-void-rift"
    ],
    "doors": [],
    "exits": {
@@ -16788,7 +18606,8 @@
    ],
    "enemies": [],
    "spots": [
-    "gorge-mine-door"
+    "gorge-mine-door",
+    "gorge-void-rift"
    ],
    "doors": [],
    "exits": {
@@ -16844,7 +18663,8 @@
    ],
    "enemies": [],
    "spots": [
-    "gorge-mine-door"
+    "gorge-mine-door",
+    "gorge-void-rift"
    ],
    "doors": [],
    "exits": {
@@ -16881,6 +18701,7 @@
    ],
    "spots": [
     "gorge-mine-door",
+    "gorge-void-rift",
     "story-stone-tower"
    ],
    "doors": [],
@@ -16971,7 +18792,9 @@
     "frost-wolf",
     "rock-shell"
    ],
-   "spots": [],
+   "spots": [
+    "camp-time-vault"
+   ],
    "doors": [],
    "exits": {
     "graben@80,1040": null,
@@ -17286,7 +19109,9 @@
     "sun-villager-b"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
    "doors": [],
    "exits": {
     "graben-camp@0,1250": null
@@ -17321,6 +19146,7 @@
     "rock-shell"
    ],
    "spots": [
+    "camp-time-vault",
     "story-parcel-stranger"
    ],
    "doors": [],
@@ -17378,6 +19204,7 @@
    ],
    "enemies": [],
    "spots": [
+    "door-sunlit-cellar",
     "story-supper-table"
    ],
    "doors": [],
@@ -17406,6 +19233,7 @@
    ],
    "enemies": [],
    "spots": [
+    "door-sunlit-cellar",
     "story-light-words"
    ],
    "doors": [],
@@ -17433,7 +19261,9 @@
     "jorn"
    ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
    "doors": [],
    "exits": {
     "graben-camp@0,1250": "신호를 다 보낼 때까지는 등불 곁을 떠날 수 없어"
@@ -17462,6 +19292,7 @@
    ],
    "enemies": [],
    "spots": [
+    "door-sunlit-cellar",
     "story-old-stone"
    ],
    "doors": [],
@@ -17529,6 +19360,7 @@
     "rock-shell"
    ],
    "spots": [
+    "camp-time-vault",
     "story-camp-soup"
    ],
    "doors": [],
@@ -17727,6 +19559,734 @@
     "graben-gatekeeper",
     "graben-knight-a",
     "graben-knight-b[sub-new]",
+    "graben-mason"
+   ],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks"
+   ],
+   "doors": [
+    "door-graben-barracks[target]"
+   ],
+   "exits": {
+    "plateau-foot@0,1650": null,
+    "graben-street@960,300": null,
+    "graben-camp@2140,1640": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "graben-street": {
+   "map": "graben-street",
+   "npcs": [
+    "graben-clerk",
+    "graben-medic",
+    "graben-merchant",
+    "graben-smith",
+    "razen[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben@960,2090": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-street"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "graben-camp": {
+   "map": "graben-camp",
+   "npcs": [
+    "benya",
+    "bram",
+    "hanna[progress]",
+    "ida",
+    "orsa",
+    "pio[sub-new]",
+    "toma"
+   ],
+   "enemies": [
+    "ash-roller",
+    "frost-wolf",
+    "rock-shell"
+   ],
+   "spots": [
+    "camp-time-vault"
+   ],
+   "doors": [],
+   "exits": {
+    "graben@80,1040": null,
+    "stone-gorge@3010,700": null,
+    "sunlit-village@2270,1880": "카이렌과 이리스가 숙소에서 기다린다. 함께 가자"
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [
+    "iris[target]",
+    "kairen[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks",
+    "rest-graben"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-barracks"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "sunlit-village",
+    "sunlit-rescue"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "꺼진 신호대 새벽": {
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [
+    "iris[progress]",
+    "kairen[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks",
+    "rest-graben"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-barracks"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "graben": {
+   "map": "graben",
+   "npcs": [
+    "graben-gatekeeper",
+    "graben-knight-a",
+    "graben-knight-b[sub-new]",
+    "graben-mason"
+   ],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks"
+   ],
+   "doors": [
+    "door-graben-barracks[target]"
+   ],
+   "exits": {
+    "plateau-foot@0,1650": null,
+    "graben-street@960,300": null,
+    "graben-camp@2140,1640": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "graben-street": {
+   "map": "graben-street",
+   "npcs": [
+    "graben-clerk",
+    "graben-medic",
+    "graben-merchant",
+    "graben-smith",
+    "razen[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [],
+   "doors": [],
+   "exits": {
+    "graben@960,2090": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-street"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "꺼진 신호대 흔적": {
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "iris[progress]",
+    "kairen[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": "마을 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "sunlit-village",
+    "x": 420,
+    "y": 1440
+   },
+   "stages": [
+    "sunlit-village",
+    "sunlit-rescue"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "꺼진 신호대 떼": {
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "iris[progress]",
+    "kairen[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": "마을 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "sunlit-village",
+    "x": 760,
+    "y": 1480
+   },
+   "stages": [
+    "sunlit-village",
+    "sunlit-rescue"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "꺼진 신호대 창고 문": {
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "iris[target]",
+    "kairen[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": "마을 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "sunlit-village",
+    "x": 1700,
+    "y": 2110
+   },
+   "stages": [
+    "sunlit-village",
+    "sunlit-rescue"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  },
+  "in-sunlit-cellar": {
+   "map": "in-sunlit-cellar",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "sunlit-village",
+    "x": 1700,
+    "y": 2110
+   },
+   "stages": [
+    "jorn-cellar"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "창고 안의 사람들": {
+  "in-sunlit-cellar": {
+   "map": "in-sunlit-cellar",
+   "npcs": [
+    "iris[progress]",
+    "jorn[target]",
+    "nora",
+    "sun-villager-a",
+    "sun-villager-b"
+   ],
+   "enemies": [],
+   "spots": [
+    "exit-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "sunlit-village",
+    "x": 1700,
+    "y": 2110
+   },
+   "stages": [
+    "jorn-cellar"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "kairen"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
+   "doors": [
+    "door-sunlit-cellar[target]"
+   ],
+   "exits": {
+    "graben-camp@0,1250": "마을 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "sunlit-village",
+    "x": 1700,
+    "y": 2110
+   },
+   "stages": [
+    "sunlit-village",
+    "sunlit-rescue"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "창고 안의 사람들 거울": {
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "iris[progress]",
+    "jorn[progress]",
+    "kairen",
+    "nora",
+    "sun-villager-a",
+    "sun-villager-b"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": "마을 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "sunlit-village",
+    "x": 1700,
+    "y": 2110
+   },
+   "stages": [
+    "sunlit-village",
+    "sunlit-rescue"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-sunlit-cellar": {
+   "map": "in-sunlit-cellar",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "sunlit-village",
+    "x": 1700,
+    "y": 2110
+   },
+   "stages": [
+    "jorn-cellar"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "창고 안의 사람들 어귀": {
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "iris[progress]",
+    "jorn[target]",
+    "kairen",
+    "nora",
+    "sun-villager-a",
+    "sun-villager-b"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": "마을 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "sunlit-village",
+    "x": 1700,
+    "y": 2110
+   },
+   "stages": [
+    "sunlit-village",
+    "sunlit-rescue"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "사흘과 반나절 보스": {
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "iris",
+    "jorn[progress]",
+    "kairen[progress]"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": "마을 사람들을 두고 갈 수는 없어"
+   },
+   "restart": {
+    "map": "sunlit-village",
+    "x": 2560,
+    "y": 1470
+   },
+   "stages": [
+    "sunlit-village",
+    "sunlit-rescue"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "사흘과 반나절 그날 밤": {
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "iris",
+    "jorn[progress]",
+    "kairen[progress]",
+    "nora",
+    "sun-villager-a",
+    "sun-villager-b"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-sunlit-cellar",
+    "story-supper-again"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": "다들 마당에 모여 있다. 국부터 먹자"
+   },
+   "restart": {
+    "map": "sunlit-village",
+    "x": 2300,
+    "y": 2000
+   },
+   "stages": [
+    "sunlit-village",
+    "sunlit-rescue"
+   ],
+   "companion": null,
+   "shade": true,
+   "errors": []
+  }
+ },
+ "사흘과 반나절 도장": {
+  "graben-street": {
+   "map": "graben-street",
+   "npcs": [
+    "graben-clerk",
+    "graben-medic",
+    "graben-merchant",
+    "graben-smith",
+    "iris",
+    "razen[sub-new]"
+   ],
+   "enemies": [],
+   "spots": [
+    "story-three-days-road"
+   ],
+   "doors": [],
+   "exits": {
+    "graben@960,2090": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-street"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "graben": {
+   "map": "graben",
+   "npcs": [
+    "graben-gatekeeper",
+    "graben-knight-a",
+    "graben-knight-b[sub-new]",
+    "graben-mason"
+   ],
+   "enemies": [],
+   "spots": [
+    "closed-graben-house-east",
+    "closed-graben-house-north",
+    "door-graben-barracks"
+   ],
+   "doors": [
+    "door-graben-barracks[progress]"
+   ],
+   "exits": {
+    "plateau-foot@0,1650": null,
+    "graben-street@960,300": null,
+    "graben-camp@2140,1640": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "jorn[progress]",
+    "nora[sub-new]",
+    "sun-villager-a",
+    "sun-villager-b"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-sunlit-cellar",
+    "story-mirror-mend"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "sunlit-village",
+    "sunlit-rescue"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-sunlit-cellar": {
+   "map": "in-sunlit-cellar",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jorn-cellar"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "사흘과 반나절 숙소": {
+  "in-graben-barracks": {
+   "map": "in-graben-barracks",
+   "npcs": [
+    "kairen[target]"
+   ],
+   "enemies": [],
+   "spots": [
+    "barracks-rules",
+    "exit-graben-barracks",
+    "rest-graben"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-barracks"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "sunlit-village": {
+   "map": "sunlit-village",
+   "npcs": [
+    "jorn[sub-new]",
+    "nora[progress]",
+    "sun-villager-a",
+    "sun-villager-b"
+   ],
+   "enemies": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {
+    "graben-camp@0,1250": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "sunlit-village",
+    "sunlit-rescue"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  }
+ },
+ "사흘과 반나절 끝": {
+  "graben": {
+   "map": "graben",
+   "npcs": [
+    "graben-gatekeeper",
+    "graben-knight-a",
+    "graben-knight-b[sub-new]",
     "graben-mason",
     "kairen"
    ],
@@ -17761,7 +20321,7 @@
     "graben-medic",
     "graben-merchant",
     "graben-smith",
-    "iris[target]",
+    "iris",
     "razen[sub-new]"
    ],
    "enemies": [],
@@ -17777,41 +20337,6 @@
    },
    "stages": [
     "graben-street"
-   ],
-   "companion": null,
-   "shade": false,
-   "errors": []
-  },
-  "graben-camp": {
-   "map": "graben-camp",
-   "npcs": [
-    "benya",
-    "bram",
-    "hanna[progress]",
-    "ida",
-    "orsa",
-    "pio[sub-new]",
-    "toma"
-   ],
-   "enemies": [
-    "ash-roller",
-    "frost-wolf",
-    "rock-shell"
-   ],
-   "spots": [],
-   "doors": [],
-   "exits": {
-    "graben@80,1040": null,
-    "stone-gorge@3010,700": null,
-    "sunlit-village@2270,1880": "해받이 마을로 가는 길이다. 기사들이 모이는 대로 함께 가자"
-   },
-   "restart": {
-    "map": "village-north",
-    "x": 559,
-    "y": 832
-   },
-   "stages": [
-    "graben-camp"
    ],
    "companion": null,
    "shade": false,
@@ -17840,11 +20365,55 @@
    "shade": false,
    "errors": []
   },
+  "graben-camp": {
+   "map": "graben-camp",
+   "npcs": [
+    "benya",
+    "bram",
+    "hanna[sub-new]",
+    "ida",
+    "orsa",
+    "pio[sub-new]",
+    "toma"
+   ],
+   "enemies": [
+    "ash-roller",
+    "frost-wolf",
+    "rock-shell"
+   ],
+   "spots": [
+    "camp-time-vault"
+   ],
+   "doors": [],
+   "exits": {
+    "graben@80,1040": null,
+    "stone-gorge@3010,700": null,
+    "sunlit-village@2270,1880": null
+   },
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "graben-camp"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
   "sunlit-village": {
    "map": "sunlit-village",
-   "npcs": [],
+   "npcs": [
+    "jorn[sub-new]",
+    "nora[sub-new]",
+    "sun-villager-a",
+    "sun-villager-b"
+   ],
    "enemies": [],
-   "spots": [],
+   "spots": [
+    "door-sunlit-cellar"
+   ],
    "doors": [],
    "exits": {
     "graben-camp@0,1250": null
@@ -17855,7 +20424,29 @@
     "y": 832
    },
    "stages": [
-    "sunlit-village"
+    "sunlit-village",
+    "sunlit-rescue"
+   ],
+   "companion": null,
+   "shade": false,
+   "errors": []
+  },
+  "in-sunlit-cellar": {
+   "map": "in-sunlit-cellar",
+   "npcs": [],
+   "enemies": [],
+   "spots": [
+    "exit-sunlit-cellar"
+   ],
+   "doors": [],
+   "exits": {},
+   "restart": {
+    "map": "village-north",
+    "x": 559,
+    "y": 832
+   },
+   "stages": [
+    "jorn-cellar"
    ],
    "companion": null,
    "shade": false,

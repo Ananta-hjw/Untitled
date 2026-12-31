@@ -51,7 +51,9 @@ export const STREET_NEXT_DAY: Point = { x: 1144, y: 1880 };
 export const KAIREN_ON_WATCH: Point = { x: 1500, y: 1500 };
 /** 「지붕 위의 떼」: 싸움터 가장자리에서 셋을 세는 카이렌, 창고 문을 지키는 이리스 */
 export const KAIREN_COUNTS: Point = { x: SWARM_ARENA.x + 425, y: SWARM_ARENA.y - 262 };
-const IRIS_AT_DOOR: Point = { x: 1690, y: 2030 };
+export const IRIS_AT_DOOR: Point = { x: 1690, y: 2030 };
+/** 창고 조사에서 이리스가 문틈에 거울빛을 보내는 줄 */
+export const CELLAR_SIGNAL_LINE = 5;
 const KAIREN_AT_DOOR: Point = { x: 1360, y: 2090 };
 const IRIS_AT_HOUSE: Point = { x: 2060, y: 1980 };
 /** 보스전: 카이렌은 결계 남서쪽 바깥, 이리스와 요른은 남동쪽 바깥에서 덧문 끈을 잡는다 */
@@ -254,8 +256,28 @@ function irisTalk(state: QuestState): DialogueLine[] | undefined {
   return [iris('조금만 더 힘내자. 다 왔어.')];
 }
 
+/** 15장을 마친 뒤: 해받이 마을 소식을 들은 그라벤과 성벽 밖 야영지 사람들의 평소 말 */
+const RESCUE_NEWS: Partial<Record<NpcId, readonly [speaker: string, text: string]>> = {
+  'graben-mason': ['석공', '명령서도 없이 나가셨다면서요? 형님들이 그래요. 우리 때보다도 빨랐다고. …조금 샘난대요.'],
+  'graben-knight-a': ['다친 기사', '규칙판에 새 줄 보셨죠? 저 벌써 외웠어요. 「먼저 간다」. 다음엔 저도 갑니다!'],
+  'graben-knight-b': ['지친 기사', '단장님이 마당에 앉아서 국을 드셨대요. 두 그릇이나요. 저희는 아무도 안 믿어요. …진짜예요?'],
+  'graben-merchant': ['그라벤 상인', '밭에 세우는 거울이 얼마냐고 묻는 분이 부쩍 늘었어요. 그늘에 볕 드는 이야기가 그렇게 좋았나 봐요.'],
+  'graben-smith': ['그라벤 대장장이', '명령을 안 기다렸다는 기사가 날을 갈러 왔었소. 날은 상했는데 얼굴은 밝더구려. 그대 칼도 맡겨 두시오.'],
+  'graben-medic': ['기사단 의무병', '해받이 마을에 다녀왔습니다. 스물세 분 가운데 아픈 분이 없었습니다. 제 일이 없는 날이 가장 좋은 날입니다.'],
+  razen: ['라젠', '명령도 없이 셋이 가서 마을 하나를 데리고 나왔다며. 그런 얘기는 못 팔아. 더 부풀릴 데가 없거든.'],
+  bram: ['브람', '셋이 갔다더군. 스물셋이 나왔고. …그 셈이면 됐다.'],
+  pio: ['피오', '형! 불 꺼진 마을에 제일 먼저 갔다며! 나도 등불 꺼 놓고 형 기다려 봤어. 엄마가 먼저 왔어. 혼났어.'],
+  hanna: ['한나', '이리스 씨 마을 이야기 들었어요. 다들 무사하다니 제가 다 마음이 놓여요. 모닥불 옆에 죽 데워 뒀으니 쉬고 가세요.'],
+  orsa: ['오르사', '스물셋 가운데 스물셋이라 들었소. 빈칸 없는 명부는 남의 마을 것이라도 듣기 좋구려.'],
+  toma: ['토마', '그 마을 지하 창고 문이 밤새 버텼다지? 누가 짠 문인지 한번 보고 싶구려. 경첩을 아끼지 않았을 거요.'],
+  benya: ['베냐', '불빛으로 말하는 마을이라니, 우리 포구 같구려. 우리도 밤배가 늦으면 등을 흔들어 불렀소.'],
+  ida: ['이다', '염소들이 요즘은 벽 밑에 가도 안 떨어요. 벽에 붙어 있던 게 없어진 걸 아나 봐요.'],
+};
+
 export function chapterFifteenDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
   if (!chapterFifteenStarted(state)) return undefined;
+  const news = daysStep(state) === Infinity ? RESCUE_NEWS[npc] : undefined;
+  if (news) return [say(npc, ...news)];
   const beacon = beaconStep(state) ?? 0, cellar = cellarStep(state), days = daysStep(state);
   switch (npc) {
     case 'iris': return irisTalk(state);

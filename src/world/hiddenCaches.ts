@@ -1,6 +1,6 @@
 /**
- * 숨은 굴 14곳과 옛 갱도의 오래된 상자. 한 번 열면 다시 채워지지 않는다. 그림과 여는 일은 world/stages/hiddenCaches.ts.
- * 능력 잠금 숨은 구역 및 숨은 보스 방의 보상에는 골드·고유 장신구·무기/방어구 승급 재료가 포함된다(docs/metroidvania-design.md).
+ * 숨은 굴 21곳과 옛 갱도의 오래된 상자. 한 번 열면 다시 채워지지 않는다. 그림과 여는 일은 world/stages/hiddenCaches.ts.
+ * 능력으로 여는 굴의 보상에는 골드·고유 장신구·무기/방어구 승급 재료가 포함된다(docs/metroidvania-design.md).
  * Phaser를 쓰지 않아 tools/hidden-caves.test.mjs가 직접 불러 검사한다.
  */
 import type { GearId } from '../items/equipment.ts';
@@ -99,7 +99,7 @@ export const HIDDEN_CACHES: readonly HiddenCache[] = [
   {
     map: 'gorge-rift-chamber', at: CAVE_CACHE_AT, gold: 2500,
     items: [{ id: 'iron-shard', count: 1 }, { id: 'bronze-ingot', count: 1 }, { id: 'resonance-ore', count: 1 }],
-    line: '(균열 안쪽의 오래된 무기고 상자다. 장비 승급 재료가 한 꾸러미 가득 들어 있다.)',
+    line: '(바위 틈 안쪽의 오래된 무기고 상자다. 장비 승급 재료가 한 꾸러미 가득 들어 있다.)',
   },
 
   // ⑤ 근원의 울림 숨은 구역 4곳 (37장 해금 · 빛+허무 이중 봉인)

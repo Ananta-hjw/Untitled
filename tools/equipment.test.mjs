@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  ACCESSORY_SLOT_IDS, ARMOR_SLOT_IDS, CURRENT_CHAPTER_MAX_RANK, ENHANCE_SLOT_IDS, GEAR, GEAR_IDS, MAX_RANK, PROMOTION_STAGES, SLOT_IDS,
+  ACCESSORY_SLOT_IDS, ARMOR_SLOT_IDS, ENHANCE_SLOT_IDS, GEAR, GEAR_IDS, MAX_RANK, PROMOTION_STAGES, SLOT_IDS,
   APPEARANCE_RANKS, addGear, appearanceStage, armorAppearanceLabel, armorAppearanceStage, armorPromotionStatus, armorSetRank, nextAppearanceRank, buyGear, canAffordPromotion, canSmithyWork,
   enhanceCost, enhanceSlot, equip, gearBonus, gearForSale, grantEnhance, grantSlotRank, isArmorSlot, isEnhanceSlot,
   promoteSlotWithCost, promotionRecipe, SLOT_MATERIAL, RESONANCE_ORE_FROM_RANK, rankLabel, sellGear, slotDisplayName, slotFor, slotIconId, slotStats, gearScales, armorTakenScale, weaponDamageScale,
@@ -134,10 +134,17 @@ test('승급은 골드+재료가 모두 필요하며, 무기는 1·3·5단계에
   assert.equal(res3.appearanceChanged, true);
   assert.equal(weaponVisualForRank(res3.gear.rank.weapon), 'long-sword');
 
-  // 현재 장 승급 상한(+2 = 2단계): 2단계까지는 가능하고, 2단계 → 3단계는 상한에 막힌다
-  assert.equal(CURRENT_CHAPTER_MAX_RANK, 2);
-  assert.equal(canAffordPromotion(inv3, 'weapon', 2, CURRENT_CHAPTER_MAX_RANK), false);
-  assert.equal(promoteSlotWithCost(inv3, res2.gear, 'weapon', 'marta', CURRENT_CHAPTER_MAX_RANK), null);
+  // 장에 따른 상한은 없다: 재료와 골드만 있으면 어느 칸이든 5단계까지 오른다
+  for (const slot of ENHANCE_SLOT_IDS) {
+    let bag = addGold(emptyInventory(), 1_000_000), gear = startingGear();
+    for (const id of new Set([SLOT_MATERIAL[slot], 'resonance-ore'])) bag = addItem(bag, id, MAX_RANK);
+    for (let rank = 1; rank <= MAX_RANK; rank++) {
+      const step = promoteSlotWithCost(bag, gear, slot, 'doran');
+      assert.equal(step?.rank, rank, `${slot} ${rank}단계`);
+      ({ inventory: bag, gear } = step);
+    }
+    assert.equal(promoteSlotWithCost(bag, gear, slot, 'doran'), null, `${slot}은 5단계가 끝이다`);
+  }
 
   // 5단계(최대 승급) 이후에는 추가 승급 불가
   assert.equal(promotionRecipe('weapon', MAX_RANK), null);
@@ -220,13 +227,11 @@ test('무료 승급은 1장 끝 도란의 검(무기 1단계)과 8장 두 번째
   assert.equal(weaponVisualForRank(granted.gear.rank.weapon), 'iron-sword');
   assert.equal(gearBonus(granted.gear).str, 1);
   assert.equal(gearScales(granted.gear).damage, 1.25);
-  // 2단계는 겉모습을 바꾸지 않고 피해만 올린다. 8장 이후 대장간 승급 상한은 2단계다.
+  // 2단계는 겉모습을 바꾸지 않고 피해만 올린다.
   const again = grantSlotRank(granted.gear, 'weapon', 2);
   assert.equal(again.rank, 2);
   assert.equal(again.appearanceChanged, false);
   assert.equal(gearScales(again.gear).damage, 1.5);
-  assert.equal(CURRENT_CHAPTER_MAX_RANK, 2);
-
 });
 
 test('장신구는 구매·판매·착용·해제가 되고 빈 장신구 칸부터 들어간다. 기본 5칸에는 끼거나 벗을 수 없다', () => {

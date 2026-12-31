@@ -202,8 +202,8 @@ export class EconomySystem {
   }
 
   /** 대장간 승급: 골드와 재료를 내고 한 칸의 승급 단계를 +1. 못 하면 모자란 것을 돌려준다. */
-  promote(slot: EnhanceSlotId, shop: GearShopId, maxRank: number): PromoteResult | PromoteRefusal {
-    const result = promoteSlotWithCost(this.inventory, this.gear, slot, shop, maxRank);
+  promote(slot: EnhanceSlotId, shop: GearShopId): PromoteResult | PromoteRefusal {
+    const result = promoteSlotWithCost(this.inventory, this.gear, slot, shop);
     if (!result) {
       const recipe = promotionRecipe(slot, this.gear.rank[slot]);
       return recipe && this.inventory.gold < recipe.gold ? 'gold' : 'material';

@@ -23,6 +23,8 @@ const RETIRED: readonly RetiredArt[] = [
     'npc-joan-cocoon-awaken', 'npc-joan-supported-stand', 'npc-evan-reunion', 'npc-evan-rope-pull', 'npc-evan-cocoon-guard',
     'npc-morgan-work', 'npc-toby-cocoon', 'npc-toby-sleepwalk',
   ] },
+  // 4장: 재너미 주막 뒷방에서 라젠이 정체를 밝히는 장면
+  { until: 'station-informant', keys: ['npc-razen-reveal-die'] },
 ];
 
 /** 지금 진행에서 더는 부르지 않는 그림인지 가리는 함수 */

@@ -9,6 +9,7 @@ import type { Interactable } from '../interactables';
 import type { Point } from '../maps';
 import { FIELD_MIRRORS, HIDING_PATH, WATCHER_PERCH } from '../sunlitVillage';
 import { PLATEAU_PROPS } from './plateauProps';
+import { MIRROR_COVER } from './chapterFifteenArt';
 
 /** 거울 발치에서 본 유리의 한가운데. 셋째는 간밤에 쓰러져 옆으로 누웠다 */
 const GLASS: readonly Point[] = [{ x: 0, y: -118 }, { x: 1, y: -127 }, { x: 121, y: -30 }];
@@ -17,7 +18,7 @@ const NO_SPOTS: readonly Interactable[] = [];
 const WALKERS: Readonly<Record<GroupId, readonly string[]>> = { children: ['nora'], 'grown-ups': ['sun-villager-a', 'sun-villager-b'], jorn: ['jorn'] };
 /** 뒷사람이 앞사람을 따르는 거리 */
 const FILE_GAP = { x: 46, y: 26 } as const;
-const COVER = { w: 96, h: 92 } as const;
+const COVER_WIDTH = 96;
 const spots: readonly Interactable[] = FIELD_MIRRORS.map((at, i) =>
   ({ id: `eye-mirror-${i}`, x: at.x, y: at.y + 34, radius: 92, markerHeight: 130, act: { button: '덮개 벗기기', marker: `▼ ${'첫둘셋'[i]}째 거울` } }));
 
@@ -25,7 +26,7 @@ export class EyeTurnView {
   private run = new EyeTurnRun(HIDING_PATH, FIELD_MIRRORS.length);
   private readonly nudge = new PuzzleHint();
   private readonly watcher: MonsterSprite;
-  private readonly covers: readonly Phaser.GameObjects.Graphics[];
+  private readonly covers: readonly Phaser.GameObjects.Image[];
   private readonly beam: Phaser.GameObjects.Image;
   private readonly sunray: Phaser.GameObjects.Image;
   private readonly dial: Phaser.GameObjects.Graphics;
@@ -38,7 +39,11 @@ export class EyeTurnView {
     this.watcher = scene.add.existing(new MonsterSprite(scene, 'wall-descender')).setPosition(WATCHER_PERCH.x, WATCHER_PERCH.y)
       .setDepth(WATCHER_PERCH.y + 60).setName('cliff-watcher');
     this.watcher.snapFacing(0, 1);
-    this.covers = FIELD_MIRRORS.map(({ x, y }, i) => drawCover(scene.add.graphics().setPosition(x + GLASS[i]!.x, y + GLASS[i]!.y).setDepth(y + 1).setName(`mirror-cover-${i + 1}`)));
+    this.covers = FIELD_MIRRORS.map(({ x, y }, i) => {
+      const cover = scene.add.image(x + GLASS[i]!.x, y + GLASS[i]!.y, MIRROR_COVER)
+        .setOrigin(0.5, 0.45).setAngle(i === 2 ? 76 : 0).setDepth(y + 2).setName(`mirror-cover-${i + 1}`);
+      return cover.setScale(COVER_WIDTH / cover.width);
+    });
     const ray = () => scene.add.image(0, 0, PLATEAU_PROPS.key, 'ray').setOrigin(0, 0.5).setAlpha(0.75).setBlendMode('ADD').setVisible(false);
     this.beam = ray().setName('eye-beam');
     this.sunray = ray().setName('eye-sunray');
@@ -157,15 +162,4 @@ export class EyeTurnView {
 function aim(image: Phaser.GameObjects.Image, from: Point, to: Point, width: number): void {
   image.setPosition(from.x, from.y).setDepth(Math.max(from.y, to.y) + 62).setRotation(Math.atan2(to.y - from.y, to.x - from.x))
     .setDisplaySize(Math.hypot(to.x - from.x, to.y - from.y), width);
-}
-
-/** 유리에 씌운 천 (원점이 유리의 한가운데): 둥근 테를 덮고 자락이 늘어지며, 끈을 한 번 둘렀다 */
-function drawCover(g: Phaser.GameObjects.Graphics): Phaser.GameObjects.Graphics {
-  const { w, h } = COVER, top = -h / 2 - 2;
-  g.fillStyle(0x3d352b, 1).fillRoundedRect(-w / 2 - 2, top - 2, w + 4, h + 8, { tl: 44, tr: 44, bl: 10, br: 18 });
-  g.fillStyle(0x6f6250, 1).fillRoundedRect(-w / 2, top, w, h + 4, { tl: 42, tr: 42, bl: 8, br: 16 });
-  g.fillStyle(0x857762, 1).fillRoundedRect(-w / 2 + 8, top + 8, w * 0.4, h * 0.82, { tl: 32, tr: 12, bl: 6, br: 8 });
-  g.lineStyle(2, 0x574c3e, 0.9).lineBetween(w * 0.08, top + 14, w * 0.14, top + h - 2).lineBetween(w * 0.28, top + 22, w * 0.33, top + h - 6);
-  g.lineStyle(4, 0xb59a6a, 1).lineBetween(-w / 2 + 1, top + h * 0.62, w / 2 - 1, top + h * 0.67);
-  return g;
 }

@@ -1,5 +1,6 @@
 // 13장 서브 「돌탑 내기」의 화면 (규칙은 story/stoneTower.ts): 쌓는 탑과 고르기 창.
 import type Phaser from 'phaser';
+import { withParticle } from '../../core/particle';
 import { QUARRY_TOWER } from './quarryArt';
 import { TOWER_LINES } from '../../story/chapterThirteen';
 import { scene as narrate } from '../../story/chapterSixParts';
@@ -34,7 +35,7 @@ export class StoneTowerView {
           const result = tower.lay(flipped, place);
           this.show();
           if (result === 'done') return { lines: TOWER_LINES.done, records: 'stone-tower' as const };
-          return { lines: result === 'laid' ? [narrate('돌탑', `${stone.name}이 자리를 잡는다. ${LEAN_TEXT[tower.lean]}`)] : TOWER_LINES[result] };
+          return { lines: result === 'laid' ? [narrate('돌탑', `${withParticle(stone.name, '이/가')} 자리를 잡는다. ${LEAN_TEXT[tower.lean]}`)] : TOWER_LINES[result] };
         },
       }))),
     };

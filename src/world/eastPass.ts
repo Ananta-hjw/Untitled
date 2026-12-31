@@ -58,6 +58,6 @@ export const EAST_PASS: GameMap = {
   interactables: [
     { id: 'east-pass-sign', x: 330, y: 2260, radius: 100, markerHeight: 120, dialogue: 'east-pass-sign' },
     { id: 'east-pass-cracked-wall', x: 3290, y: 872, radius: 105, markerHeight: 90,
-      inspect: { label: '금 간 절벽', text: '절벽 한쪽에 금이 깊게 나 있다. 균열 너머로 빈 공간이 보인다.' } },
+      inspect: { label: '금 간 절벽', text: '절벽 한쪽에 금이 깊게 나 있다. 벌어진 틈 너머로 빈 공간이 보인다.' } },
   ],
 };

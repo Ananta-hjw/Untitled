@@ -66,6 +66,8 @@ export interface StageChoiceResult {
 export interface StageChoice {
   readonly title: string;
   readonly hint: string;
+  /** 선택지를 읽는 동안 함께 보여 줄 그림의 텍스처 키 */
+  readonly art?: string;
   readonly options: readonly { readonly label: string; choose(): StageChoiceResult }[];
 }
 

@@ -1,11 +1,11 @@
-// 숨은 굴 14곳과 옛 갱도의 오래된 상자: 한 번 열면 내용물을 주고 열린 채로 남는다. 무엇이 들었는지는 world/hiddenCaches.ts.
-// 숨은 보스가 지키는 방은 수호자를 쓰러뜨려야 상자의 봉인이 풀린다.
+// 숨은 굴 21곳과 옛 갱도의 오래된 상자: 한 번 열면 내용물을 주고 열린 채로 남는다. 무엇이 들었는지는 world/hiddenCaches.ts.
+// 정예가 지키는 굴은 수호자를 쓰러뜨려야 상자의 봉인이 풀린다.
 import type Phaser from 'phaser';
 import closedUrl from '../../assets/chapter6/lantern-box/chest-closed.webp?url';
 import openUrl from '../../assets/chapter6/lantern-box/chest-open.webp?url';
 import type { StageContext } from '../../scenes/game/GameContext';
 import { HIDDEN_CACHES_SAVE_KEY, cacheLines, cacheOn, parseOpenedCaches, serializeOpenedCaches, type HiddenCache } from '../hiddenCaches';
-import { HIDDEN_BOSSES_SAVE_KEY, hiddenCaveOn, isHiddenBossDefeated } from '../hiddenCaves';
+import { CAVE_GUARDIANS_SAVE_KEY, hiddenCaveOn, guardianFallen } from '../hiddenCaves';
 import type { Interactable } from '../interactables';
 import { loadStageImage } from './frostRidge';
 import type { MapStage, StageDefinition } from './MapStage';
@@ -27,24 +27,24 @@ export const HIDDEN_CACHE_STAGE: StageDefinition = {
 class HiddenCacheStage implements MapStage {
   liveSpots: readonly Interactable[] = [];
   private readonly image: Phaser.GameObjects.Image;
-  private readonly bossId: string | undefined;
+  private readonly guardianId: string | undefined;
   private sealed = false;
   private nextSealCheckAt = 0;
 
   constructor(private readonly ctx: StageContext, private readonly cache: HiddenCache) {
     const { x, y } = cache.at;
-    this.bossId = hiddenCaveOn(ctx.mapId)?.boss?.id;
+    this.guardianId = hiddenCaveOn(ctx.mapId)?.guardian?.id;
     this.image = ctx.scene.add.image(x, y, ART.closed).setOrigin(0.5, 1).setDepth(y).setName('hidden-cache');
     ctx.addObstacles([{ x, y: y - 14, rx: 46, ry: 18 }]);
     const opened = parseOpenedCaches(ctx.readSave(HIDDEN_CACHES_SAVE_KEY)).has(cache.map);
-    this.sealed = !opened && this.bossId !== undefined && !isHiddenBossDefeated(ctx.readSave(HIDDEN_BOSSES_SAVE_KEY), this.bossId);
+    this.sealed = !opened && this.guardianId !== undefined && !guardianFallen(ctx.readSave(CAVE_GUARDIANS_SAVE_KEY), this.guardianId);
     this.show(opened);
   }
 
   update(now: number): void {
-    if (!this.sealed || !this.bossId || now < this.nextSealCheckAt) return;
+    if (!this.sealed || !this.guardianId || now < this.nextSealCheckAt) return;
     this.nextSealCheckAt = now + SEAL_CHECK_MS;
-    if (!isHiddenBossDefeated(this.ctx.readSave(HIDDEN_BOSSES_SAVE_KEY), this.bossId)) return;
+    if (!guardianFallen(this.ctx.readSave(CAVE_GUARDIANS_SAVE_KEY), this.guardianId)) return;
     this.sealed = false;
     this.show(false);
   }
@@ -64,8 +64,8 @@ class HiddenCacheStage implements MapStage {
   use(spotId: string): void {
     if (spotId !== SPOT_ID || !this.liveSpots.length) return;
     const { ctx, cache } = this;
-    if (this.sealed && this.bossId) {
-      if (!isHiddenBossDefeated(ctx.readSave(HIDDEN_BOSSES_SAVE_KEY), this.bossId)) {
+    if (this.sealed && this.guardianId) {
+      if (!guardianFallen(ctx.readSave(CAVE_GUARDIANS_SAVE_KEY), this.guardianId)) {
         ctx.callout('수호자를 쓰러뜨려야 상자의 봉인이 풀린다');
         return;
       }

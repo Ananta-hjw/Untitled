@@ -486,14 +486,12 @@ test('터치·키보드의 짧은 공격과 콤보 예약을 처리하고 누르
   }
 });
 
-test('갈대밭의 나무 데크는 바로 내릴 수 있지만, 창고 뒷문은 퀘스트 11 사라진 청동 전에는 안에서 잠겨 열리지 않는다', async () => {
+test('창고 뒷문은 퀘스트 11 사라진 청동 전에는 안에서 잠겨 열리지 않고, 마친 뒤에는 나루 쪽에서 연다', async () => {
   await load('reed-swamp');
   const before = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game');
     s.enemies = [];
-    const deck = s.children.getByName('village-prop-reed-swamp-deck');
     const gate = s.children.getByName('village-prop-ferry-back-gate');
-    const deckLever = s.interactables.find(a => a.id === 'swamp-deck-winch');
     const gateLever = s.interactables.find(a => a.id === 'swamp-gate-latch');
     const callouts = [];
     s.hud.showCallout = text => callouts.push(text);
@@ -505,18 +503,13 @@ test('갈대밭의 나무 데크는 바로 내릴 수 있지만, 창고 뒷문�
       s.updateInteraction(s.now);
       return label;
     };
-    const crosses = () => s.walkArea.hasClearPath(700, 975, 700, 1120);
-    const closed = [deck.texture.key, gate.texture.key, crosses(), s.map.exits.some(e => e.shortcut)];
-    const deckAction = interact(deckLever);
-    const deckOnly = [deck.texture.key, crosses(), !!s.map.localShortcut, s.map.exits.some(e => e.shortcut)];
+    const closed = [gate.texture.key, s.map.exits.some(e => e.shortcut)];
     const gateAction = interact(gateLever);
-    return { closed, deckAction, deckOnly, gateAction, gate: gate.texture.key, exits: s.map.exits.some(e => e.shortcut),
+    return { closed, gateAction, gate: gate.texture.key, exits: s.map.exits.some(e => e.shortcut),
       latch: s.interactables.includes(gateLever), callouts,
       saved: (JSON.parse(__saves.getItem('untitled-rpg.world-gates') ?? '{"opened":[]}').opened).includes('ferry-back-gate') };
   })()`);
-  assert.deepEqual(before.closed, ['swamp-hinged-deck-closed', 'ferry-back-gate-closed', false, false]);
-  assert.equal(before.deckAction, '데크 내리기');
-  assert.deepEqual(before.deckOnly, ['swamp-hinged-deck-open', true, true, false]);
+  assert.deepEqual(before.closed, ['ferry-back-gate-closed', false]);
   assert.equal(before.gateAction, '살펴보기');
   assert.equal(before.gate, 'ferry-back-gate-closed');
   assert.equal(before.exits, false);
@@ -524,20 +517,20 @@ test('갈대밭의 나무 데크는 바로 내릴 수 있지만, 창고 뒷문�
   assert.ok(before.callouts.includes('안쪽에서 빗장이 질려 있다 · 열리지 않는다'), JSON.stringify(before.callouts));
   assert.equal(before.saved, false, '잠긴 뒷문은 열린 것으로 저장하지 않는다');
 
-  // 예전에 열어 둔 저장이 남아 있어도 퀘스트 11 전에는 닫힌 것으로 본다. 데크는 다시 불러와도 열려 있다.
+  // 예전에 열어 둔 저장이 남아 있어도 퀘스트 11 전에는 닫힌 것으로 본다.
   await evaluate(`__saves.setItem('untitled-rpg.ferry-back-gate', 'open')`);
   for (const map of ['reed-swamp', 'ferry-village']) {
     await load(map);
     assert.deepEqual(await evaluate(`(() => {
       const s = window.__game.scene.getScene('game');
       const gate = s.children.getByName('village-prop-ferry-back-gate');
-      return { gate: gate.texture.key, exit: s.map.exits.some(e => e.shortcut), deck: s.mapId === 'reed-swamp' ? !!s.map.localShortcut : true };
-    })()`), { gate: 'ferry-back-gate-closed', exit: false, deck: true }, map);
+      return { gate: gate.texture.key, exit: s.map.exits.some(e => e.shortcut) };
+    })()`), { gate: 'ferry-back-gate-closed', exit: false }, map);
   }
   // 예전 키는 탐색 기록(untitled-rpg.world-gates) 하나로 옮겨지고 지워진다.
   assert.deepEqual(await evaluate(`(() => ({ legacy: __saves.getItem('untitled-rpg.ferry-back-gate'),
     opened: JSON.parse(__saves.getItem('untitled-rpg.world-gates')).opened }))()`),
-    { legacy: null, opened: ['ferry-back-gate', 'reed-swamp-deck'] });
+    { legacy: null, opened: ['ferry-back-gate'] });
   // 나루 쪽 창고 뒷문도 퀘스트 11 전에는 잠겨 살펴보기만 되고, 퀘스트 11 완료 후에는 안쪽(나루)에서 직접 열 수 있다.
   const ferryGateCheck = await evaluate(`(() => {
     const s = window.__game.scene.getScene('game');
@@ -600,14 +593,14 @@ test('금 간 벽은 접근해서 살펴볼 수 있고 통과하거나 이동할
   }
 });
 
-test('고갯길 사다리는 위에서 내려 양쪽으로 쓰며 같은 맵의 전투 상태와 개통 기록을 유지한다', async () => {
-  await load('east-pass');
+test('순례 협곡의 밧줄 사다리는 위에서 내려 양쪽으로 쓰며 같은 맵의 전투 상태와 개통 기록을 유지한다', async () => {
+  await load('pilgrim-gorge');
   const result = await evaluate(`(() => {
     const g = window.__game, s = g.scene.getScene('game'), p = s.player;
-    const ladder = s.children.getByName('village-prop-east-pass-rope-ladder');
-    const top = s.interactables.find(a => a.id === 'pass-ladder-top');
+    const ladder = s.children.getByName('village-prop-gorge-rope-ladder');
+    const top = s.interactables.find(a => a.id === 'gorge-ladder-top');
     const closed = ladder.texture.key;
-    p.placeAt(top.x, 1500);
+    p.placeAt(top.x, 1552);
     s.updateInteraction(s.now);
     const bottomLocked = s.primaryAction === 'inspect' && s.attackButton.text.text === '살펴보기' && !s.map.localShortcut;
     p.placeAt(top.x, top.y);
@@ -615,7 +608,7 @@ test('고갯길 사다리는 위에서 내려 양쪽으로 쓰며 같은 맵의 
     const unlockLabel = s.attackButton.text.text;
     s.attackButton.pressed = true;
     s.updateInteraction(s.now);
-    const bottom = s.interactables.find(a => a.id === 'pass-ladder-bottom');
+    const bottom = s.interactables.find(a => a.id === 'gorge-ladder-bottom');
     const open = ladder.texture.key;
     const route = s.map.localShortcut?.from === top && s.map.localShortcut?.to === bottom;
     // 미니맵의 땅도 새로 구워 지름길 줄이 보인다.
@@ -639,71 +632,20 @@ test('고갯길 사다리는 위에서 내려 양쪽으로 쓰며 같은 맵의 
     const down = travel();
     const up = travel();
     return { closed, bottomLocked, unlockLabel, open, route, minimapLine, wallSolid, down, up,
-      sameMap: s.mapId === 'east-pass', sameEnemies: enemies.every((enemy, i) => enemy === s.enemies[i]), sameHp: p.hp === hp };
+      sameMap: s.mapId === 'pilgrim-gorge', sameEnemies: enemies.every((enemy, i) => enemy === s.enemies[i]), sameHp: p.hp === hp };
   })()`);
   assert.deepEqual(result, {
     closed: 'east-pass-rope-ladder-closed', bottomLocked: true, unlockLabel: '사다리 내리기', open: 'east-pass-rope-ladder-open',
     route: true, minimapLine: true, wallSolid: true,
-    down: { label: '내려가기', started: true, arrived: [1250, 1500], ended: true },
-    up: { label: '올라가기', started: true, arrived: [1250, 1210], ended: true },
+    down: { label: '내려가기', started: true, arrived: [420, 1552], ended: true },
+    up: { label: '올라가기', started: true, arrived: [420, 1220], ended: true },
     sameMap: true, sameEnemies: true, sameHp: true,
   });
-  await load('east-pass');
+  await load('pilgrim-gorge');
   assert.equal(await evaluate(`(() => {
     const s = window.__game.scene.getScene('game');
-    return Boolean(s.map.localShortcut) && s.interactables.some(a => a.id === 'pass-ladder-bottom');
+    return Boolean(s.map.localShortcut) && s.interactables.some(a => a.id === 'gorge-ladder-bottom');
   })()`), true);
-  await evaluate(`__saves.removeItem('untitled-rpg.world-gates')`);
-});
-
-test('숲길에서 통나무 다리를 내리면 남쪽 들판 지름길이 열리고 재진입 후에도 양쪽으로 오간다', async () => {
-  await load('west-forest');
-  const initial = await evaluate(`(() => {
-    const g = window.__game, s = g.scene.getScene('game');
-    s.enemies = [];
-    const prop = s.children.getByName('village-prop-rowen-field-forest-passage');
-    const lever = s.interactables.find(spot => spot.id === 'rowen-lower-bridge');
-    const closed = prop.texture.key;
-    const sealed = !s.walkArea.hasClearPath(2470, 2045, 2470, 2195) && !s.worldMap.labels.some(l => l.target === 'south-field');
-    s.player.placeAt(lever.x, lever.y);
-    s.updateInteraction(s.now);
-    const label = s.attackButton.text.text;
-    s.attackButton.pressed = true;
-    s.updateInteraction(s.now);
-    const opened = prop.texture.key;
-    const crosses = s.walkArea.hasClearPath(2470, 2045, 2470, 2195);
-    const listed = s.worldMap.labels.some(l => l.target === 'south-field');
-    s.player.placeAt(2470, 2195);
-    window.__shortcutClock = performance.now();
-    const left = s.checkExit();
-    return { closed, sealed, label, opened, crosses, listed, left };
-  })()`);
-  assert.deepEqual(initial, { closed: 'shortcut-log-bridge-closed', sealed: true, label: '다리 내리기',
-    opened: 'shortcut-log-bridge-open', crosses: true, listed: true, left: true });
-
-  const reached = async (map) => until(() => evaluate(`(() => {
-    const g = window.__game;
-    const s = g.scene.getScene('game');
-    g.headlessStep(window.__shortcutClock += 16, 16);
-    return s.mapId === ${JSON.stringify(map)} && s.sys.isActive() && !!s.damageNumbers && !s.traveling;
-  })()`));
-  await reached('south-field');
-  const field = await evaluate(`(() => {
-    const s = window.__game.scene.getScene('game');
-    const arrived = [s.player.x, s.player.y];
-    const open = s.children.getByName('village-prop-rowen-field-forest-passage').texture.key;
-    const crosses = s.walkArea.hasClearPath(s.player.x, s.player.y, 380, 2210);
-    s.player.placeAt(380, 2210);
-    return { arrived, open, crosses, left: s.checkExit() };
-  })()`);
-  assert.deepEqual(field, { arrived: [380, 2075], open: 'shortcut-brush-open', crosses: true, left: true });
-  await reached('west-forest');
-  assert.deepEqual(await evaluate(`(() => {
-    const s = window.__game.scene.getScene('game');
-    return { x: s.player.x, y: s.player.y, open: s.map.exits.some(e => e.to === 'south-field') };
-  })()`), { x: 2470, y: 2005, open: true });
-  await load('south-field');
-  assert.equal(await evaluate(`window.__game.scene.getScene('game').map.exits.some(e => e.to === 'west-forest')`), true);
   await evaluate(`__saves.removeItem('untitled-rpg.world-gates')`);
 });
 
@@ -7752,16 +7694,16 @@ test('2단 패링(내상·회복), 헛막기 연타, 차지 패링, 보스 산�
     const armorBeforeFourth = armorAppearanceRank(s.character.gear);
     s.promoteGearSlot('feet');
     const armorAfterFourth = armorAppearanceRank(s.character.gear);
-    // 현재 장 승급 상한(+1): 1단계에서 2단계로 추가 승급은 막힌다.
+    // 장에 따른 상한은 없다: 재료가 남아 있으면 2단계로 오른다.
     s.promoteGearSlot('feet');
-    const feetAfterCap = s.character.gear.rank.feet;
+    const feetAgain = s.character.gear.rank.feet;
     s.characterPanel.close();
 
     return {
       volleyParried, volleyShots, volleyDx, volleyHit,
       imperfectInternal, afterWhiff, shrunkWindow,
       unboundArmed, unboundWorked, lockedBeforeBram,
-      armorBeforeFourth, armorAfterFourth, feetAfterCap,
+      armorBeforeFourth, armorAfterFourth, feetAgain,
     };
   })()`);
   assert.equal(result.volleyParried, true);
@@ -7776,7 +7718,7 @@ test('2단 패링(내상·회복), 헛막기 연타, 차지 패링, 보스 산�
   assert.equal(result.unboundWorked, true, '차지 패링 발동');
   assert.equal(result.armorBeforeFourth, 0);
   assert.equal(result.armorAfterFourth, 1);
-  assert.equal(result.feetAfterCap, 1, '현재 장에서는 1단계(+1)까지만 승급할 수 있다');
+  assert.equal(result.feetAgain, 2, '재료가 있으면 이어서 승급한다');
 });
 
 test('2장 후반의 보라색 버섯과 나루 물 마물이 전투에서 새 시트를 쓴다', { timeout: 90000 }, async () => {
@@ -9007,7 +8949,7 @@ test('2장 후반 회귀: 방어구 승급 필요 재료 표시·낚시 노인 �
     const { npcName } = await import('/src/ui/QuestTracker.ts');
     const s = window.__game.scene.getScene('game');
     s.quests['first-sword'] = { status: 'done', count: 1 };
-    // 앞선 테스트가 투구를 이미 승급해 저장해 두었으면 '현재 장 최대 승급'만 보이므로, 투구를 기본 단계로 되돌린다.
+    // 앞선 테스트가 투구를 이미 승급해 저장해 두었을 수 있어 기본 단계로 되돌린다.
     const gear = s.character.gear;
     s.character = { ...s.character, gear: { ...gear, rank: { ...gear.rank, head: 0 } } };
     s.openCharacterPanel('equip', true, false, 'doran');
@@ -10594,7 +10536,7 @@ test('7장 메인 1: 베르넬이 수첩을 주고 북쪽 문으로 나가면 �
     out.beside = !!person('vernel');
     const ground = s.children.list.filter(o => o.name === 'map-art-background');
     out.nativeGround = ground.length === 6 && ground.every(o => o.displayWidth === 1144 && o.displayHeight === 1144 && o.scaleX === 1 && o.scaleY === 1);
-    out.ruinsArt = ['wall', 'side', 'cap', 'stele', 'relief', 'pulley', 'cracked-wall', 'faint-wall'].every(id =>
+    out.ruinsArt = ['wall', 'side', 'cap', 'stele', 'relief', 'pulley'].every(id =>
       s.children.list.some(o => o.texture?.key === 'ruins-' + id));
     inspect('story-ruins-stele');
     const bats = s.enemies.filter(e => e.character.alive && s.storyFoes.isStory(e));
@@ -11528,7 +11470,7 @@ test('9장 원화: 협곡 소품과 원본 크기 바닥, 불티 늑대 전용 �
     ${WHITE_CART_KIT}
     await open('pilgrim-gorge', 'pilgrim-lower-road', { x: 2350, y: 920, step: 5 });
     const art = s.children.list.map(o => o.texture?.key);
-    const gorgeArt = ['gorge-cliff-a', 'gorge-cliff-b', 'gorge-broken-bridge', 'gorge-scorched-rock'].every(key => art.includes(key));
+    const gorgeArt = ['gorge-cliff-a', 'gorge-cliff-b', 'gorge-cracked-wall-closed', 'gorge-scorched-rock'].every(key => art.includes(key));
     const floorTiles = s.children.list.filter(o => o.name === 'map-art-background');
     const nativeGround = floorTiles.length === 9 && floorTiles.every(o => o.scaleX === 1 && o.scaleY === 1);
     const wolf = s.enemies.find(e => e.kind === 'ember-wolf');
@@ -12908,6 +12850,8 @@ test('그라벤 원화: 성문에 맞춰 길이 열리고 기사단 숙소 문�
     const native = ground.length === 4 && ground.every(o => o.scaleX === 1 && o.scaleY === 1);
     const outside = ['graben-law-plaque', 'graben-worn-plaque', 'village-prop-graben-barracks'].map(name => art(name).texture.key);
     s.quests['carved-gate'] = { status: 'active', count: 0, step: 2 };
+    // 저장도 같게 둔다: 앞 테스트가 남긴 진행에 따라 숙소 문이 잠겨(첫날 밤, 떠나는 새벽) 나오지 못하지 않게
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: s.quests }));
     s.stages.sync(s.quests);
     const open = gate.texture.key === 'graben-gate-open' && s.walkArea.contains(1144, 1100);
     async function useDoor(id, map) {
@@ -13047,6 +12991,10 @@ test('15장 메인 1: 흔적 넷의 차례를 맞추고, 카이렌이 누른 자
     talk('npc-kairen'); flush(); await ready('sunlit-village', () => at() === 1);
     step(6); flush();
     const traces = TRACES.map(t => t.spotId).every(id => s.stages.liveSpots.some(p => p.id === id));
+    const clueArt = ['covered-signal-lantern', 'cellar-footprints'].map(name => {
+      const image = s.children.getByName(name);
+      return image.visible && image.texture.key;
+    });
     for (const t of TRACES) { s.stages.use(t.spotId); step(2); flush(); step(3); }
     chosen('story-dark-signal', event('covered-lamp')); const wrong = at();
     for (const id of ['fallen-stones', 'covered-lamp', 'barred-door', 'bent-mirror']) chosen('story-dark-signal', event(id));
@@ -13076,13 +13024,23 @@ test('15장 메인 1: 흔적 넷의 차례를 맞추고, 카이렌이 누른 자
     }
     flush(); step(4);
     const cleared = { step: at(), floor: s.player.hpFloor };
-    talk('story-cellar-knock'); flush();
+    talk('story-cellar-knock');
+    for (let i = 0; i < 16 && s.dialogue.index < 5; i++) s.dialogue.advance();
+    const glow = s.children.getByName('cellar-signal-glow'), flashes = [glow.visible];
+    for (const ms of [160, 110, 160, 110, 160, 110]) {
+      s.stages.dialogueUpdate(ms);
+      flashes.push(glow.visible);
+    }
+    flush();
+    const hiddenClues = !s.children.getByName('covered-signal-lantern').visible && !s.children.getByName('cellar-footprints').visible;
     const opened = at(), door = s.children.list.some(c => c.texture?.key === 'sunlit-cellar-open');
     talk('npc-iris'); flush(); await ready('in-sunlit-cellar');
-    return { packed, traces, wrong, read, started, floor, loose, leapt, marks: marks > 2, pinned: pinned >= 8, poses: [...poses].filter(Boolean).sort(), cleared, opened, door, people: s.npcs.map(n => n.def.id).sort(), end: at(), next: stepOf('cellar-people') };
+    return { packed, traces, clueArt, flashes, hiddenClues, wrong, read, started, floor, loose, leapt, marks: marks > 2, pinned: pinned >= 8, poses: [...poses].filter(Boolean).sort(), cleared, opened, door, people: s.npcs.map(n => n.def.id).sort(), end: at(), next: stepOf('cellar-people') };
   })()`, 155000);
-  assert.deepEqual(result, { packed: true, traces: true, wrong: 1, read: 2, started: true, floor: 1, loose: true, leapt: true, marks: true, pinned: true,
-    poses: ['gravity-gather-left', 'gravity-hold-left', 'gravity-ready-left'], cleared: { step: 3, floor: 0 }, opened: 4, door: true,
+  assert.deepEqual(result, { packed: true, traces: true, clueArt: ['sunlit-covered-lantern', 'sunlit-cellar-footprints'],
+    flashes: [true, false, true, false, true, false, false], hiddenClues: true, wrong: 1, read: 2, started: true, floor: 1, loose: true, leapt: true, marks: true, pinned: true,
+    poses: ['gravity-gather-left', 'gravity-hold-left', 'gravity-press-left', 'gravity-ready-left', 'gravity-recover-left', 'gravity-release-left'],
+    cleared: { step: 3, floor: 0 }, opened: 4, door: true,
     people: ['iris', 'jorn', 'nora', 'sun-villager-a', 'sun-villager-b'], end: 'done', next: 0 });
 });
 
@@ -13092,11 +13050,12 @@ test('15장 메인 2: 거울을 이어 벗겨 놈의 눈을 돌리면 아이들�
     ${WHITE_CART_KIT}${PICK_KIT}${RESCUE_KIT}
     const at = () => stepOf('cellar-people');
     await open('in-sunlit-cellar', 'cellar-people', { x: 768, y: 760, step: 0 });
-    const crack = !!s.children.getByName('cellar-crack');
+    const crack = s.children.getByName('cellar-crack')?.texture?.key;
     talk('npc-jorn'); flush(); talk('npc-nora'); flush(); await ready('sunlit-village', () => at() === 2);
     step(6); flush(); step(3);
     const eyes = s.stages.get((await import('/src/world/stages/sunlitRescue.ts')).SUNLIT_RESCUE_STAGE).eyes, run = eyes.run;
     const watcher = s.children.getByName('cliff-watcher').visible;
+    const coverArt = [1, 2, 3].every(i => s.children.getByName('mirror-cover-' + i).texture.key === 'sunlit-mirror-cover');
     // 한 거울만 벗기면 눈이 돌아온다
     s.stages.use('eye-mirror-0'); step(1);
     const beam = s.children.getByName('eye-beam').visible, covered = !s.children.getByName('mirror-cover-1').visible;
@@ -13110,9 +13069,9 @@ test('15장 메인 2: 거울을 이어 벗겨 놈의 눈을 돌리면 아이들�
     step(3); flush(); step(3);
     const crossed = at(), caught = run.caught, gate = s.npcById('jorn').y < 1700;
     talk('npc-jorn'); flush(); await ready('sunlit-village', () => stepOf('cellar-people') === 'done');
-    return { crack, watcher, beam, covered, moved: moved > 900, crossed, caught, gate, next: stepOf('three-days') };
+    return { crack, coverArt, watcher, beam, covered, moved: moved > 900, crossed, caught, gate, next: stepOf('three-days') };
   })()`, 155000);
-  assert.deepEqual(result, { crack: true, watcher: true, beam: true, covered: true, moved: true, crossed: 3, caught: 0, gate: true, next: 0 });
+  assert.deepEqual(result, { crack: 'sunlit-cellar-ceiling-crack', coverArt: true, watcher: true, beam: true, covered: true, moved: true, crossed: 3, caught: 0, gate: true, next: 0 });
 });
 
 test('15장 메인 3: 벽을 내려온 자를 떨어뜨려 쓰러뜨리고, 도장 여섯의 차례를 맞추면 3부가 끝난다', { timeout: 170000 }, async () => {
@@ -13128,7 +13087,7 @@ test('15장 메인 3: 벽을 내려온 자를 떨어뜨려 쓰러뜨리고, 도�
     for (let i = 0; i < 700 && !s.boss; i++) { guard(); step(1); }
     const boss = s.boss, skills = boss.skillsOf('wall-descender'), kept = s.npcById('kairen').visible;
     const seen = new Set(), glints = new Set(), stand = s.children.getByName('signal-stand');
-    let high = 0, hold = false, lit = false, dazzled = false, dropped = 0;
+    let high = 0, hold = false, lit = false, dazzled = false, dropped = 0, scratch = false, wake = false;
     const glint = s.impacts.glint.bind(s.impacts); s.impacts.glint = (...a) => { glints.add(a[3] === true ? 'charge' : a[3] || 'parry'); return glint(...a); };
     for (let i = 0; i < 9000 && !(seen.size >= 6 && hold && dazzled); i++) {
       guard();
@@ -13136,7 +13095,9 @@ test('15장 메인 3: 벽을 내려온 자를 떨어뜨려 쓰러뜨리고, 도�
       if (cast && cast.skill !== 'open') seen.add(cast.skill);
       high = Math.max(high, skills.up);
       if (i === 2200) boss.character.hp = boss.character.maxHp * 0.49;
-      if (cast?.skill === 'rush' && cast.step === 'strike') { skills.unbound(s.now); dropped++; }
+      scratch ||= s.children.getByName('descender-scratch-warning').visible;
+      wake ||= s.children.getByName('descender-rush-wake').visible;
+      if (cast?.skill === 'rush' && cast.step === 'strike' && wake) { skills.unbound(s.now); dropped++; }
       hold ||= s.npcById('kairen').currentStoryAction === 'gravity-hold' && s.children.list.some(c => c.visible && c.texture?.key?.startsWith('kairen-gravity'));
       lit ||= skills.lampLit;
       dazzled ||= cast?.why === 'dazzled' && Math.hypot(boss.character.x - LAMP_LURE.x, boss.character.y - LAMP_LURE.y) < 60;
@@ -13144,21 +13105,35 @@ test('15장 메인 3: 벽을 내려온 자를 떨어뜨려 쓰러뜨리고, 도�
     }
     s.player.invulnerableUntil = s.now + 1e6;
     s.resolveEnemyHit(boss, boss.character.hurt(1e7), 1, 0, 0);
+    const fallen = boss.character.sprite.image.frame.name;
     for (let i = 0; i < 500 && !s.dialogue.isOpen; i++) step(1);
     const felled = at(); flush(); await ready('sunlit-village', () => !s.boss);
-    const night = { feast: s.npcs.map(n => n.def.id).sort(), others: s.children.getByName('rescued-1').visible };
+    const pot = s.children.getByName('relief-soup-pot');
+    const night = { feast: s.npcs.map(n => n.def.id).sort(), others: s.children.getByName('rescued-1').visible, pot: pot.visible && pot.texture.key };
     talk('story-supper-again'); flush(); await ready('graben-street');
     talk('npc-graben-clerk'); flush();
+    s.openDialogue(s.interactables.find(p => p.id === 'story-three-days-road'));
+    const card = s.children.getByName('story-choice-art'), order = card.visible && card.texture.key;
+    s.storyChoice.cancel();
+    const paperClosed = !card.visible;
     chosen('story-three-days-road', desk('seal')); const wrong = at();
     for (const stamp of STAMPS) chosen('story-three-days-road', desk(stamp.answer));
     const stamped = at();
     s.scene.restart({ map: 'in-graben-barracks' }); await ready('in-graben-barracks');
-    talk('npc-kairen'); flush(); await ready('graben-street', () => at() === 'done').catch(() => ready(s.mapId));
-    return { posts, ready15, kept, skills: [...seen].sort(), glints: [...glints].sort(), high: high > 300, hold, lit, dazzled, dropped: dropped > 0, felled, night, wrong, stamped, end: at(), shard: JSON.stringify(s.character).includes('sunlit-shard') || !!s.inventory.items['jorn-signal-cord'], map: s.mapId };
+    talk('npc-kairen');
+    let signed = false;
+    for (let i = 0; i < 80 && s.dialogue.isOpen; i++) {
+      signed ||= s.dialogue.illustration.visible && s.dialogue.illustration.texture.key === 'chapter15-signed-rules';
+      s.dialogue.advance(); step(4);
+    }
+    await ready('graben-street', () => at() === 'done').catch(() => ready(s.mapId));
+    return { posts, ready15, kept, skills: [...seen].sort(), glints: [...glints].sort(), high: high > 300, hold, lit, dazzled, dropped: dropped > 0, scratch, wake, fallen, felled, night, order, paperClosed, signed, wrong, stamped, end: at(), shard: JSON.stringify(s.character).includes('sunlit-shard') || !!s.inventory.items['jorn-signal-cord'], map: s.mapId };
   })()`, 155000);
   assert.deepEqual(result, { posts: true, ready15: 'gravity-ready', kept: true, skills: ['claws', 'gravel', 'haze', 'lamp', 'plunge', 'rush'], glints: ['charge', 'dodge', 'parry'], high: true, hold: true, lit: true, dazzled: true,
-    dropped: true, felled: 1, night: result.night, wrong: 3, stamped: 4, end: 'done', shard: result.shard, map: result.map });
-  assert.deepEqual(result.night, { feast: ['iris', 'jorn', 'kairen', 'nora', 'sun-villager-a', 'sun-villager-b'], others: true });
+    dropped: true, scratch: true, wake: true, fallen: 'descender-fallen-down-left-0',
+    felled: 1, night: result.night, order: 'chapter15-stamped-order', paperClosed: true, signed: true,
+    wrong: 3, stamped: 4, end: 'done', shard: result.shard, map: result.map });
+  assert.deepEqual(result.night, { feast: ['iris', 'jorn', 'kairen', 'nora', 'sun-villager-a', 'sun-villager-b'], others: true, pot: 'sunlit-supper-pot' });
 });
 
 test('15장 서브: 휜 거울의 흠을 두드려 펴고, 노라의 박자를 똑같이 따라 하면 요른과 노라가 나란히 신호대를 지킨다', { timeout: 120000 }, async () => {

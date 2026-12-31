@@ -3,6 +3,7 @@ import { DEPTH_UI } from '../config';
 import { actionIcon } from './actionIcons';
 import type { Interactable } from '../world/interactables';
 import { isMapId, MAPS, type GameMap, type MapExit, type Point } from '../world/maps';
+import { withParticle } from '../core/particle';
 import { CARDINAL, exitDirection, exitPoint, nearbyExit } from '../world/mapNavigation';
 
 type BannerKind = 'passage' | 'enter' | 'exit';
@@ -59,14 +60,6 @@ const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 const PANEL_TOP = 142;
 const PANEL_HEIGHT = 78;
 const MEDALLION_R = 23;
-
-/** 한국어 방향 조사("로"/"으로")를 받침에 맞춰 붙인다 (ㄹ 받침과 받침 없음은 "로"). */
-function withDirectionParticle(name: string): string {
-  const code = name.charCodeAt(name.length - 1);
-  if (code < 0xac00 || code > 0xd7a3) return `${name}으로`;
-  const jong = (code - 0xac00) % 28;
-  return jong === 0 || jong === 8 ? `${name}로` : `${name}으로`;
-}
 
 /**
  * 지역 경계 통로 안내와 건물 문 들어가기·실내 나가기 배너를 통일된 금테 판타지 명판으로 표시한다.
@@ -199,7 +192,7 @@ export class ExitHint {
       const kind: BannerKind = leaving ? 'exit' : 'enter';
       const theme = THEMES[kind];
       const destination = isMapId(activeDoor.enter.to) ? MAPS[activeDoor.enter.to].name : activeDoor.enter.label;
-      const titleText = boat ? `${withDirectionParticle(destination)} 배 타기` : leaving ? `${withDirectionParticle(destination)} 나가기` : `${activeDoor.enter.label} 들어가기`;
+      const titleText = boat ? `${withParticle(destination, '으로/로')} 배 타기` : leaving ? `${withParticle(destination, '으로/로')} 나가기` : `${activeDoor.enter.label} 들어가기`;
       const detailText = boat ? '배 타기 버튼 · E 키 또는 여기를 터치' : leaving ? '나가기 버튼 · E 키 또는 여기를 터치' : '들어가기 버튼 · E 키 또는 여기를 터치';
       const iconInfo = actionIcon(leaving ? 'exit' : 'enter');
 

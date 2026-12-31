@@ -24,7 +24,7 @@ export class SwarmMarkView implements RescuePainter {
   swarmMark(mark: SwarmMark | undefined): void {
     const { ground } = this;
     ground.setVisible(!!mark);
-    if (!mark) return;
+    if (!mark) { this.gravity.hide(); return; }
     ground.setPosition(mark.at.x, mark.at.y);
     const filled = mark.held ? STEPS : Math.floor(mark.share * STEPS), key = `${mark.held}|${filled}`;
     if (key === this.drawn) return;

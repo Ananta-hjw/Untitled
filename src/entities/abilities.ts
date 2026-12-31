@@ -1,10 +1,9 @@
 /**
- * 시온의 4대 탐색 능력 (docs/metroidvania-design.md 3장).
- * - 도약 점프(gap-dash): 회피 버튼으로 틈새·끊어진 곳을 건넌다.
- * - 파쇄 일격(shatter): 스킬 칸의 기술로 금 간 벽·바리케이드를 깬다.
- * - 희미한 빛(light), 허무(void): 이야기로 얻는 권능.
- * 기술 「파쇄 일격」을 배우면 shatter를 함께 얻도록 이어 두었지만(entities/skills.ts의 ability), 지금 이야기에서 배우는 곳은 아직 없다.
- * 아직 능력을 읽는 곳은 없다: 금 간 벽(HIDDEN_GATES)은 메트로배니아 2단계에서 연다.
+ * 시온의 여섯 탐색 능력 (docs/metroidvania-design.md 3장). 능력마다 여는 문은 world/gates.ts의 HIDDEN_GATES다.
+ * - 파쇄 일격(shatter, 13장): 스킬 칸의 기술로 금 간 벽을 깬다. 기술을 배우면 함께 얻는다(entities/skills.ts의 ability).
+ * - 도약 점프(gap-dash, 18장): 틈새와 끊어진 곳을 건넌다.
+ * - 희미한 빛(light, 23장), 허무(void, 29장), 근원의 울림(origin-pulse, 37장), 시간 감속(time-slow, 43장): 이야기로 얻는 권능.
+ * 지금 이야기에서 얻는 것은 파쇄 일격뿐이다.
  * Phaser를 쓰지 않아 tools/gates.test.mjs가 직접 불러 검사한다.
  */
 

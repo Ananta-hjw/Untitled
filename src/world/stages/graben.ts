@@ -33,6 +33,7 @@ import { GRABEN_ILLUSTRATIONS } from '../grabenDetailArt';
 import { loadStageImage } from './frostRidge';
 import type { StageChoice, StageDefinition } from './MapStage';
 import { syncPeople } from './syncPeople';
+import { registerSignedRules, SIGNED_RULES } from './chapterFifteenArt';
 
 const FOLK_IDS: ReadonlySet<string> = new Set([...CHAPTER_ELEVEN_FOLK.map(n => n.id), 'razen']);
 const RAZEN = CHAPTER_FOURTEEN_FOLK.filter(n => n.id === 'razen');
@@ -199,15 +200,26 @@ export const GRABEN_BARRACKS_STAGE: StageDefinition = {
     ...CHAPTER_ELEVEN_FOLK.filter(n => n.id === 'iris'), ...(kairenAway(quests) ? CHAPTER_FIFTEEN_FOLK.filter(n => n.id === 'kairen') : []),
   ]),
   create: ctx => {
+    if ((daysStep(ctx.quests) ?? 0) >= 4) registerSignedRules(ctx.scene);
     const rules = ctx.scene.add.image(594, 271, GRABEN_ILLUSTRATIONS['graben-rules'].key)
       .setName('graben-barracks-rules-art').setDepth(-80).setVisible(sockStep(ctx.quests) !== undefined);
     rules.setScale(Math.min(138 / rules.width, 84 / rules.height));
     const sync = () => {
-      rules.setVisible(sockStep(ctx.quests) !== undefined);
+      const signed = chapterFifteenDone(ctx.quests);
+      if (signed) {
+        registerSignedRules(ctx.scene);
+        if (ctx.scene.textures.exists(SIGNED_RULES.key)) rules.setTexture(SIGNED_RULES.key);
+      }
+      rules.setVisible(signed || sockStep(ctx.quests) !== undefined);
       syncPeople(ctx, [...chapterElevenNpcs(ctx.quests, ctx.mapId), ...chapterTwelveNpcs(ctx.quests, ctx.mapId), ...chapterFifteenNpcs(ctx.quests, ctx.mapId)], id => FOLK_IDS.has(id));
     };
     return {
       sync,
+      use: id => {
+        const { id: board, inspect } = BARRACKS_RULES_FOURTH_SPOT;
+        if (id !== board || !inspect || !chapterFifteenDone(ctx.quests)) return;
+        ctx.speak([{ speaker: inspect.label, text: inspect.text, illustration: 'chapter15-signed-rules' }]);
+      },
       spots: quests => {
         const sock = sockStep(quests);
         const list = chapterElevenDone(quests) ? [{ ...BARRACKS_REST_SPOT }] : [];

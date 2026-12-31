@@ -209,7 +209,7 @@ export class Enemy {
   /** 1장 보스인지 (combat/bossPattern.ts): 돌진을 잇달아 하고, 보통 공격에 움찔하지 않으며, 절반에서 포효한다 */
   readonly boss: boolean;
   /** 정예·보스 노란색 게이지(태세/기절 게이지, combat/stagger.ts) */
-  readonly stagger?: StaggerState;
+  stagger?: StaggerState;
   phase: BossPhase = 1;
   /** 이번 연속 공격에서 남은 돌진 수 */
   private chainLeft = 0;
@@ -242,6 +242,8 @@ export class Enemy {
   private nextGhostAt = 0;
   /** 중간 보스 (combat/swampMaw.ts): 1장 보스의 돌진·포효 대신 제 기술을 쓴다. 보스 체력 막대와 결계는 씬이 맡는다. */
   readonly midBoss?: MidBossId;
+  /** promote()로 정예가 된 개체인지 */
+  private promoted = false;
   /** 제 기술이 있는 적이면 그 기술 객체의 이름 (combat/bosses/registry.ts) */
   private readonly skilled?: SkilledBossId;
   /** 보스의 제 기술 (combat/bosses/). 기술을 쓰는 동안 상태는 'skill'이다. */
@@ -1182,6 +1184,19 @@ export class Enemy {
     return this.skilled === id ? this.skills as unknown as BossSkillBook[K] : undefined;
   }
 
+  /** 등장하기 전에 몸만 미리 만들어 숨겨 둔다 (보스 경고 동안). arrive로 그 자리에 나타난다 */
+  standBy(): this {
+    this.character.setVisible(false);
+    return this;
+  }
+
+  arrive(x: number, y: number): this {
+    this.character.placeAt(x, y);
+    this.character.setVisible(true);
+    this.target.set(x, y);
+    return this;
+  }
+
   /** 중간 보스가 처음 나타났을 때: 곧바로 기술을 쓰지 않게 쉰다. home은 물러날 자리 */
   startMidBoss(time: number, home?: { x: number; y: number }): void {
     this.skillsStarted = true;
@@ -1545,7 +1560,11 @@ export class Enemy {
     this.state = 'dead';
     this.cancelStrike();
     this.clearProjectile();
-    if (this.character.sprite instanceof MonsterSprite) this.character.sprite.showRiverDefeat();
+    const { sprite } = this.character;
+    if (sprite instanceof MonsterSprite) {
+      if (this.kind === 'wall-descender') sprite.setPosition(0, 0).setScale(1).showSpecial('descender-fallen');
+      else sprite.showRiverDefeat();
+    }
     this.character.playDeath();
   }
 
@@ -2105,11 +2124,15 @@ export class Enemy {
 
   /** 정예(각 등급의 강화 개체) 또는 보스 */
   get elite(): boolean {
-    return this.boss || isEliteKind(this.kind);
+    return this.boss || this.promoted || isEliteKind(this.kind);
   }
 
-  /** 숨은 보스 등 강화 개체의 체력·공격력·빛깔·크기 배율을 적용한다 */
-  applyBoost(hpScale = 1, damageScale = 1, tint?: number, scale = 1): void {
+  /** 보통 마물을 정예로 올린다: 숨은 굴의 수호자처럼 체력·공격력·빛깔·크기가 다르고 맞아도 잘 밀리지 않는다 */
+  promote(hpScale = 1, damageScale = 1, tint?: number, scale = 1): void {
+    this.promoted = true;
+    this.stagger ??= createStagger(STAGGER.defaultEliteMax);
+    this.character.pinHpBar();
+    this.syncStaggerBar();
     if (hpScale > 0 && hpScale !== 1) {
       this.character.setMaxHp(Math.max(1, Math.round(this.character.maxHp * hpScale)), true);
       this.pressureHp = this.character.hp;

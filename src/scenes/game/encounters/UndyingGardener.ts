@@ -4,6 +4,7 @@
 // 비 장막 동안 고이는 젖은 땅, 기술의 그림(연못골 연출의 GardenSkills), 쓰러질 때의 무너짐.
 // 기술 규칙은 combat/undyingGardener.ts와 bosses/UndyingGardenerSkills.ts, 주인공이 받는 피해는 hero/GroundHazards.ts.
 import { insideArena } from '../../../combat/bossArena.ts';
+import { withParticle } from '../../../core/particle.ts';
 import { GARDENER_LEVEL } from '../../../combat/monsterLevel.ts';
 import { GARDENER, creepersToSpawn } from '../../../combat/undyingGardener.ts';
 import { CREEPER_LEVEL, GARDEN_CREEPER_POINTS, gardenerActive } from '../../../story/chapterThree.ts';
@@ -36,7 +37,7 @@ export class UndyingGardener implements Encounter<Enemy> {
       host.warnBoss([{ key: 'undying-gardener', ...GARDENER_RISE, level: GARDENER_LEVEL, boss: true, midBoss: 'undying-gardener' }], GARDENER.name, {
         arena: GARDEN_ARENA,
         rise: true,
-        entrance: boss => `${boss.stats.name}가 연못 물을 끌어올리며 일어선다! 앞마당 여기저기에 물이 고인다`,
+        entrance: boss => `${withParticle(boss.stats.name, '이/가')} 연못 물을 끌어올리며 일어선다! 앞마당 여기저기에 물이 고인다`,
         phaseTwo: boss => {
           host.callout(`${boss.stats.name}의 몸이 출렁인다! 연못 기슭에서 물풀 덩굴이가 더 기어 올라온다`);
           this.spawnCreepers(GARDENER.phaseTwoCreepers);

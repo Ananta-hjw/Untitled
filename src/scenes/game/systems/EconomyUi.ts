@@ -3,7 +3,7 @@ import { STAT_IDS, STAT_INFO, allocate, deriveStats, pointsLeft, totalStats, typ
 import type { CharacterData } from '../../../entities/characterData.ts';
 import {
   GEAR, MAX_RANK, SLOT_INFO, appearanceStage, armorAppearanceStage, armorSetRank, gearBonus, gearScales,
-  rankLabel, slotMaxRank, weaponAppearanceLabel, weaponAppearanceName,
+  rankLabel, weaponAppearanceLabel, weaponAppearanceName,
   type EnhanceSlotId, type GearId, type GearShopId,
 } from '../../../items/equipment.ts';
 import { weaponVisualForRank } from '../../../entities/weaponPose.ts';
@@ -97,12 +97,6 @@ export class EconomyUi {
 
   // ------------------------------------------------------------ 창 열기·닫기
 
-  /** 8장 석주 파수꾼 이후 무기의 2단계 진화(+2)를 연다(이전 장과 방어구는 1단계까지). */
-  private maxPromotionRank(slot: EnhanceSlotId): number {
-    const q = this.host.quests['thousand-years'];
-    return slotMaxRank(slot, q?.status === 'done' || (q?.status === 'active' && (q.step ?? 0) >= 4));
-  }
-
   characterView(): CharacterView {
     const { economy, host } = this;
     const character = economy.character;
@@ -119,7 +113,6 @@ export class EconomyUi {
       inventory: economy.inventory,
       gear: character.gear,
       promotionUnlocked: host.quests['first-sword']?.status === 'done',
-      maxPromotionRank: slot => this.maxPromotionRank(slot),
     };
   }
 
@@ -251,18 +244,12 @@ export class EconomyUi {
       panel?.setStatus("1장 '도란의 검' 퀘스트 완료 후 승급할 수 있어요.", true);
       return;
     }
-    const maxRank = this.maxPromotionRank(slot);
-    const current = economy.character.gear.rank[slot];
-    if (current >= maxRank) {
-      const msg = current >= MAX_RANK
-        ? `${SLOT_INFO[slot].name} 칸은 이미 최대 승급(${rankLabel(MAX_RANK)})입니다.`
-        : current > maxRank ? '더 높은 승급은 이후 장에서 할 수 있어요.'
-          : `현재 장에서는 ${rankLabel(maxRank)}(+${maxRank})까지 승급할 수 있어요.`;
-      panel?.setStatus(msg, true);
+    if (economy.character.gear.rank[slot] >= MAX_RANK) {
+      panel?.setStatus(`${SLOT_INFO[slot].name} 칸은 이미 최대 승급(${rankLabel(MAX_RANK)})입니다.`, true);
       return;
     }
     const beforeGear = economy.character.gear;
-    const result = economy.promote(slot, panel?.shop ?? 'doran', maxRank);
+    const result = economy.promote(slot, panel?.shop ?? 'doran');
     if (typeof result === 'string') {
       panel?.setStatus(result === 'gold' ? '승급에 필요한 골드가 부족해요.' : '승급에 필요한 재료가 부족해요.', true);
       return;

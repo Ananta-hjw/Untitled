@@ -114,6 +114,7 @@ export const BARRACKS_RULES_NINTH_SPOT: Interactable = {
 /** 15장을 마친 뒤: 카이렌이 새 줄을 적었다 */
 export const BARRACKS_RULES_FOURTH_SPOT: Interactable = {
   id: 'barracks-rules', x: 610, y: 440, radius: 95, markerHeight: 130,
+  act: { button: '살펴보기', marker: '◆ 숙소 규칙판' },
   inspect: { label: '숙소 규칙', text: '맨 아래에 새 줄이 있다. 「넷, 불이 꺼진 마을에는 먼저 간다. 명령은 나중에 받는다.」 이름이 셋 적혀 있다. 카이렌, 이리스, 시온.' },
 };
 

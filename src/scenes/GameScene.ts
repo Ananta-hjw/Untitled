@@ -1,4 +1,5 @@
 import { outdoorArtBounds } from '../world/maps';
+import { withParticle } from '../core/particle';
 import { BOUNTY_SAVE_KEY, activeBountiesOnMap, parseBountySave } from '../story/bounties';
 import { retiredArt } from '../story/retiredArt';
 import { FISHER_REUNION_ART, preloadStorySpotArt } from '../world/ferryVillageArt';
@@ -109,6 +110,7 @@ import { DialogueBox, preloadDialogue } from '../ui/DialogueBox';
 import type { PauseMenu } from '../ui/PauseMenu';
 import { TITLE_FADE_MS } from './TitleScene';
 import { softenShake } from '../core/SoftCameraShake';
+import { bakeLevelBadge, levelText } from '../ui/levelBadge';
 import { sceneTurns } from '../ui/sceneTurns';
 import { IDLE_FPS, PLAY_FPS, frameRate } from '../core/frameRate';
 import { resonanceSpeed, orbFill, grownResonance, resonanceGrowthRows, type ResonancePower } from '../combat/resonance';
@@ -175,7 +177,7 @@ import type { EncounterHost, GroundHit } from './game/encounters/Encounter';
 import { EncounterRunner } from './game/encounters/EncounterRunner';
 import { MAP_ENCOUNTERS } from './game/encounters/registry';
 import { RAID_WAVES_ENCOUNTER, type RaidWaves } from './game/encounters/RaidWaves';
-import { BossFight, type BossFightHost } from './game/encounters/BossFight';
+import { BossFight, type BossFightHost, type BossSpawn } from './game/encounters/BossFight';
 import { RUAN_DUEL_ENCOUNTER } from './game/encounters/RuanDuel';
 import { MIST_HOLDOUT_ENCOUNTER, type MistHoldoutFight } from './game/encounters/MistHoldoutFight';
 import { SPRING_HOLDOUT_ENCOUNTER, type SpringHoldoutState } from './game/encounters/SpringHoldout';
@@ -2018,7 +2020,7 @@ export class GameScene extends Phaser.Scene {
       get apparition() { return !!scene.fogApparition; },
       get choosing() { return !!scene.panels?.choice.made?.isOpen; },
       choose: (yes, prompt, no, extra) => this.storyChoice?.open(yes, prompt, no, extra),
-      pick: (options, title, hint) => this.storyChoice?.pick(options, title, hint),
+      pick: (options, title, hint, art) => this.storyChoice?.pick(options, title, hint, art),
       get knowsMindTraining() { return scene.mindTraining.met; },
       openMindTraining: () => this.mindTraining.open(),
       callout: text => this.hud.showCallout(text),
@@ -2214,12 +2216,22 @@ export class GameScene extends Phaser.Scene {
 
   /** 보스전이 빌려 쓰는 장면의 것 (scenes/game/encounters/BossFight.ts) */
   private bossFightHost(): BossFightHost<Enemy> {
+    const embody = ({ key, x, y, level, boss, midBoss }: BossSpawn): Enemy => new Enemy(this, key, x, y, level, !!boss && !midBoss, midBoss);
+    // 경고 동안 미리 만들어 숨겨 둔 보스의 몸: 나타나는 프레임에 한꺼번에 만들면 화면이 툭 끊긴다.
+    let waiting: { readonly lead: BossSpawn; readonly body: Enemy } | undefined;
     return {
       showWarning: (name, now, epithet, title) => this.bossHud?.showWarning(name, now, epithet, title),
-      readyBoss: ({ key, level, boss, midBoss }, barName, arena) => {
+      readyBoss: (lead, barName, arena) => {
+        const { key, level, boss, midBoss } = lead;
         const kind = key as keyof typeof MONSTERS;
         this.bossHud?.readyBar(barName ?? MONSTERS[kind].name, level);
+        sceneTurns(this).put('boss-badge', () => bakeLevelBadge(this, levelText(level)));
         sceneTurns(this).put('boss-art', ...bossArt(this, skilledBossId(!!boss, midBoss, kind), arena).map(bake => () => { bake(); return true; }));
+        sceneTurns(this).put('boss-body', () => {
+          waiting?.body.destroy();
+          waiting = { lead, body: embody(lead).standBy() };
+          return true;
+        });
         // 적이 없던 맵은 싸우다 처음 쫓아올 때 길 찾기 지도를 만들어 멈칫했다.
         sceneTurns(this).put('boss-nav', () => { if (this.nav) return false; this.rebuildNavigation(); return true; });
       },
@@ -2233,10 +2245,12 @@ export class GameScene extends Phaser.Scene {
       closeArena: () => this.closeArena(),
       landing: () => this.arena ? bossLanding(this.arena, this.player, this.arenaOpen) : undefined,
       spawn: (at, now, home) => {
-        const enemy = new Enemy(this, at.key, at.x, at.y, at.level, !!at.boss && !at.midBoss, at.midBoss);
+        const ready = at.boss && waiting?.lead.key === at.key && waiting.lead.level === at.level ? waiting.body : undefined;
+        if (ready) waiting = undefined;
+        const enemy = ready?.arrive(at.x, at.y) ?? embody(at);
         this.enemies.push(enemy);
-        // 중간 보스와 숨은 보스는 이야기 속 적: 다시 나타나지 않는다.
-        if (at.midBoss || at.story) this.storyFoes.add(enemy);
+        // 중간 보스는 이야기 속 적: 다시 나타나지 않는다.
+        if (at.midBoss) this.storyFoes.add(enemy);
         if (at.midBoss) enemy.startMidBoss(now, home);
         return enemy;
       },
@@ -4479,12 +4493,12 @@ export class GameScene extends Phaser.Scene {
     this.impacts.screenFlash(0x8c1010, 0.22, 420);
     this.impacts.impact(c.x, c.y - 90, 0, -1, 'finisher', now, c.y);
     this.impacts.dust(c.x, c.y, 14, now, 120);
-    this.hud.showCallout(`${this.bossFight.barName ?? enemy.stats.name}가 포효한다!`);
+    this.hud.showCallout(`${withParticle(this.bossFight.barName ?? enemy.stats.name, '이/가')} 포효한다!`);
   }
 
   private onBossDefeated(enemy: Enemy): void {
     const barName = this.bossFight.barName ?? enemy.stats.name;
-    const title = this.bossFight.title ?? bossTitle(enemy.kind, enemy.midBoss);
+    const title = bossTitle(enemy.kind, enemy.midBoss);
     this.bossFight.defeated();
     this.bossHud?.hideBar();
     this.bossRoarUntil = 0;
@@ -4508,7 +4522,7 @@ export class GameScene extends Phaser.Scene {
       this.timeFeel.slowOut(Math.min(BOSS_FINALE.slowScale, 0.18), Math.max(BOSS_FINALE.slowMs, 420));
     } else {
       this.timeFeel.slowOut(0.18, 380);
-      this.hud.showCallout(`${barName}를 쓰러뜨렸다!`);
+      this.hud.showCallout(`${withParticle(barName, '을/를')} 쓰러뜨렸다!`);
     }
   }
 

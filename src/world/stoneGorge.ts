@@ -87,7 +87,7 @@ export const STONE_GORGE_MAP: GameMap = {
   ],
   interactables: [{
     id: 'gorge-void-rift', x: 2700, y: 580, radius: 95, markerHeight: 110,
-    inspect: { label: '채석장 끝 잿빛 균열', text: '절벽 끝에 검붉게 일렁이는 틈이 갈라져 있다. 보통 힘으로는 열 수 없는 낯선 결계다.' },
+    inspect: { label: '채석장 끝 잿빛 틈', text: '절벽 끝에 검붉게 일렁이는 금이 길게 벌어져 있다. 보통 힘으로는 열 수 없는 낯선 결계다.' },
   }],
 };
 

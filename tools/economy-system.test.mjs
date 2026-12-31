@@ -106,11 +106,11 @@ test('대장간 강화·승급과 장신구 거래는 가방과 장비를 함께
   assert.equal(economy.gold, 0);
 
   const recipe = promotionRecipe('head', 0);
-  assert.equal(economy.promote('head', 'doran', 1), 'gold');
+  assert.equal(economy.promote('head', 'doran'), 'gold');
   economy.changeGold(recipe.gold);
-  assert.equal(economy.promote('head', 'doran', 1), 'material', '골드는 있으나 재료가 없다');
+  assert.equal(economy.promote('head', 'doran'), 'material', '골드는 있으나 재료가 없다');
   economy.receive(0, recipe.materials);
-  const promoted = economy.promote('head', 'doran', 1);
+  const promoted = economy.promote('head', 'doran');
   assert.equal(typeof promoted === 'object' && promoted.rank, 1);
 
   economy.changeGold(GEAR['clover-charm'].price);

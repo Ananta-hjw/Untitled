@@ -67,7 +67,7 @@ export class Character extends Phaser.GameObjects.Container {
   /** 체력 막대 옆의 '-N'. 처음 맞았을 때 만든다 */
   private hpDamageText?: Phaser.GameObjects.Text;
   private damageShown = false;
-  private readonly alwaysShowHpBar: boolean;
+  private alwaysShowHpBar: boolean;
   private staggerBar?: { current: number; max: number; stunned: boolean; stunRatio: number };
   private concealed = false;
   /** 몬스터 머리 위 'Lv. N'. 죽으면 몸과 함께 사라진다. */
@@ -145,7 +145,7 @@ export class Character extends Phaser.GameObjects.Container {
     }
 
     if (options.levelTag !== undefined && !options.name) {
-      this.levelTagText = levelBadge(scene, 0, top - 8, typeof options.levelTag === 'string' ? options.levelTag : `Lv. ${options.levelTag}`);
+      this.levelTagText = levelBadge(scene, 0, top - 8, options.levelTag);
       this.add(this.levelTagText);
     }
 
@@ -394,6 +394,12 @@ export class Character extends Phaser.GameObjects.Container {
     if (this.alwaysShowHpBar) this.drawHpBar();
     else this.hpBar?.setVisible(false);
     this.placeAt(x, y);
+  }
+
+  /** 다치지 않았어도 체력 막대를 늘 띄운다 (정예로 올린 마물) */
+  pinHpBar(): void {
+    this.alwaysShowHpBar = true;
+    this.drawHpBar();
   }
 
   /**

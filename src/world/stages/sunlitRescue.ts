@@ -10,7 +10,7 @@ import { preloadMonsters } from '../../combat/MonsterSprite';
 import { preloadGravity } from '../../combat/wallDescenderArt';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
-import { CHAPTER_FIFTEEN_FOLK, KAIREN_ON_WATCH, KAIREN_READY, chapterFifteenNpcs } from '../../story/chapterFifteen';
+import { CELLAR_SIGNAL_LINE, CHAPTER_FIFTEEN_FOLK, KAIREN_ON_WATCH, KAIREN_READY, chapterFifteenNpcs } from '../../story/chapterFifteen';
 import {
   beaconStep, cellarOpen, cellarStep, chapterFifteenStarted, daysStep, eyeTurnActive, mirrorBent, reliefNight, villageRescue, villageRestored, watcherOnCliff,
 } from '../../story/chapterFifteenSteps';
@@ -18,17 +18,19 @@ import { DARK_SIGNAL_DONE, DARK_SIGNAL_HINT, DARK_SIGNAL_SPOT_ID, DARK_SIGNAL_WR
 import { MatchPuzzle } from '../../story/matchPuzzle';
 import { MIRROR_MEND_SPOT_ID } from '../../story/mirrorMend';
 import { PuzzleHint } from '../../story/puzzleHint';
-import type { QuestState } from '../../story/quests';
+import type { InspectSpot, QuestState } from '../../story/quests';
 import type { Interactable } from '../interactables';
 import { CELLAR_CRACK } from '../jornCellar';
 import type { Point } from '../maps';
 import type { RescuePainter, SwarmMark } from '../rescuePainter';
 import { CELLAR_FRONT, FIELD_MIRRORS, HOUSE_TEXTURES, SIGNAL_STAND, SUPPER_TABLE } from '../sunlitVillage';
 import { EyeTurnView } from './eyeTurnView';
+import { CellarSignalView } from './cellarSignalView';
+import { CELLAR_FOOTPRINTS, CEILING_CRACK, COVERED_LANTERN, SUPPER_POT, preloadCeilingCrack, preloadRescueClues } from './chapterFifteenArt';
 import { loadStageImage } from './frostRidge';
 import type { MapStage, StageChoice, StageDefinition } from './MapStage';
 import { BENT_MIRROR_ART, MirrorMendView } from './mirrorMendView';
-import { PLATEAU_PROPS, registerPlateauProps } from './plateauProps';
+import { registerPlateauProps } from './plateauProps';
 import { SwarmMarkView } from './swarmMarkView';
 import { syncPeople } from './syncPeople';
 
@@ -63,6 +65,7 @@ export const SUNLIT_RESCUE_STAGE: StageDefinition<SunlitRescueStage> = {
     loadStageImage(scene, CELLAR_OPEN, cellarOpenUrl);
     loadStageImage(scene, BENT_MIRROR_ART, mirrorUrl);
     if (villageRescue(quests)) {
+      preloadRescueClues(scene);
       loadStageImage(scene, RUBBLE, rubbleUrl);
       loadStageImage(scene, MAN, manUrl);
       loadStageImage(scene, WOMAN, womanUrl);
@@ -83,6 +86,10 @@ class SunlitRescue implements SunlitRescueStage {
   private readonly mending: MirrorMendView;
   private readonly marks?: SwarmMarkView;
   private readonly rubble?: Phaser.GameObjects.Image;
+  private readonly coveredLantern?: Phaser.GameObjects.Image;
+  private readonly footprints?: Phaser.GameObjects.Image;
+  private readonly pot?: Phaser.GameObjects.Image;
+  private readonly cellarSignal?: CellarSignalView;
   private readonly others: readonly Phaser.GameObjects.Image[];
   private spotsCache: readonly Interactable[] = TRACES.map(t => TRACE_SPOTS[t.id]);
 
@@ -93,6 +100,16 @@ class SunlitRescue implements SunlitRescueStage {
     if ((beaconStep(quests) ?? 0) <= 2) this.marks = new SwarmMarkView(scene);
     if (watcherOnCliff(quests)) this.eyes = new EyeTurnView(ctx, () => eyeTurnActive(ctx.quests), () => watcherOnCliff(ctx.quests));
     if (rescue) {
+      this.coveredLantern = scene.add.image(SIGNAL_STAND.x, SIGNAL_STAND.y - 118, COVERED_LANTERN)
+        .setDepth(SIGNAL_STAND.y + 2).setName('covered-signal-lantern');
+      this.coveredLantern.setScale(73 / this.coveredLantern.height);
+      this.footprints = scene.add.image(CELLAR_FRONT.x, CELLAR_FRONT.y + 72, CELLAR_FOOTPRINTS)
+        .setTint(0xb4a087).setAlpha(0.72).setDepth(-63).setName('cellar-footprints');
+      this.footprints.setScale(215 / this.footprints.width);
+      this.pot = scene.add.image(SUPPER_TABLE.x + 56, SUPPER_TABLE.y - 35, SUPPER_POT)
+        .setOrigin(0.5, 1).setDepth(SUPPER_TABLE.y - 35).setName('relief-soup-pot');
+      this.pot.setScale(90 / this.pot.width);
+      this.cellarSignal = new CellarSignalView(scene);
       this.rubble = scene.add.image(RUBBLE_AT.x, RUBBLE_AT.y + 16, RUBBLE).setOrigin(0.5, 1).setDepth(RUBBLE_AT.y + 10).setName('cliff-rubble');
       this.rubble.setScale(RUBBLE_AT.width / this.rubble.width);
       ctx.setObstacles([{ x: RUBBLE_AT.x, y: RUBBLE_AT.y - 14, rx: RUBBLE_AT.rx, ry: RUBBLE_AT.ry }]);
@@ -117,6 +134,12 @@ class SunlitRescue implements SunlitRescueStage {
     this.marks?.update(now);
     this.eyes?.update(now, dt * 1000);
   }
+
+  inspectionLine(spot: InspectSpot, index: number): void {
+    if (spot === 'cellar-knock' && index === CELLAR_SIGNAL_LINE) this.cellarSignal?.start();
+  }
+
+  dialogueUpdate(ms: number): void { this.cellarSignal?.advance(ms); }
 
   use(spotId: string): void {
     if (this.eyes?.use(spotId)) return;
@@ -143,7 +166,7 @@ class SunlitRescue implements SunlitRescueStage {
     if (cellarStep(quests) === 3) return '해받이 마을 어귀 · 요른이 신호대를 올려다보고 있다';
     if (daysStep(quests) === 0) return '해받이 마을, 해 질 녘 · 신호대 아래로 가면 싸움이 시작된다';
     if (reliefNight(quests)) return '해받이 마을의 밤 · 요른의 집 마당에 솥이 걸렸다';
-    if (villageRestored(quests)) return '해받이 마을 · 사흘째 되는 날에는 아무 일도 없었다';
+    if (villageRestored(quests)) return '해받이 마을 · 집집마다 굴뚝에 연기가 오른다';
     switch (beaconStep(quests)) {
       case 1: return '해받이 마을, 해 뜰 때 · 간밤의 흔적 넷을 살피자';
       case 2: return '해받이 마을 · 집들 사이 빈터로 가면 지붕에서 뛰어내린다';
@@ -161,6 +184,10 @@ class SunlitRescue implements SunlitRescueStage {
     this.eyes?.destroy();
     this.mending.destroy();
     this.rubble?.destroy();
+    this.coveredLantern?.destroy();
+    this.footprints?.destroy();
+    this.pot?.destroy();
+    this.cellarSignal?.destroy();
     for (const image of this.others) image.destroy();
   }
 
@@ -182,6 +209,12 @@ class SunlitRescue implements SunlitRescueStage {
   }
 
   private show(quests: QuestState): void {
+    const beacon = beaconStep(quests);
+    const beforeDoorOpens = beacon === 1 || beacon === 2 || beacon === 3;
+    this.coveredLantern?.setVisible(beforeDoorOpens);
+    this.footprints?.setVisible(beforeDoorOpens);
+    this.pot?.setVisible(reliefNight(quests));
+    if (beacon !== 3) this.cellarSignal?.hide();
     this.openCellar(cellarOpen(quests));
     this.eyes?.show();
     this.mending.show(mirrorBent(quests), villageRescue(quests), villageRestored(quests));
@@ -207,12 +240,13 @@ class SunlitRescue implements SunlitRescueStage {
 export const JORN_CELLAR_STAGE: StageDefinition = {
   id: 'jorn-cellar',
   preload(scene) {
-    loadStageImage(scene, PLATEAU_PROPS.key, PLATEAU_PROPS.url);
+    preloadCeilingCrack(scene);
     preloadNpcs(scene, CHAPTER_FIFTEEN_FOLK);
   },
   create(ctx) {
-    const crack = ctx.scene.add.graphics().setPosition(CELLAR_CRACK.x, CELLAR_CRACK.y).setDepth(-70).setName('cellar-crack');
-    drawCrack(crack);
+    const crack = ctx.scene.add.image(CELLAR_CRACK.x, CELLAR_CRACK.y, CEILING_CRACK)
+      .setTint(0x97826d).setDepth(-70).setName('cellar-crack');
+    crack.setScale(308 / crack.width);
     const owned = new Set(CHAPTER_FIFTEEN_FOLK.map(n => n.id as string));
     return {
       sync: quests => syncPeople(ctx, chapterFifteenNpcs(quests, ctx.mapId), id => owned.has(id)),
@@ -221,13 +255,3 @@ export const JORN_CELLAR_STAGE: StageDefinition = {
     };
   },
 };
-
-function drawCrack(g: Phaser.GameObjects.Graphics): void {
-  const path = [[-150, -52], [-96, -30], [-70, -38], [-22, -8], [14, -14], [58, 22], [104, 18], [152, 46]] as const;
-  for (const [width, color, alpha, dy] of [[9, 0x1a1210, 0.55, 2], [4, 0x080504, 1, 0]] as const) {
-    g.lineStyle(width, color, alpha).beginPath().moveTo(path[0][0], path[0][1] + dy);
-    for (const [x, y] of path.slice(1)) g.lineTo(x, y + dy);
-    g.strokePath();
-  }
-  g.lineStyle(3, 0x080504, 0.9).lineBetween(-22, -8, -6, 34).lineBetween(58, 22, 74, -16).lineBetween(-96, -30, -112, 6);
-}

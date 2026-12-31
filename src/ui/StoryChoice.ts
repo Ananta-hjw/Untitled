@@ -21,6 +21,7 @@ const WIDE_ROWS_ROOMY = 5;
 export class StoryChoice {
   private readonly shade: Phaser.GameObjects.Rectangle;
   private readonly panel: Phaser.GameObjects.Graphics;
+  private readonly art: Phaser.GameObjects.Image;
   private readonly title: Phaser.GameObjects.Text;
   private readonly text: Phaser.GameObjects.Text;
   private readonly summary: Phaser.GameObjects.Text;
@@ -45,6 +46,8 @@ export class StoryChoice {
     this.shade = scene.add.rectangle(0, 0, 10, VIEW_HEIGHT, 0x080604, 0.72).setOrigin(0).setScrollFactor(0)
       .setDepth(DEPTH_UI + 60).setInteractive();
     this.panel = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH_UI + 61);
+    this.art = scene.add.image(0, 0, '__DEFAULT').setScrollFactor(0).setDepth(DEPTH_UI + 62)
+      .setName('story-choice-art').setVisible(false);
     this.title = menuText(scene, DEPTH_UI + 62, '', 34, MENU_COLOR.gold, true);
     this.text = menuText(scene, DEPTH_UI + 62, '', 23, MENU_COLOR.ink).setLineSpacing(12);
     this.summary = menuText(scene, DEPTH_UI + 62, '', 22, MENU_COLOR.gold, true).setLineSpacing(18);
@@ -73,6 +76,7 @@ export class StoryChoice {
     this.extra.setText(prompt.extra ?? '');
     this.no.setText(prompt.no);
     this.picks = [];
+    this.art.setVisible(false);
     for (const object of this.objects()) object.setVisible(true);
     this.summary.setVisible(this.hasSummary);
     this.extra.setVisible(!!this.extraCallback);
@@ -85,7 +89,7 @@ export class StoryChoice {
    * 여러 사람이 한자리에 모여 있을 때 대화할 사람을 고른다(가까운 순서, 최대 6명).
    * Enter는 첫 번째(가장 가까운) 사람, 취소·Esc·뒤로 가기는 닫기.
    */
-  pick(options: readonly ChoiceOption[], title = '누구와 이야기할까요?', hint = '가까이 있는 사람이 여럿이에요. 이야기할 사람을 고르세요.'): void {
+  pick(options: readonly ChoiceOption[], title = '누구와 이야기할까요?', hint = '가까이 있는 사람이 여럿이에요. 이야기할 사람을 고르세요.', art?: string): void {
     this.picks = options.slice(0, MAX_OPTIONS);
     if (this.picks.length === 0) return;
     this.callback = this.picks[0].onPick;
@@ -97,6 +101,9 @@ export class StoryChoice {
     this.text.setText('');
     this.hint.setText(hint);
     this.no.setText('취소');
+    const illustrated = !!art && this.scene.textures.exists(art) && !this.picks.some(p => p.label.length > 18);
+    this.art.setVisible(illustrated);
+    if (illustrated) this.art.setTexture(art);
     for (const object of this.objects()) object.setVisible(true);
     this.summary.setVisible(false);
     this.yes.setVisible(false);
@@ -166,8 +173,11 @@ export class StoryChoice {
     }
     const wideList = this.picks.some(p => p.label.length > 18);
     // 짧은 이름 여섯은 두 칸씩 세 줄이라 안내 글을 취소 버튼 위로 올려 둔다.
-    const hintY = wideList && this.picks.length > WIDE_ROWS_ROOMY ? 428 : this.picks.length > 4 ? 414 : 382;
+    const illustrated = this.art.visible;
+    const hintY = illustrated ? 405 : wideList && this.picks.length > WIDE_ROWS_ROOMY ? 428 : this.picks.length > 4 ? 414 : 382;
     this.hint.setPosition(left + 36, top + hintY).setWordWrapWidth(w - 72);
+    if (illustrated) this.art.setPosition(left + w / 2, top + 165)
+      .setScale(Math.min((w - 80) / this.art.width, 124 / this.art.height));
     const buttonWidth = (w - 88) / 2;
     if (this.picks.length > 0) {
       if (wideList) {
@@ -189,13 +199,14 @@ export class StoryChoice {
         placeMenuButton(g, this.no, left + w / 2, top + 482, Math.min(300, buttonWidth), 58, 'quiet');
       } else {
         // 고르기: 두 칸으로 이름 버튼을 놓는다. 다섯부터는 세 줄이라 조금 위에서 시작한다.
-        const first = this.picks.length > 4 ? 152 : 180;
+        const first = illustrated ? 257 : this.picks.length > 4 ? 152 : 180;
+        const rowStep = illustrated ? 51 : 92;
         this.options.forEach((button, i) => {
           if (i >= this.picks.length) { button.setVisible(false); return; }
           const cx = left + 36 + buttonWidth / 2 + (i % 2) * (16 + buttonWidth);
-          const cy = top + first + Math.floor(i / 2) * 92;
+          const cy = top + first + Math.floor(i / 2) * rowStep;
           button.setFontSize(23).setWordWrapWidth(0);
-          placeMenuButton(g, button, cx, cy, buttonWidth, 74, 'primary');
+          placeMenuButton(g, button, cx, cy, buttonWidth, illustrated ? 43 : 74, 'primary');
         });
         this.yes.setVisible(false);
         placeMenuButton(g, this.no, left + w / 2, top + 474, Math.min(300, buttonWidth), 66, 'quiet');
@@ -228,6 +239,7 @@ export class StoryChoice {
     this.callback = undefined;
     this.extraCallback = undefined;
     this.picks = [];
+    this.art.setVisible(false);
     for (const object of [...this.objects(), ...this.options]) object.setVisible(false);
   }
 }

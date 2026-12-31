@@ -4,6 +4,7 @@
 // 오므린 꽃잎이 칼을 막는 규칙, 쓰러질 때 봉오리 거두기. 기술 규칙은 combat/lotusMother.ts와
 // combat/bosses/LotusMotherSkills.ts, 덩굴과 꽃잎 고리의 피해는 주인공 쪽(hero/GroundHazards.ts)이 맡는다.
 import { insideArena } from '../../../combat/bossArena.ts';
+import { withParticle } from '../../../core/particle.ts';
 import { LOTUS_BUD_LEVEL, LOTUS_LEVEL } from '../../../combat/monsterLevel.ts';
 import { LOTUS, budPoints, harvestHeal } from '../../../combat/lotusMother.ts';
 import { lotusActive } from '../../../story/chapterFive.ts';
@@ -35,7 +36,7 @@ export class LotusMother implements Encounter<Enemy> {
       host.warnBoss([{ key: 'lotus-mother', ...LOTUS_RISE, level: LOTUS_LEVEL, boss: true, midBoss: 'lotus-mother' }], LOTUS.name, {
         arena: LOTUS_ARENA,
         rise: true,
-        entrance: boss => `${boss.stats.name}가 뿌리를 내리고 꽃잎을 오므린다. "…시들지 마라. 여기서는 아무것도 지지 않는다."`,
+        entrance: boss => `${withParticle(boss.stats.name, '이/가')} 뿌리를 내리고 꽃잎을 오므린다. "…시들지 마라. 여기서는 아무것도 지지 않는다."`,
         phaseTwo: () => {
           host.callout('"…꺼지지 않아. 몇 번이든 다시 피어난다."');
           host.shake(240, 0.006);

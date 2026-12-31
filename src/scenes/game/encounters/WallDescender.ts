@@ -10,6 +10,7 @@ import { DESCENDER_DONE_LINES, RELIEF_AT } from '../../../story/chapterFifteen.t
 import { descenderActive } from '../../../story/chapterFifteenSteps.ts';
 import { DESCENDER_ARENA, LAMP_LURE, SUNLIT_VILLAGE, VILLAGE_CLIFF_FOOT } from '../../../world/sunlitVillage.ts';
 import type { Encounter, EncounterDefinition, EncounterHost } from './Encounter';
+import { KairenGravityPose } from './KairenGravityPose.ts';
 
 const LEFT = ['제 몫은 여기까지입니다. 이제부터는 시온 님 차례입니다.', '한 번 남았습니다.', '두 번 남았습니다.', '세 번 남았습니다.', '네 번 남았습니다.', '다섯 번 남았습니다.'] as const;
 
@@ -20,13 +21,16 @@ export class WallDescender implements Encounter<Enemy> {
   private step?: WallCast['step'];
   private presses: number = WALL_DESCENDER.presses;
   private lit = false;
-  private pressing = false;
   /** 내리꽂기 빨간 안광 이후 굴러 비킨 시각 */
   private plungeDodgedAt = -Infinity;
+  private readonly gravityPose: KairenGravityPose;
   /** 결정타 연출이 끝나 그날 밤으로 넘어갈 때 */
   private endsAt?: number;
 
-  constructor(host: EncounterHost<Enemy>) { this.host = host; }
+  constructor(host: EncounterHost<Enemy>) {
+    this.host = host;
+    this.gravityPose = new KairenGravityPose(action => host.poseNpc?.('kairen', action));
+  }
 
   owns(enemy: Enemy): boolean { return enemy === this.boss; }
   quietMap(): boolean { return descenderActive(this.host.quests()); }
@@ -92,17 +96,18 @@ export class WallDescender implements Encounter<Enemy> {
     if (cast?.step === 'windup' && cast.beats[cast.round]?.kind === 'plunge' && cast.glinted && host.heroDodging()) {
       this.plungeDodgedAt = now;
     }
-    const pressing = cast?.step === 'open' && !!cast.pressed;
-    if (pressing !== this.pressing) host.poseNpc?.('kairen', (this.pressing = pressing) ? 'gravity-hold' : 'gravity-ready');
+    this.gravityPose.update(now);
     if (cast === this.seen && cast?.step === this.step) return;
     this.seen = cast;
     this.step = cast?.step;
     if (cast?.step === 'open') this.opened(cast, skills.presses);
+    else this.gravityPose.ready();
   }
 
   /** 카이렌이 눌렀다면 남은 횟수를 말한다 */
-  private opened({ why, pressed }: WallCast, left: number): void {
+  private opened({ why, pressed, at, openMs }: WallCast, left: number): void {
     if (!why) return;
+    if (pressed && openMs !== undefined) this.gravityPose.press(at, openMs);
     if (pressed && left < this.presses && LEFT[left]) this.host.callout(`카이렌: ${LEFT[left]}`);
     this.presses = left;
   }
@@ -111,7 +116,7 @@ export class WallDescender implements Encounter<Enemy> {
     this.boss = undefined;
     this.plungeDodgedAt = -Infinity;
     if (this.lit) this.host.shutter()?.beacon(this.lit = false);
-    this.host.poseNpc?.('kairen', 'gravity-ready');
+    this.gravityPose.ready();
   }
 }
 
