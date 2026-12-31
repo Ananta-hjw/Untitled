@@ -192,7 +192,7 @@
   - 고갈: 장막을 건 뒤 3.2초 동안 무릎을 꿇고(전용 고갈 자세 시트) 아무것도 하지 않는다. 기도가 맞아 끊기면 고갈도 없다.
   - 축복은 쓰지 않는다(장막이 대신한다). 체력은 채워 주지 않는다.
   - 보스전에는 결계 안 서쪽 연못가 자리(`ARENA_POSTS.mirel['lotus-mother']`)로 걸어가, 그 자리에 선 동안만 기도한다.
-- **수련 어미**: 순수 모듈 `combat/lotusMother.ts`(테스트 `tools/lotus-mother.test.mjs`), 인카운터 `scenes/game/encounters/LotusMother.ts`(`spring-source`에 등록, 단계 7에 `LOTUS_ARENA`에 들어서면 경고 → `LOTUS_RISE`에서 일어선다, `quietMap`으로 맵 적을 내지 않는다). Lv. 23, 기본 체력 1656, 전용 시트(`src/assets/monsters/lotus-mother/`)를 쓰고 봉오리는 전용 효과(`LOTUS_REBLOOM_ART`, 미로드 시 `BORROWED_ART` 물방울 버섯 대체)를 쓴다. 기술은 `combat/bosses/LotusMotherSkills.ts`가 한 번에 하나씩 움직인다:
+- **수련 어미**: 순수 모듈 `combat/lotusMother.ts`(테스트 `tools/lotus-mother.test.mjs`), 인카운터 `scenes/game/encounters/LotusMother.ts`(`spring-source`에 등록, 단계 7에 `LOTUS_ARENA`에 들어서면 경고 → `LOTUS_RISE`에서 일어선다, `quietMap`으로 맵 적을 내지 않는다). Lv. 23, 체력 11000, 전용 시트(`src/assets/monsters/lotus-mother/`)를 쓰고 봉오리는 전용 효과(`LOTUS_REBLOOM_ART`, 미로드 시 `BORROWED_ART` 물방울 버섯 대체)를 쓴다. 기술은 `combat/bosses/LotusMotherSkills.ts`가 한 번에 하나씩 움직인다:
   - 봉오리 맺기(`buds`): 1페이즈 셋, 2페이즈 넷을 `BUD_POINTS`에 맺는다. 봉오리는 어미와 함께 죽고, 베어도 경험치와 전리품이 없다(`Enemy.rewardless`).
   - 꽃이 열림(`open`): 봉오리를 모두 베면 5.8초(2페이즈 5.2초) 동안 무방비다. 닫혀 있는 동안의 칼은 `Enemy.setContactRule`로 막힌다.
   - 덩굴 내리치기(`vine`)·꽃잎 고리(`ring`)·꽃가루 화살(`pollen`)을 차례로 되풀이한다. 앞의 둘은 바닥 공격(보라 안광, 회피로만), 화살은 금빛 안광(패링, 완벽 패링이면 되돌리기).

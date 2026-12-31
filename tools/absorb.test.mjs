@@ -37,15 +37,15 @@ test('담은 힘은 시간 제한이 없고, 피격·불완전 막기 등으로 
   assert.equal(absorbParry(NO_ABSORB, 'force').tier, 1, '초기화 뒤 다시 막으면 1단부터 쌓인다');
 });
 
-test('0~7단 공격력 배수는 0.5~3.2이고, 기절 시 0~6단 브레이크 일섬(단수×6)·7단 뇌광 발도(3.2×7×치명타)·반격 일섬(단수×3, 최소 4.5)이 동작한다', () => {
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(absorbDamageScale), [0.5, 0.7, 1.0, 1.3, 1.6, 2.0, 2.5, 3.2]);
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(breakFinisherDamageScale), [3.0, 4.2, 6.0, 7.8, 9.6, 12.0, 15.0]);
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(t => counterDamageScale(t, JUST_DODGE.counterDamage, JUST_DODGE.counterTierScale)), [4.5, 4.5, 4.5, 4.5, 4.8, 6.0, 7.5, 9.6]);
+test('0~7단 공격력 배수는 0.4~2.5이고, 기절 시 0~6단 브레이크 일섬(단수×7.2)·7단 뇌광 발도(2.5×8.4×치명타)·반격 일섬(단수×3.6, 최소 5.4)이 동작한다', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(absorbDamageScale), [0.4, 0.55, 0.7, 0.9, 1.2, 1.5, 1.9, 2.5]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(breakFinisherDamageScale), [2.88, 3.96, 5.04, 6.48, 8.64, 10.8, 13.68]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(t => counterDamageScale(t, JUST_DODGE.counterDamage, JUST_DODGE.counterTierScale)), [5.4, 5.4, 5.4, 5.4, 5.4, 5.4, 6.84, 9]);
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(delayedSeverRatio), [0.2, 0.2, 0.2, 0.2, 0.25, 0.25, 0.3, 0.4]);
   assert.ok(absorbDamageScale(7) < JUST_DODGE.counterDamage);
   assert.equal(isIaidoReady(absorbParry(NO_ABSORB, 'force', 6)), false);
   assert.equal(isIaidoReady(absorbParry(NO_ABSORB, 'force', 7)), true);
-  assert.ok(Math.abs(iaidoFlashDamageScale(1.2) - 3.2 * 7 * 1.2) < 1e-9);
+  assert.ok(Math.abs(iaidoFlashDamageScale(1.2) - 2.5 * 8.4 * 1.2) < 1e-9);
   // 전용 일섬/발도 버튼 자유 해방 규칙: 비기절 2단 이상(75% 위력), 기절 시 0단부터 100% 위력
   assert.equal(canReleaseFlash(NO_ABSORB, false), false);
   assert.equal(canReleaseFlash(absorbParry(NO_ABSORB, 'force', 1), false), false);
@@ -55,8 +55,8 @@ test('0~7단 공격력 배수는 0.5~3.2이고, 기절 시 0~6단 브레이크 �
   assert.equal(flashMode(absorbParry(NO_ABSORB, 'force', 2), false), 'flash');
   assert.equal(flashMode(absorbParry(NO_ABSORB, 'force', 7), false), 'iaido');
   assert.equal(flashMode(NO_ABSORB, true), 'flash');
-  assert.equal(freeFlashDamageScale(2), 4.5);
-  assert.equal(freeFlashDamageScale(6), 11.25);
+  assert.equal(freeFlashDamageScale(2), 3.78);
+  assert.equal(freeFlashDamageScale(6), 10.26);
   assert.ok(Math.abs(freeIaidoDamageScale(1.2) - iaidoFlashDamageScale(1.2) * ABSORB.freeReleaseScale) < 1e-9);
 });
 
