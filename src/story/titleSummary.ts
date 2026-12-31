@@ -73,7 +73,7 @@ export function allSlotSummaries(raw: RawStorage | undefined): SlotSummaryEntry[
 
 /**
  * 진행 저장만 초기화한다(조작·소리 설정 `untitled-rpg.settings`는 유지).
- * 보스 연습 백업(`PRACTICE_KEY`)도 함께 비운다.
+ * 이 칸의 보스 연습 백업(`borrowedSaveKey`)도 함께 비운다.
  */
 export function clearProgressSave(storage: SaveStorage | undefined): boolean {
   if (!storage) return false;

@@ -4,7 +4,7 @@ import type { MapId, Point } from '../world/maps.ts';
 
 /**
  * 저장을 잠시 맡겨 두고 다른 저장으로 노는 일: 보스 연습(story/bossPractice.ts)과 루안의 수련(story/mindTraining.ts).
- * 지금 저장 전부를 진행 키 밖의 키 하나(PRACTICE_KEY)에 맡기고 칸을 바꿔 쓴 뒤, 끝나면 그대로 되돌린다.
+ * 지금 저장 전부를 진행 키 밖의 키(저장 칸마다 하나, borrowedSaveKey)에 맡기고 칸을 바꿔 쓴 뒤, 끝나면 그대로 되돌린다.
  * 그래서 하는 동안 잃거나 얻은 것은 남지 않고, 앱이 꺼져도 처음 화면에서 시작할 때 되돌아온다.
  */
 
@@ -16,10 +16,11 @@ export function borrowedSaveKey(slot?: SaveSlot): string {
   return slot ? `${PRACTICE_KEY}.slot${slot}` : PRACTICE_KEY;
 }
 
-function storageKey(storage: SaveStorage | undefined): string {
-  const slot = (storage as { readonly slot?: SaveSlot } | undefined)?.slot;
-  return borrowedSaveKey(slot);
+function slotOf(storage: SaveStorage | undefined): SaveSlot {
+  return (storage as { readonly slot?: SaveSlot } | undefined)?.slot ?? 0;
 }
+
+const storageKey = (storage: SaveStorage | undefined): string => borrowedSaveKey(slotOf(storage));
 
 /** 묶은 저장 전부를 읽고 바꿔 쓸 수 있는 저장소 (`SaveStore`) */
 export interface PracticeStorage extends SaveStorage {
@@ -42,6 +43,8 @@ export interface BorrowedFile {
   /** 맡겨 둔 저장 칸 */
   readonly slices: Record<string, string>;
   readonly back?: ReturnSpot;
+  /** 맡긴 저장 칸. 키를 칸마다 나누기 전에 맡긴 것에는 없다(adoptSharedBorrow). */
+  readonly slot?: SaveSlot;
 }
 
 function parseBorrowed(raw: string | null): BorrowedFile | undefined {
@@ -50,10 +53,26 @@ function parseBorrowed(raw: string | null): BorrowedFile | undefined {
     const data = JSON.parse(raw) as Partial<BorrowedFile>;
     if (typeof data.id !== 'string' || typeof data.slices !== 'object' || data.slices === null || Array.isArray(data.slices)) return undefined;
     const slices = Object.fromEntries(Object.entries(data.slices).filter(([, value]) => typeof value === 'string'));
-    return { id: data.id, slices, ...(data.back ? { back: data.back } : {}) };
+    return { id: data.id, slices, ...(data.back ? { back: data.back } : {}), ...(data.slot === undefined ? {} : { slot: data.slot }) };
   } catch {
     return undefined;
   }
+}
+
+/**
+ * 예전에는 모든 저장 칸이 PRACTICE_KEY 하나에 맡겼고, 그때 고른 칸의 것이었다. 그렇게 남은 것을 지금 칸의 키로 옮겨
+ * 1번 칸이 다른 칸의 저장으로 덮이지 않게 한다. 칸을 바꿀 수 있기 전에(제목 화면에 들어설 때) 부른다.
+ * 지금 칸에 이미 맡긴 것이 있어도 예전 것이 이긴다: 그것은 되돌리지 못한 연습용 저장을 다시 맡긴 것이다.
+ */
+export function adoptSharedBorrow(storage: SaveStorage | undefined): void {
+  const slot = slotOf(storage);
+  if (!storage || slot === 0) return;
+  try {
+    const shared = parseBorrowed(storage.getItem(PRACTICE_KEY));
+    if (!shared || shared.slot !== undefined) return;
+    storage.setItem(borrowedSaveKey(slot), JSON.stringify({ ...shared, slot }));
+    storage.removeItem(PRACTICE_KEY);
+  } catch { /* 저장소가 막혀 있으면 그대로 둔다 */ }
 }
 
 /** 상태는 저장소에만 있어, 필요할 때마다 만들어 써도 된다. */
@@ -84,7 +103,7 @@ export class BorrowedSave {
     try { before = this.storage.getItem(key); } catch { return false; }
     try {
       const kept = this.file, slices = kept?.slices ?? this.storage.snapshot(), spot = kept?.back ?? back;
-      this.storage.setItem(key, JSON.stringify({ id, slices, ...(spot ? { back: spot } : {}) }));
+      this.storage.setItem(key, JSON.stringify({ id, slot: slotOf(this.storage), slices, ...(spot ? { back: spot } : {}) }));
       this.storage.replaceAll(make(slices));
       return true;
     } catch {

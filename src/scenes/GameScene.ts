@@ -3028,7 +3028,7 @@ export class GameScene extends Phaser.Scene {
     const { x, y } = this.player;
     // 얕은 물웅덩이·떠돌이 추 중력장은 다른 둔화와 겹치지 않고 더 느린 쪽만 받는다.
     // 물결 기운이 칼에 담겨 있으면 물웅덩이에서 느려지는 대신 미끄러지듯 빨라지고,
-    // 버팀 연고(둔화 저항)가 켜져 있으면 물웅덩이·중력장 둔화를 무시한다.
+    // 부동 연고(둔화 저항)가 켜져 있으면 물웅덩이·중력장 둔화를 무시한다.
     const steady = this.heroHurt.steadyActive(time);
     const wading = !!this.waterPuddles?.slows(x, y, this.now);
     const gliding = wading && waterMobilityActive(this.absorb);
@@ -3262,7 +3262,7 @@ export class GameScene extends Phaser.Scene {
     player.face(direction.x);
     if (hero instanceof HeroSprite) hero.setAttackFacing(facing);
 
-    // 민첩(DEX)이 높을수록 회피를 빨리 다시 쓴다. 물결 흡수 중이거나 버팀 연고가 켜져 있으면 달팽이 물길 미끄러짐을 무시한다.
+    // 민첩(DEX)이 높을수록 회피를 빨리 다시 쓴다. 물결 흡수 중이거나 부동 연고가 켜져 있으면 달팽이 물길 미끄러짐을 무시한다.
     const slickScale = waterMobilityActive(this.absorb) || this.heroHurt.steadyActive(time)
       ? 1 : (this.mobGroundZones?.dodgeScaleAt(player.x, player.y, time) ?? 1);
     const invulnerableUntil = this.dodge.start(time, player, direction, this.dodgeCooldownMs(), slickScale);

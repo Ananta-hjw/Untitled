@@ -7,7 +7,7 @@ import {
   SAVE_SLOTS, exportGameSaveJson, getActiveSlot, importGameSaveJson, setActiveSlot, type SaveSlot,
 } from '../save/SaveStore';
 import { exportTextFile } from '../save/exportFile';
-import { BorrowedSave } from '../story/borrowedSave';
+import { BorrowedSave, adoptSharedBorrow } from '../story/borrowedSave';
 import { practiceStorage } from '../story/bossPractice';
 import { PROLOGUE_SAVE_KEY, shouldPlayPrologue } from '../story/prologue';
 import { allSlotSummaries, clearProgressSave, titleSaveSummary, type SlotSummaryEntry, type TitleSaveSummary } from '../story/titleSummary';
@@ -76,6 +76,7 @@ export class TitleScene extends Phaser.Scene {
     this.activeSlot = getActiveSlot(raw);
     const storage = browserStorage();
     // 보스 연습·마음 수련 도중 앱을 닫았다가 돌아온 경우, 타이틀 요약을 읽기 전에 본편 저장부터 복구한다.
+    adoptSharedBorrow(storage);
     new BorrowedSave(practiceStorage(storage)).end();
     const initialSettings = loadSettings(storage);
     bgmPlayer.setVolume(audioScale(initialSettings.bgmVolume));
