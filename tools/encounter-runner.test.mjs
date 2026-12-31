@@ -273,6 +273,8 @@ function fakeHost(mapId, quests, options = {}) {
     },
     flash: () => {},
     record: event => host.recorded.push(event),
+    outcomes: [],
+    fightOver: won => host.outcomes.push(won),
     reopenMap: at => { host.reopened += 1; host.reopenedAt = at; },
     startMistHoldout: (now, events) => host.holdoutStart?.(now, events),
     failMistHoldout: failure => host.failures.push(failure),
@@ -702,6 +704,7 @@ test('안개 버티기: 성공하면 종이 울리고 고치가 풀리며 기록
   assert.equal(host.reopened, 0);
   fight.afterHero(5000 + HOLDOUT_RELOAD_MS);
   assert.equal(host.reopened, 1);
+  assert.deepEqual(host.outcomes, [true]);
   assert.equal(fight.reloadAt, undefined);
 });
 
@@ -785,6 +788,7 @@ test('고갯길 결투: 단계 4에 결계 가까이 오면 브람이 나서고,
   assert.equal(host.heroFloorNow, 0, '싸움이 끝나면 다시 보통처럼');
   assert.deepEqual(JSON.parse(host.saves['untitled-rpg.bram-duel']), { first: 'won', crest: true });
   assert.deepEqual(host.recorded, [{ type: 'kill', map: 'frost-ridge-road', encounter: 'bram-duel' }]);
+  assert.deepEqual(host.outcomes, [true]);
   assert.equal(host.scripts.length, 1);
   assert.ok(host.scripts[0].steps.some(s => s.type === 'npc' && s.id === 'pio'), '피오가 끼어든다');
   assert.deepEqual(host.gear, [], '표식은 연출이 끝난 뒤');
@@ -805,6 +809,7 @@ test('고갯길 결투에서 지면 퀘스트는 넘어가고 표식은 없다',
   host.heroHp = { hp: 80, maxHp: 400 };
   duel.update(10, 0.016);
   assert.deepEqual(JSON.parse(host.saves['untitled-rpg.bram-duel']), { first: 'lost', crest: false });
+  assert.deepEqual(host.outcomes, [false]);
   assert.equal(host.recorded.length, 1);
   host.scripts[0].finish();
   assert.deepEqual(host.gear, []);

@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(SaveExportPlugin.class);
         super.onCreate(savedInstanceState);
         // 플레이 중에는 화면이 꺼지지 않게 한다.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

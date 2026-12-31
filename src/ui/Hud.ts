@@ -522,6 +522,7 @@ export class Hud {
   /** 좌상단 골드 아래에 함께 싸우는 동료의 체력과 대표 기술 준비 상태를 작게 표시한다. */
   setCompanion(info?: HudCompanionInfo): void {
     if (!info) {
+      this.turns.drop('companion');
       if (this.companionBox.visible) this.companionBox.setVisible(false);
       this.lastCompanionKey = '';
       return;
@@ -548,10 +549,8 @@ export class Hud {
     if (ratio > 0) {
       g.fillStyle(info.downed ? 0x6d655e : ratio > 0.35 ? 0x5fb87a : 0xd9843b, 1).fillRoundedRect(bx, by, Math.max(4, bw * ratio), bh, 3);
     }
-    this.companionName.setText(info.name).setColor(info.downed ? '#a39a8e' : '#f5ead2');
-    this.companionSkill.setText(skillText).setColor(
-      info.downed ? '#e8a27a' : info.skill?.ready ? '#9ee8c4' : '#c4bba8',
-    );
+    restyle(this.companionName, info.name, { color: info.downed ? '#a39a8e' : '#f5ead2' });
+    this.turns.put('companion', () => restyle(this.companionSkill, skillText, { color: info.downed ? '#e8a27a' : info.skill?.ready ? '#9ee8c4' : '#c4bba8' }));
     this.companionBox.setVisible(true);
   }
 

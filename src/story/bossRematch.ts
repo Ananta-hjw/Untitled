@@ -9,12 +9,15 @@ import type { QuestState } from './quests.ts';
 /**
  * 기억 속의 대련 (도전형 보스 재전):
  * 이미 쓰러뜨린 이야기 보스들을 다시 떠올려 클리어 타임 · 최고 스타일 랭크(S) · 무피격 배지에 도전한다.
- * 진행 동안은 저장을 맡겨 두고(story/borrowedSave.ts), 이기면 기록과 최초 달성 상금만 본편 저장에 반영한 뒤
- * 원래 자리로 돌아온다. 져도 잃는 것이 없다.
- * Phaser를 쓰지 않아 `tools/boss-rematch.test.mjs`가 직접 검증한다.
+ * 진행 동안은 저장을 맡겨 두고(story/borrowedSave.ts), 이기면 기록과 최초 달성 상금만 맡겨 둔 본편 저장에 적는다.
+ * 저장을 되돌리는 것은 원래 자리로 장면을 다시 열 때다: 그 전에 되돌리면 아직 대련용 레벨과 물약 병을 쥔 장면이
+ * 본편 저장을 덮어쓴다. 져도 잃는 것이 없다.
+ * Phaser를 쓰지 않아 `tools/boss-summary.test.mjs`가 직접 검증한다.
  */
 export const BOSS_REMATCH_SAVE_KEY = 'untitled-rpg.boss-rematch';
 export const REMATCH_ID_PREFIX = 'rematch:';
+/** 승부가 나서 원래 자리로 돌아가기만 하면 되는 대련 */
+const REMATCH_OVER_PREFIX = 'rematch-over:';
 
 const VALID_RANKS = new Set<string>(['D', 'C', 'B', 'A', 'S']);
 
@@ -83,6 +86,12 @@ export function rematchLabel(boss: BossPractice, record?: BossRematchRecord): st
   return tags.length ? `${base}  [${tags.join(' · ')}]` : base;
 }
 
+export interface RematchStats {
+  readonly durationMs: number;
+  readonly peakRank?: StyleRank;
+  readonly noHit: boolean;
+}
+
 export interface RematchOutcome {
   readonly slices: SaveSlices;
   readonly record: BossRematchRecord;
@@ -95,7 +104,7 @@ export interface RematchOutcome {
 export function settleRematchVictory(
   slices: SaveSlices,
   id: BossPracticeId,
-  stats: { durationMs: number; peakRank?: StyleRank; noHit: boolean },
+  stats: RematchStats,
 ): RematchOutcome {
   const save = parseBossRematch(slices[BOSS_REMATCH_SAVE_KEY]);
   const prev = save[id];
@@ -144,16 +153,11 @@ export class BossRematchSession {
     this.borrowed = new BorrowedSave(storage);
   }
 
-  /** 지금 진행 중인 기억 속의 대련 보스 (없거나 일반 연습이면 undefined) */
-  get active(): BossPractice | undefined {
-    const id = this.borrowed.file?.id;
-    if (!id || !id.startsWith(REMATCH_ID_PREFIX)) return undefined;
-    return bossPractice(id.slice(REMATCH_ID_PREFIX.length));
-  }
+  /** 지금 겨루는 보스 (없거나 일반 연습이거나 승부가 났으면 undefined) */
+  get active(): BossPractice | undefined { return this.bossWith(REMATCH_ID_PREFIX); }
 
-  get returnSpot(): ReturnSpot | undefined {
-    return this.active ? this.borrowed.file?.back : undefined;
-  }
+  /** 승부가 나서 돌아가기만 하면 되는가 */
+  get over(): boolean { return !!this.bossWith(REMATCH_OVER_PREFIX); }
 
   begin(id: BossPracticeId, back: ReturnSpot): BossPractice | undefined {
     const practice = bossPractice(id);
@@ -161,29 +165,32 @@ export class BossRematchSession {
     return this.borrowed.begin(`${REMATCH_ID_PREFIX}${id}`, base => practiceSlices(base, practice), back) ? practice : undefined;
   }
 
-  /** 승리 시 본편 저장에 기록·상금을 반영한 뒤 본편 저장으로 되돌린다. */
-  complete(stats: { durationMs: number; peakRank?: StyleRank; noHit: boolean }): {
-    practice: BossPractice;
-    outcome: RematchOutcome;
-    back?: ReturnSpot;
-  } | undefined {
+  /** 이겼다: 기록과 상금을 맡겨 둔 본편 저장에 적는다. 저장은 아직 되돌리지 않는다. */
+  win(stats: RematchStats): RematchOutcome | undefined {
     const practice = this.active;
     if (!practice) return undefined;
     let outcome: RematchOutcome | undefined;
-    const amended = this.borrowed.amend(slices => {
+    const kept = this.borrowed.amend(slices => {
       outcome = settleRematchVictory(slices, practice.id, stats);
       return outcome.slices;
-    });
-    if (!amended || !outcome) return undefined;
-    const file = this.borrowed.end();
-    if (!file) return undefined;
-    return { practice, outcome, back: file.back };
+    }, REMATCH_OVER_PREFIX + practice.id);
+    return kept ? outcome : undefined;
   }
 
-  /** 대련을 중단하고 본편 저장으로 되돌린다. */
+  /** 졌다: 남길 것 없이 돌아가기만 하면 된다. */
+  lose(): boolean {
+    const practice = this.active;
+    return !!practice && this.borrowed.amend(slices => slices, REMATCH_OVER_PREFIX + practice.id);
+  }
+
+  /** 겨루는 중이든 승부가 났든, 본편 저장으로 되돌리고 돌아갈 자리를 준다. */
   leave(): ReturnSpot | undefined {
-    if (!this.active) return undefined;
-    const file = this.borrowed.end();
-    return file?.back;
+    if (!this.active && !this.over) return undefined;
+    return this.borrowed.end()?.back;
+  }
+
+  private bossWith(prefix: string): BossPractice | undefined {
+    const id = this.borrowed.file?.id;
+    return id?.startsWith(prefix) ? bossPractice(id.slice(prefix.length)) : undefined;
   }
 }

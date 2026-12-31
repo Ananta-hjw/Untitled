@@ -147,6 +147,8 @@ export interface EncounterHost<E> {
   setHeroFloor(hp: number): void;
   /** 보스를 쓰러뜨리지 않고 보스전을 끝낸다: 체력 막대를 숨기고 결계를 걷는다 */
   endBoss(): void;
+  /** 쓰러뜨리지 않고 끝나는 싸움의 승부가 났다. 끝 연출보다 먼저 알린다(기억 속의 대련은 여기서 끝나 뒷이야기가 없다) */
+  fightOver(won: boolean): void;
   /** 진행 저장의 한 조각 (save/SaveStore.ts) */
   readSave(key: string): string | null;
   writeSave(key: string, value: string): void;

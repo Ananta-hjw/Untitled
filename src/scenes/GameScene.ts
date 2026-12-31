@@ -21,12 +21,11 @@ import { MistWeaverEffects, preloadMistWeaverEffects } from '../combat/MistWeave
 import { FogApparition, placePreviewBell, preloadFogEncounter, SHRINE_BELL_SPOT, SIA_APPARITION_SPOT } from '../story/fogApparition';
 import { MONSTERS, WATER_PUDDLE, monsterDamageTaken, type EnemyHit, type EnemyKey } from '../combat/monsterTypes';
 import { ABSORB, NO_ABSORB, absorbDamageScale, waterMobilityActive, type AbsorbState } from '../combat/absorb';
-import { BossFightTracker, formatClearTime } from '../combat/bossSummary';
+import { BossFightTracker } from '../combat/bossSummary';
 import { isParryRiposteActive } from '../combat/parry';
 import { staggerDamageMultiplier, staggerStunRatio } from '../combat/stagger';
-import {
-  BOSS_REMATCH_SAVE_KEY, BossRematchSession, parseBossRematch, rematchLabel, unlockedRematches,
-} from '../story/bossRematch';
+import { BossRematch, resumeAfterRematch } from './game/systems/BossRematch';
+import { sessionDialogueLog } from '../story/dialogueLog';
 import { HeroInput } from './game/hero/HeroInput';
 import { HeroDodge, dodgeCooldownMs } from './game/hero/HeroDodge';
 import { HeroAttack } from './game/hero/HeroAttack';
@@ -384,6 +383,8 @@ export class GameScene extends Phaser.Scene {
   private resumeEastBankCrossing = false;
   /** 루안의 수련장 도전 「마음속 수련」의 창과 드나들기 (systems/MindTraining.ts). init()에서 새로 만든다. */
   private mindTraining!: MindTraining;
+  /** 기억 속의 대련 (scenes/game/systems/BossRematch.ts) */
+  private bossRematch!: BossRematch;
   /** 이야기 연출(scenes/game/cutscenes/Cutscenes.ts). init에서 새로 만든다. */
   private cutscenes!: Cutscenes;
   /** 지금 도는 대본 연출(오프닝·수확제·밤의 종 …). 끝나면 undefined */
@@ -545,6 +546,11 @@ export class GameScene extends Phaser.Scene {
     if (data.fromTitle && new BorrowedSave(practiceStorage(browserStorage())).end()) {
       this.clearPracticeRegistry();
     }
+    // 대화 기록은 저장 칸마다 다르다: 처음 화면에서 다시 시작하면 비운다.
+    if (data.fromTitle) sessionDialogueLog.clear();
+    // 승부가 난 기억 속의 대련은 장면이 어떻게 다시 열리든 원래 자리로 돌아온다.
+    const back = resumeAfterRematch(browserStorage());
+    if (back) data = { map: back.map, at: { ...back.at }, hp: back.hp };
     // 맵: 넘겨받은 값 → (개발 빌드) 주소의 ?map= → (처음 화면/연습 끝내기) 시작 맵 → 지금 맵 순서로 정한다.
     const explicitMap = data.map;
     const fromUrl = import.meta.env.DEV ? new URLSearchParams(location.search).get('map') : null;
@@ -615,6 +621,7 @@ export class GameScene extends Phaser.Scene {
     this.arenas = new BossArenaSystem(this.arenaHost);
     this.bossFight = new BossFight(this.bossFightHost(), BOSS.warningMs);
     this.mindTraining = this.createMindTraining();
+    this.bossRematch = this.createBossRematch();
     this.talkFlow = new TalkFlow(this.talkHost());
     this.interaction = new InteractionSystem(this.interactionHost());
     this.transitions = new Transitions(this.transitionHost());
@@ -1132,6 +1139,8 @@ export class GameScene extends Phaser.Scene {
 
     this.effects.update(time);
     this.cutscenes.update(time);
+    this.bossRematch.update();
+    if (this.traveling) return;
     this.fogApparition?.update(time);
     this.islandStage?.update(time, { x: this.player.x, y: this.player.y, facing: this.player.facing }, this.holdout?.shadowBodies);
     this.stages.update(time, dt);
@@ -1657,7 +1666,12 @@ export class GameScene extends Phaser.Scene {
       updateWarning: now => this.bossHud?.updateWarning(now),
       hideWarning: () => this.bossHud?.hideWarning(),
       hideBossBar: () => this.bossHud?.hideBar(),
-      titleCard: (name, title, now) => this.bossHud?.showTitleCard(name, title, now),
+      titleCard: (name, title, now) => {
+        // 이름 카드가 뜨는 때가 버티기 싸움의 시작이다: 결산도 여기서부터 잰다.
+        this.bossTracker.start(now);
+        this.bossHud?.showTitleCard(name, title, now);
+      },
+      fightOver: won => { this.bossRematch.finish(won, this.bossTracker.finish(this.now, this.hero.style.rank)); },
       holdoutBar: (progress, label, detail, markers) => this.bossHud?.setHoldout(progress, label, detail, markers),
       fightGuide: id => this.combatGuide.showFight(id),
       flash: (color, alpha, ms) => this.impacts.screenFlash(color, alpha, ms),
@@ -1712,7 +1726,7 @@ export class GameScene extends Phaser.Scene {
         npc.release();
         if (!talkable) this.interactables.push(npc.spot);
       },
-      playScript: (steps, finish) => this.cutscenes.script(steps, finish),
+      playScript: (steps, finish) => { if (!this.bossRematch.returning) this.cutscenes.script(steps, finish); },
       now: () => this.now,
       blizzard: () => this.stages.get(BLIZZARD_STAGE),
       swamp: () => this.stages.get(SWAMP_ESCAPE_STAGE),
@@ -1732,7 +1746,7 @@ export class GameScene extends Phaser.Scene {
         this.allyStrike(npc, enemy, this.stats.damageMax * scale, this.now);
       },
       turnTo: (at, map, caption) => this.transitionToMorning(at, map, caption),
-      speak: (lines, done) => this.speak(lines, done),
+      speak: (lines, done) => { if (!this.bossRematch.returning) this.speak(lines, done); },
       groundHit: hit => this.groundHit(hit),
       placeHero: at => { this.player.x = at.x; this.player.y = at.y; },
       sound: cue => {
@@ -2450,10 +2464,7 @@ export class GameScene extends Phaser.Scene {
         },
         notebook: { owned: () => this.monsterNotebook.owned, open: () => this.openNotebook() },
         rematch: {
-          list: () => {
-            const records = parseBossRematch(this.storage?.getItem(BOSS_REMATCH_SAVE_KEY));
-            return unlockedRematches(this.quests).map(boss => ({ id: boss.id, label: rematchLabel(boss, records[boss.id]) }));
-          },
+          list: () => this.bossRematch.list(),
           start: id => this.startBossRematch(id as BossPracticeId),
         },
         // 보스 연습은 APK(정식 빌드)에서도 항상 보인다(사용자 요청).
@@ -2462,7 +2473,7 @@ export class GameScene extends Phaser.Scene {
           active: () => this.bossRematch.active?.name ?? this.bossPractice.active?.name ?? this.mindTraining.active?.title,
           start: id => this.startBossPractice(id as BossPracticeId),
           end: () => {
-            if (this.leaveBossRematch()) return;
+            if (this.bossRematch.leave()) return;
             if (!this.mindTraining.leave()) this.endBossPractice();
           },
         },
@@ -2515,35 +2526,36 @@ export class GameScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- 보스 연습 (디버그)
 
-  /** 상태는 저장소에만 있어 쓸 때마다 만든다 (story/bossPractice.ts, story/bossRematch.ts). */
+  /** 상태는 저장소에만 있어 쓸 때마다 만든다 (story/bossPractice.ts). */
   private get bossPractice(): BossPracticeSession {
     return new BossPracticeSession(practiceStorage(this.storage));
   }
 
-  private get bossRematch(): BossRematchSession {
-    return new BossRematchSession(practiceStorage(this.storage));
+  /** 기억 속의 대련을 드나들 때도 보스 연습처럼 장면을 다시 연다 (scenes/game/systems/BossRematch.ts). */
+  private createBossRematch(): BossRematch {
+    const scene = this;
+    return new BossRematch({
+      storage: this.storage,
+      get quests() { return scene.quests; },
+      get now() { return scene.now; },
+      get spot() { return { map: scene.mapId, at: { x: scene.player.x, y: scene.player.y }, hp: scene.player.hp }; },
+      callout: text => {
+        // 결과가 싸움 끝의 다른 알림 뒤에서 기다리다 돌아가는 화면에 묻히지 않게 한다.
+        this.hud.clearCallouts();
+        this.hud.showCallout(text);
+      },
+      reopen: at => {
+        this.clearPracticeRegistry();
+        this.restartWithFade(at ? { map: at.map, at: { ...at.at }, ...(at.hp === undefined ? {} : { hp: at.hp }) } : {});
+      },
+    });
   }
 
-  /** 기억 속의 대련: 쓰러뜨린 보스를 기록·S랭크·무피격 배지 도전으로 다시 불러낸다. */
+  /** 쓰러뜨린 보스를 기록·S랭크·무피격 배지에 도전하러 다시 불러낸다. */
   private startBossRematch(id: BossPracticeId): void {
-    const back = this.bossRematch.returnSpot ?? { map: this.mapId, at: { x: this.player.x, y: this.player.y }, hp: this.player.hp };
-    const practice = this.bossRematch.begin(id, back);
-    if (!practice) {
-      this.hud.showCallout('저장소를 쓸 수 없어 기억 속의 대련을 시작하지 못했다');
-      if (this.player?.alive) this.onResume();
-      return;
-    }
-    this.clearPracticeRegistry();
-    this.restartWithFade({ map: practice.map, at: { ...practice.at } });
-  }
-
-  /** 기억 속의 대련을 중단하고 원래 자리로 돌아간다. */
-  private leaveBossRematch(): boolean {
-    const back = this.bossRematch.leave();
-    if (!back) return false;
-    this.clearPracticeRegistry();
-    this.restartWithFade({ map: back.map, at: { ...back.at }, hp: back.hp });
-    return true;
+    if (this.bossRematch.start(id)) return;
+    this.hud.showCallout('저장소를 쓸 수 없어 기억 속의 대련을 시작하지 못했다');
+    if (this.player?.alive) this.onResume();
   }
 
   /** 보스 연습을 들어가거나 나올 때 세션 캐시(지름길·물약 대기)가 본편 저장에 섞이지 않게 비운다. */
@@ -4116,9 +4128,9 @@ export class GameScene extends Phaser.Scene {
     this.upgradeCelebration.show({ title: '공명 강화', subject: '버티는 싸움', rows: resonanceGrowthRows(grown.before, grown.after) });
   }
 
-  /** 장 카드·강화 카드를 띄워도 되는 조용한 때: 살아 있고, 창·연출·보스·싸움이 없다 */
+  /** 장 카드·강화 카드를 띄워도 되는 조용한 때: 살아 있고, 창·연출·보스·싸움이 없고, 기억 속의 대련에서 돌아가는 중이 아니다 */
   private quietForCards(): boolean {
-    return !!this.player?.alive && !this.menuOpen() && !this.opening && !this.boss && !this.inCombat();
+    return !!this.player?.alive && !this.bossRematch.returning && !this.menuOpen() && !this.opening && !this.boss && !this.inCombat();
   }
 
   /** 퀘스트 저장이 먼저 끝났으면 다음 로드에서 아직 받지 못한 단계 보상을 반영한다. */
@@ -4608,6 +4620,9 @@ export class GameScene extends Phaser.Scene {
     this.bossHud?.hideBar();
     this.bossRoarUntil = 0;
     this.liftArena();
+    const summary = this.bossTracker.finish(this.now, this.hero.style.rank);
+    // 기억 속의 대련이면 여기서 승부가 난다: 아래 싸움들의 뒷이야기는 이어지지 않는다.
+    const rematched = this.bossRematch.finish(true, summary);
     // 정원지기가 쓰러지면 무너지는 그림과 덩굴이 풀어짐 (encounters/UndyingGardener.ts)
     this.encounters.defeated(enemy, this.now);
     const c = enemy.character;
@@ -4621,7 +4636,6 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.shake(460, 0.011);
     this.feedback.zoom(1.1, 160, 640);
     this.timeFeel.hitStop(110);
-    const summary = this.bossTracker.finish(this.now, this.hero.style.rank);
     // 칭호가 있는 보스는 느린 화면과 위아래 띠 속에 「격파」와 이름, 칭호를 띄운다 (combat/bossTitles.ts).
     if (title && this.bossHud) {
       this.bossHud.showFinale(barName, title, this.now);
@@ -4630,30 +4644,7 @@ export class GameScene extends Phaser.Scene {
       this.timeFeel.slowOut(0.18, 380);
       this.hud.showCallout(`${withParticle(barName, '을/를')} 쓰러뜨렸다!`);
     }
-    if (this.bossRematch.active) {
-      const done = this.bossRematch.complete({
-        durationMs: summary?.durationMs ?? 0,
-        peakRank: summary?.peakRank,
-        noHit: summary?.noHit ?? false,
-      });
-      if (done) {
-        const { outcome, back } = done;
-        const notes = [
-          formatClearTime(summary?.durationMs ?? 0),
-          summary?.peakRank ? `최고 ${summary.peakRank}랭크` : '',
-          summary?.noHit ? '무피격!' : '',
-          ...outcome.badges,
-          outcome.bonusGold > 0 ? `+${outcome.bonusGold} G` : '',
-        ].filter(Boolean).join(' · ');
-        this.hud.showCallout(`기억 속의 대련 완료 · ${notes}`);
-        this.time.delayedCall(2400, () => {
-          this.clearPracticeRegistry();
-          if (back) this.restartWithFade({ map: back.map, at: { ...back.at }, hp: back.hp });
-          else this.restartWithFade({ fromTitle: true });
-        });
-      }
-      return;
-    }
+    if (rematched) return;
     if (summary) {
       this.hud.showCallout(summary.line);
       if (!this.bossPractice.active) {

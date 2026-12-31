@@ -262,6 +262,7 @@ export class HagelTrial implements Encounter<Enemy> {
         host.blizzard()?.crumbleFrostCart(now);
         host.flash(0xeef7ff, .5, 500);
         host.shake(300, .006);
+        host.fightOver(true);
         break;
     }
   }

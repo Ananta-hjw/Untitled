@@ -128,6 +128,7 @@ export class PillarWarden implements Encounter<Enemy> {
     host.sanctum()?.wardenRetires({ x, y });
     host.callout('파수꾼이 멈춰 섰다. 시온에게서 돌아서서, 벽 쪽으로 걸어간다');
     host.record({ type: 'kill', map: host.mapId, encounter: 'pillar-warden' });
+    host.fightOver(true);
   }
 }
 

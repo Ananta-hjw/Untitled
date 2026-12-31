@@ -82,6 +82,7 @@ export class RuanDuel implements Encounter<Enemy> {
     host.vanish(ruan);
     host.endBoss();
     host.standNpc('ruan', at);
+    host.fightOver(outcome === 'won');
     host.playScript(ruanDuelEndSteps(outcome, at, this.home), () => {
       host.standNpc('ruan', this.home);
       if (outcome === 'won') host.record({ type: 'kill', map: host.mapId, encounter: 'ruan-duel' });

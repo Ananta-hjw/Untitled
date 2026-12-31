@@ -86,12 +86,15 @@ export class BorrowedSave {
     }
   }
 
-  /** 맡겨 둔 저장에 남길 것만 적는다(수련의 기록과 상금). 맡긴 것이 없거나 쓰지 못하면 false. */
-  amend(change: (slices: SaveSlices) => SaveSlices): boolean {
+  /**
+   * 맡겨 둔 저장에 남길 것만 적는다(수련의 기록과 상금). id를 주면 무엇을 하는 중인지도 함께 바꾼다.
+   * 맡긴 것이 없거나 쓰지 못하면 false.
+   */
+  amend(change: (slices: SaveSlices) => SaveSlices, id?: string): boolean {
     const file = this.file;
     if (!file || !this.storage) return false;
     try {
-      this.storage.setItem(PRACTICE_KEY, JSON.stringify({ ...file, slices: change(file.slices) }));
+      this.storage.setItem(PRACTICE_KEY, JSON.stringify({ ...file, ...(id ? { id } : {}), slices: change(file.slices) }));
       return true;
     } catch {
       return false;

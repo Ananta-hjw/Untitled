@@ -127,6 +127,7 @@ export class MistHoldoutFight<E> implements Encounter<E> {
     host.shake(260, 0.004);
     host.callout('청동 종이 울렸다 · 안개를 잣는 자가 가라앉는다');
     host.record({ type: 'kill', map: host.mapId, monster: 'mist-weaver', encounter: 'mist-holdout' });
+    host.fightOver(true);
     // 종소리가 가라앉으면 깨어난 사람들과 조안이 있는 사당 마당으로 다시 연다.
     this.reloadAt = now + HOLDOUT_RELOAD_MS;
   }

@@ -86,10 +86,13 @@ test('BossRematchSession은 대련 중 본편 저장을 안전하게 맡기고, 
   const back = { map: 'village', at: { x: 400, y: 500 }, hp: 120 };
   assert.ok(session.begin('kargas', back));
   assert.equal(session.active?.id, 'kargas');
-  const done = session.complete({ durationMs: 55_000, peakRank: 'S', noHit: false });
-  assert.ok(done);
-  assert.deepEqual(done.back, back);
-  assert.equal(session.active, undefined);
+  const outcome = session.win({ durationMs: 55_000, peakRank: 'S', noHit: false });
+  assert.ok(outcome);
+  assert.equal(session.active, undefined, '승부가 나면 더 겨루지 않는다');
+  assert.equal(session.over, true, '저장은 돌아갈 때까지 맡겨 둔 채다');
+  assert.equal(session.win({ durationMs: 1, noHit: true }), undefined, '한 번 이긴 것을 두 번 세지 않는다');
+  assert.deepEqual(session.leave(), back);
+  assert.equal(session.over, false);
   const saved = parseBossRematch(store.getItem(BOSS_REMATCH_SAVE_KEY));
   assert.equal(saved.kargas?.bestRank, 'S');
   assert.equal(saved.kargas?.bestTimeMs, 55_000);

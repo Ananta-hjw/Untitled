@@ -6,6 +6,7 @@ import { browserRawStorage, browserSlotStorage, browserStorage, loadProgress } f
 import {
   SAVE_SLOTS, exportGameSaveJson, getActiveSlot, importGameSaveJson, setActiveSlot, type SaveSlot,
 } from '../save/SaveStore';
+import { exportTextFile } from '../save/exportFile';
 import { BorrowedSave } from '../story/borrowedSave';
 import { practiceStorage } from '../story/bossPractice';
 import { PROLOGUE_SAVE_KEY, shouldPlayPrologue } from '../story/prologue';
@@ -198,6 +199,8 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private showSlotToast(message: string, isError: boolean): void {
+    // 파일 창에 다녀오는 사이에 게임을 시작했으면 알릴 화면이 없다.
+    if (!this.slotToast.active) return;
     this.slotToast.setText(message).setColor(isError ? '#f2a294' : '#e8d29c').setVisible(!!message);
   }
 
@@ -209,20 +212,11 @@ export class TitleScene extends Phaser.Scene {
       this.showSlotToast(`슬롯 ${this.activeSlot + 1}에 내보낼 기록이 없어요.`, true);
       return;
     }
-    try {
-      const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `lowen-save-slot${this.activeSlot + 1}.json`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      this.showSlotToast(`슬롯 ${this.activeSlot + 1} 백업 파일(.json)을 저장했어요.`, false);
-    } catch {
-      this.showSlotToast('이 환경에서는 파일 다운로드를 지원하지 않아요.', true);
-    }
+    const slot = this.activeSlot + 1;
+    exportTextFile(`lowen-save-slot${slot}.json`, json).then(
+      saved => this.showSlotToast(saved ? `슬롯 ${slot} 백업 파일(.json)을 저장했어요.` : '백업을 저장하지 않았어요.', false),
+      () => this.showSlotToast('백업 파일을 저장하지 못했어요.', true),
+    );
   }
 
   private importIntoCurrentSlot(): void {

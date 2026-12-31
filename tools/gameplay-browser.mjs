@@ -2700,7 +2700,7 @@ test('조작 설정은 선택 표시·미리보기·저장을 갱신하고, 화�
     const s=window.__game.scene.getScene('game'), m=s.pauseMenu;
     m.openSettings();
     const count=s.children.list.length;
-    const expected={buttonSize:'small',joystickSize:'large',justDodgeTiming:'strict',bgmVolume:'low',sfxVolume:'off'};
+    const expected={buttonSize:'small',joystickSize:'large',justDodgeTiming:'strict',parryTiming:'lenient',bgmVolume:'low',sfxVolume:'off'};
     for(const row of m.rows) row.choices.find(c=>c.value===expected[row.key]).button.emit('pointerup');
     const selected=m.rows.every(r=>r.choices.filter(c=>c.button.text.startsWith('✓')).length===1 &&
       r.choices.find(c=>c.value===expected[r.key]).button.text.startsWith('✓'));
@@ -2729,9 +2729,9 @@ test('조작 설정은 선택 표시·미리보기·저장을 갱신하고, 화�
     return {selected,saved,preview,bounds,reused,retained,reset,resetSaved,defaultSelected,closed};
   })()`);
   assert.equal(result.selected,true);
-  assert.deepEqual(result.saved,{buttonSize:'small',joystickSize:'large',justDodgeTiming:'strict',bgmVolume:'low',sfxVolume:'off'});
+  assert.deepEqual(result.saved,{buttonSize:'small',joystickSize:'large',justDodgeTiming:'strict',parryTiming:'lenient',bgmVolume:'low',sfxVolume:'off'});
   assert.match(result.preview,/85%.*118%/);
-  assert.match(result.preview,/엄격/);
+  assert.match(result.preview,/회피 140ms · 패링 230ms/);
   assert.ok(result.bounds.every(Boolean));
   assert.equal(result.reused,true);
   assert.equal(result.retained,true);
@@ -4485,7 +4485,7 @@ test('잡화점 구매·판매 탭은 한 개씩 거래하고 부족·한도를 
     if(saved===null)__saves.removeItem('untitled-rpg.inventory');else __saves.setItem('untitled-rpg.inventory',saved);
     return {buyRows,sellRows,sellNames,bought,sold,bounds,blocked,noPurchase,full,noOverflow,goldCap,empty,reused,frozen,closed:!m.isOpen};
   })()`);
-  assert.equal(result.buyRows,1,'메리나는 해독 약초만 판다 (체력 회복은 물약 병)');assert.equal(result.sellRows,2,'승급 재료(철광석 조각)는 팔 수 없다');assert.ok(!result.sellNames.includes('철광석 조각'));
+  assert.equal(result.buyRows,2,'메리나는 해독 약초와 벼림 숫돌을 판다 (체력 회복은 물약 병)');assert.equal(result.sellRows,2,'승급 재료(철광석 조각)는 팔 수 없다');assert.ok(!result.sellNames.includes('철광석 조각'));
   assert.deepEqual([result.bought.gold,result.bought.count],[64,2]);assert.match(result.bought.status,/구매/);
   assert.deepEqual([result.sold.gold,result.sold.count],[68,5]);assert.match(result.sold.status,/판매/);
   assert.ok(result.bounds.every(Boolean));assert.equal(result.blocked.enabled,false);assert.match(result.blocked.reason,/골드/);
@@ -5598,7 +5598,7 @@ test('삭제된 회전 베기가 들어 있는 예전 저장을 불러오면 기
   assert.deepEqual(result.restarted, { slots: [null, null, null, null], label: '' });
 });
 
-test('페른의 수레는 해독 약초만 팔고, 해독 약초는 느려짐을 푼다', async () => {
+test('페른의 수레는 여행 물품만 팔고, 해독 약초는 느려짐을 푼다', async () => {
   await load('south-field');
   const result = await evaluate(`(() => {
     const g = window.__game, s = g.scene.getScene('game');
@@ -5621,9 +5621,9 @@ test('페른의 수레는 해독 약초만 팔고, 해독 약초는 느려짐을
     return { title, shown, paged, second, bought, gold, usedHerb, slowedAfter, unused };
   })()`);
   assert.equal(result.title, '페른의 수레');
-  assert.deepEqual(result.shown, ['해독 약초'], '체력·마나 회복 물건은 팔지 않는다');
+  assert.deepEqual(result.shown, ['해독 약초', '벼림 숫돌', '부동 연고'], '체력 회복 물건은 팔지 않는다');
   assert.equal(result.paged, false, '한 쪽에 다 보인다');
-  assert.deepEqual(result.second, ['해독 약초']);
+  assert.deepEqual(result.second, result.shown);
   assert.deepEqual(result.bought, { 'antidote-herb': 1 }, '페른이 팔지 않는 물건은 살 수 없다');
   assert.equal(result.gold, 485);
   assert.equal(result.usedHerb, true);
@@ -6088,7 +6088,7 @@ test('행상인의 짐: 메리나의 천을 페른에게 가져가면 그 자리
     return { before, marker, after, status, choice, gearShop, names };
   })()`);
   assert.deepEqual(result, { before: 'fern-cart-damaged', marker: 'target', after: 'fern-cart-repaired', status: 'done', choice: true,
-    gearShop: { open: true, title: '페른의 수레 · 여행 장신구', bracelet: true }, names: ['해독 약초'] });
+    gearShop: { open: true, title: '페른의 수레 · 여행 장신구', bracelet: true }, names: ['해독 약초', '벼림 숫돌', '부동 연고'] });
 });
 
 test('마르타는 나루 대장간 안에 서 있고, 멈춘 나루를 끝낸 뒤 대화하면 2단계 강화와 청동 장신구를 연다', async () => {
@@ -13164,4 +13164,65 @@ test('15장 서브: 휜 거울의 흠을 두드려 펴고, 노라의 박자를 �
     return { bent, taps: taps.length, mended, mirror: stepOf('bent-mirror'), spots, echoed, signaler: stepOf('little-signaler'), together: s.npcById('jorn').currentStoryAction, nora: !!s.npcById('nora') };
   })()`, 110000);
   assert.deepEqual(result, { bent: true, taps: result.taps, mended: 1, mirror: 'done', spots: true, echoed: 1, signaler: 'done', together: 'with-nora', nora: false });
+});
+
+test('기억 속의 대련: 이기거나 겨루기를 마치면 결과를 보여 주고 원래 자리로 돌아오며, 대련용 레벨과 물약 병이 남지 않는다', async () => {
+  await load('village&companion=none');
+  await evaluate(`(async () => {
+    const { QUESTS } = await import('/src/story/quests.ts'); const seed = {};
+    for (const q of QUESTS.filter(q => q.main)) {
+      seed[q.id] = { status: 'done', count: (q.steps?.at(-1) ?? q.objective).need, ...(q.steps ? { step: q.steps.length - 1 } : {}) };
+    }
+    __saves.setItem('untitled-rpg.quests', JSON.stringify({ version: 1, quests: seed }));
+    __saves.setItem('untitled-rpg.save', JSON.stringify({ version: 1, level: 12, xp: 50 }));
+  })()`);
+  await load('village&companion=none');
+  // 보스 앞에 서서 싸움이 시작되면 finish로 승부를 내고, 돌아올 때까지 시계를 돌린다
+  const fight = (id, at, finish) => evaluate(`(async () => {
+    const { HAGEL_TRIAL_ENCOUNTER } = await import('/src/scenes/game/encounters/HagelTrial.ts');
+    const g = window.__game, s = g.scene.getScene('game');
+    let t = window.__clock ?? performance.now();
+    const step = async (until, limit) => {
+      for (let i = 0; i < limit; i++) {
+        for (let k = 0; k < 6; k++) g.headlessStep(t += 16, 16);
+        await new Promise(r => setTimeout(r, 10));
+        if (s.guideCard?.isOpen) s.guideCard.close();
+        while (s.dialogue?.isOpen) s.dialogue.advance();
+        if (s.player && s.sys.settings.status === 5) s.player.invulnerableUntil = Infinity;
+        if (until()) return true;
+      }
+      return false;
+    };
+    const ready = () => s.sys.settings.status === 5 && !s.traveling;
+    const before = { map: s.mapId, level: s.progress.level, flask: s.flask.extraCharges, gold: s.inventory.gold };
+    s.startBossRematch('${id}');
+    await step(() => ready() && s.bossRematch.active?.id === '${id}' && s.now < 3000, 400);
+    const during = { level: s.progress.level, list: s.bossRematch.list().length };
+    s.player.placeAt(${at.x}, ${at.y});
+    const met = await step(() => (${finish})(s), 300);
+    const returning = s.bossRematch.returning;
+    s.gainXp(10, 0, 0); s.player.hp = 1; s.drinkFlask();
+    const notice = s.hud.calloutActive;
+    const back = await step(() => ready() && !s.bossRematch.returning && s.mapId === before.map, 400);
+    window.__clock = t;
+    return { before, during, met, returning, notice, back, borrowed: localStorage.getItem('untitled-rpg-practice'),
+      after: { map: s.mapId, level: s.progress.level, flask: s.flask.extraCharges, gold: s.inventory.gold } };
+  })()`, 90000);
+  const results = {
+    kargas: await fight('kargas', { x: 1000, y: 800 }, `s => { const e = s.boss; if (!e) return false; e.character.hp = 0; s.resolveEnemyHit(e, true, 1, 0, 10); return true; }`),
+    bram: await fight('bram-duel', { x: 1400, y: 1210 }, `s => { const e = s.boss; if (e?.character.hpFloor) e.character.hp = e.character.hpFloor; return s.bossRematch.returning; }`),
+    hagel: await fight('hagel', { x: 2700, y: 1330 }, `s => { const h = s.encounters.get(HAGEL_TRIAL_ENCOUNTER); if (h?.run) h.handle({ kind: 'guarded' }, s.now); return s.bossRematch.returning; }`),
+  };
+  for (const [id, r] of Object.entries(results)) {
+    assert.equal(r.met, true, id + ': 싸움이 시작된다');
+    assert.ok(r.during.level > 12, id);
+    assert.equal(r.during.list, 0, id + ': 대련 중에는 다른 보스를 고를 수 없다');
+    assert.equal(r.returning, true, id);
+    assert.match(r.notice, /기억 속의 대련 완료/, id);
+    assert.equal(r.back, true, id + ': 원래 자리로 돌아온다');
+    assert.equal(r.borrowed, null, id);
+    assert.deepEqual([r.after.map, r.after.level, r.after.flask], [r.before.map, 12, r.before.flask], id + ': 본편 저장이 그대로다');
+    assert.ok(r.after.gold > r.before.gold, id + ': 처음 이긴 상금은 받는다');
+  }
+  await evaluate(`__saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.save'); __saves.removeItem('untitled-rpg.inventory'); __saves.removeItem('untitled-rpg.boss-rematch'); true`);
 });
