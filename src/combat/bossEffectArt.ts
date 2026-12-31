@@ -35,6 +35,8 @@ import emberBiteUrl from '../assets/effects/monster-ground/ember-wolf-bite.webp?
 import emberBiteFrames from '../assets/effects/monster-ground/ember-wolf-bite-frames.json';
 import frostBatImpactUrl from '../assets/effects/monster-ground/frost-bat-impact.webp?url';
 import frostBatImpactFrames from '../assets/effects/monster-ground/frost-bat-impact-frames.json';
+import wardenResonanceUrl from '../assets/effects/boss-attacks/pillar-warden-resonance.webp?url';
+import wardenResonanceFrames from '../assets/effects/boss-attacks/pillar-warden-resonance-frames.json';
 import wardenEffectsUrl from '../assets/effects/boss-attacks/pillar-warden.webp?url';
 import wardenEffectsFrames from '../assets/effects/boss-attacks/pillar-warden-frames.json';
 import rockCounterUrl from '../assets/effects/monster-ground/rock-shell-counter.webp?url';
@@ -84,6 +86,7 @@ export const RUAN_SWEEP_ART = 'ruan-sweep-art';
 export const STEEL_SWEEP_FRAMES = ['sweep-start', 'sweep-crest', 'sweep-release'] as const;
 export const EMBER_WOLF_BITE_ART = 'ember-wolf-bite-art';
 export const FROST_BAT_IMPACT_ART = 'frost-bat-impact-art';
+export const WARDEN_RESONANCE_ART = 'pillar-warden-resonance';
 export const PILLAR_WARDEN_ART = 'pillar-warden-effects';
 export const ROCK_COUNTER_ART = 'rock-shell-counter-art';
 export const BRAM_SLASH_ART = 'bram-slash-art';
@@ -129,6 +132,7 @@ const ATLASES = {
   [RUAN_SWEEP_ART]: { url: ruanSweepUrl, frames: ruanSweepFrames },
   [EMBER_WOLF_BITE_ART]: { url: emberBiteUrl, frames: emberBiteFrames },
   [FROST_BAT_IMPACT_ART]: { url: frostBatImpactUrl, frames: frostBatImpactFrames },
+  [WARDEN_RESONANCE_ART]: { url: wardenResonanceUrl, frames: wardenResonanceFrames },
   [PILLAR_WARDEN_ART]: { url: wardenEffectsUrl, frames: wardenEffectsFrames },
   [ROCK_COUNTER_ART]: { url: rockCounterUrl, frames: rockCounterFrames },
   [BRAM_SLASH_ART]: { url: bladeUrl, frames: Object.fromEntries(bladeAtlas.frames.map(frame => [frame.name, frame])) },

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { bountySheetKey } from './bountyArt';
 import type { BountyId } from '../story/bounties';
-import { KARGAS_EMBER_ART, KARGAS_GROUND_ART, KARGAS_FIRE_ART, BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, FROST_MANE_SLAM_ART, MUD_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, FROST_BAT_IMPACT_ART, EMBER_WOLF_BITE_ART, PILLAR_WARDEN_ART, PLATEAU_IMPACT_ART, ROCK_COUNTER_ART, RUAN_SWEEP_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
+import { KARGAS_EMBER_ART, KARGAS_GROUND_ART, KARGAS_FIRE_ART, BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, FROST_MANE_SLAM_ART, MUD_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, FROST_BAT_IMPACT_ART, EMBER_WOLF_BITE_ART, PILLAR_WARDEN_ART, WARDEN_RESONANCE_ART, PLATEAU_IMPACT_ART, ROCK_COUNTER_ART, RUAN_SWEEP_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
 import { preloadStoneClad } from './stoneCladArt';
 import { preloadWallDescender } from './wallDescenderArt';
 import { BORROWED_ART, BORROWED_TINT, FROST_SHELL, MONSTERS, hasShell, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
@@ -30,6 +30,12 @@ import hagelIdleUrl from '../assets/chapter4/hagel/sd_idle.webp?url';
 import executionerMotion from '../assets/monsters/corrosion-executioner/skill-motion-frames.json';
 import behemothUrl from '../assets/monsters/frost-behemoth/sd_idle.webp?url';
 import behemothData from '../assets/monsters/frost-behemoth/sd_idle-frames.json';
+import behemothWalkUrl from '../assets/monsters/frost-behemoth/walk-cardinal.webp?url';
+import behemothWalk from '../assets/monsters/frost-behemoth/walk-cardinal-frames.json';
+import behemothDiagonalUrl from '../assets/monsters/frost-behemoth/walk-diagonal.webp?url';
+import behemothDiagonal from '../assets/monsters/frost-behemoth/walk-diagonal-frames.json';
+import behemothClawUrl from '../assets/monsters/frost-behemoth/claw.webp?url';
+import behemothClaw from '../assets/monsters/frost-behemoth/claw-frames.json';
 import bearRearArt from '../assets/monsters/frost-mane/rear-skill-frames.json';
 import gardenerRearArt from '../assets/monsters/undying-gardener/rear-skill-frames.json';
 import { HAWK_STONE_ART } from './cliffHawkArt';
@@ -152,12 +158,22 @@ const SWAMP_MOUTH: Record<Direction8, [number, number]> = {
   down: [13, -119], left: [-100, -97], right: [99, -97], up: [13, -223],
   'down-left': [-92, -112], 'down-right': [91, -112], 'up-left': [-99, -174], 'up-right': [98, -174],
 };
-/** Load only species that inhabit the current map; textures are reused on revisits. */
-const BEHEMOTH_ART = 'frost-behemoth-idle';
+const BEHEMOTH_CARDINALS: readonly Direction8[] = ['down', 'left', 'right', 'up'];
+const BEHEMOTH_DIAGONALS: readonly Direction8[] = ['down-left', 'down-right', 'up-left', 'up-right'];
+const BEHEMOTH_SHEETS = {
+  idle: { key: 'frost-behemoth-idle', url: behemothUrl, ...behemothData },
+  walk: { key: 'frost-behemoth-walk', url: behemothWalkUrl, ...behemothWalk },
+  diagonal: { key: 'frost-behemoth-diagonal', url: behemothDiagonalUrl, ...behemothDiagonal },
+  claw: { key: 'frost-behemoth-claw', url: behemothClawUrl, ...behemothClaw },
+} as const;
+
 export function preloadFrostBehemoth(scene: Phaser.Scene): void {
-  if (!scene.textures.exists(BEHEMOTH_ART)) scene.load.image(BEHEMOTH_ART, behemothUrl);
+  for (const { key, url } of Object.values(BEHEMOTH_SHEETS)) {
+    if (!scene.textures.exists(key)) scene.load.image(key, url);
+  }
 }
 
+/** Load only species that inhabit the current map; textures are reused on revisits. */
 export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: EnemyKey }[]): void {
   const kinds = new Set(spawns.map(s => monsterKind(s.key)).filter((k): k is MonsterKind => !!k).map(ownArt));
   if (kinds.has('lotus-mother')) {
@@ -179,7 +195,10 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
     preloadBossEffect(scene, KARGAS_GROUND_ART);
     preloadBossEffect(scene, KARGAS_EMBER_ART);
   }
-  if (kinds.has('pillar-warden')) preloadBossEffect(scene, PILLAR_WARDEN_ART);
+  if (kinds.has('pillar-warden')) {
+    preloadBossEffect(scene, PILLAR_WARDEN_ART);
+    preloadBossEffect(scene, WARDEN_RESONANCE_ART);
+  }
   if (kinds.has('ash-roller')) preloadBossEffect(scene, PLATEAU_IMPACT_ART);
   if (kinds.has('rock-shell')) preloadBossEffect(scene, ROCK_COUNTER_ART);
   if (kinds.has('bram-duelist') || kinds.has('ruan-duelist')) {
@@ -187,7 +206,7 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
     preloadBossEffect(scene, BRAM_CATCH_ART);
     preloadBossEffect(scene, BRAM_SLASH_ART);
   }
-  if (kinds.has('cliff-hawk') && !scene.textures.exists(HAWK_STONE_ART.key)) scene.load.image(HAWK_STONE_ART.key, HAWK_STONE_ART.url);
+  if ((kinds.has('cliff-hawk') || kinds.has('pillar-warden')) && !scene.textures.exists(HAWK_STONE_ART.key)) scene.load.image(HAWK_STONE_ART.key, HAWK_STONE_ART.url);
   if (spawns.some(s => s.key === 'stone-clad')) preloadStoneClad(scene);
   if (kinds.has('wall-descender')) preloadWallDescender(scene);
   for (const kind of kinds) {
@@ -695,12 +714,26 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
     return { x: at.x, y: at.y, angle: prop.angle };
   }
 
-  useFrostBehemothIdle(): void {
-    const frame = behemothData.frames[0]!;
-    const texture = this.scene.textures.get(BEHEMOTH_ART);
-    if (!texture.has(frame.name)) texture.add(frame.name, 0, frame.x, frame.y, frame.w, frame.h);
+  useFrostBehemothArt(): void {
+    for (const { key, frames } of Object.values(BEHEMOTH_SHEETS)) {
+      const texture = this.scene.textures.get(key);
+      for (const { name, x, y, w, h } of frames) {
+        if (!texture.has(name)) texture.add(name, 0, x, y, w, h);
+      }
+    }
     this.frostBehemoth = true;
     this.showFrame();
+  }
+
+  private showBehemoth(sheet: keyof typeof BEHEMOTH_SHEETS, index: number, flip = false): void {
+    const { key, frames, bodyHeight } = BEHEMOTH_SHEETS[sheet];
+    const frame = frames[index]!;
+    if (this.appliedKey === key && this.appliedFrame === frame.name && this.appliedFlip === flip) return;
+    this.image.setTexture(key, frame.name).setOrigin(flip ? 1 - frame.originX : frame.originX, frame.originY)
+      .setScale(MONSTERS[this.kind].height / bodyHeight).setFlipX(flip);
+    this.appliedKey = key;
+    this.appliedFrame = frame.name;
+    this.appliedFlip = flip;
   }
 
   private showFrame(): void {
@@ -751,6 +784,11 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       }
       return;
     }
+    if (this.frostBehemoth && this.pose?.name === 'bear-claw') {
+      const row = this.direction.startsWith('up') ? 1 : 0;
+      this.showBehemoth('claw', row * 4 + this.pose.index, this.direction.endsWith('left'));
+      return;
+    }
     const reaction = this.shellReaction;
     const specialPose = this.special && this.poseFrame(this.special.name, 0);
     const posed = specialPose ?? (reaction && reaction.until > this.clock
@@ -783,15 +821,7 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       return;
     }
     if (this.frostBehemoth && this.motion === 'idle' && this.attackPose === undefined) {
-      const frame = behemothData.frames[0]!;
-      const flip = this.direction.endsWith('left');
-      if (this.appliedKey !== BEHEMOTH_ART || this.appliedFlip !== flip) {
-        this.image.setTexture(BEHEMOTH_ART, frame.name).setOrigin(frame.originX, frame.originY)
-          .setScale(MONSTERS[this.kind].height / behemothData.bodyHeight).setFlipX(flip);
-        this.appliedKey = BEHEMOTH_ART;
-        this.appliedFrame = frame.name;
-        this.appliedFlip = flip;
-      }
+      this.showBehemoth('idle', 0, this.direction.endsWith('left'));
       return;
     }
     const flight = this.kind === 'frost-bat' || this.kind === 'fog-crow' || this.kind === 'cliff-hawk' || this.kind === 'blink-fairy' || this.kind === 'ashen-moth';
@@ -805,6 +835,12 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       ? baseFps
       : Phaser.Math.Clamp(baseFps * (stats.speed / Math.max(85, stats.height * 0.92)), 5.2, 10.5);
     const pose = this.attackPose ?? (animate ? poses[Math.floor(this.elapsed * fps / 1000) % poses.length] : 0);
+    if (this.frostBehemoth) {
+      const diagonal = this.direction.includes('-');
+      const row = (diagonal ? BEHEMOTH_DIAGONALS : BEHEMOTH_CARDINALS).indexOf(this.direction);
+      this.showBehemoth(diagonal ? 'diagonal' : 'walk', row * 4 + pose);
+      return;
+    }
     if (this.castShadow) {
       const shadowFrame = `shadow-${this.direction}-${pose}`;
       if (this.castShadow.frame.name !== shadowFrame) this.castShadow.setFrame(shadowFrame);

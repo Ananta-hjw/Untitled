@@ -55,9 +55,9 @@ export class HiddenCaveGuardian implements Encounter<Enemy> {
     const { host } = this, { x, y } = CAVE_GUARDIAN_AT;
     const guardian = host.spawnStory(def.key, x, y, def.level);
     const sprite = guardian.character.sprite;
-    if (def.id === 'hidden-frost-behemoth' && 'useFrostBehemothIdle' in sprite) {
+    if (def.id === 'hidden-frost-behemoth' && 'useFrostBehemothArt' in sprite) {
       guardian.interrupt(now, FROST_RISE_MS);
-      sprite.useFrostBehemothIdle();
+      sprite.useFrostBehemothArt();
     }
     guardian.promote(def.hpScale, def.damageScale, def.tint, GUARDIAN_SCALE);
     guardian.skillsOf('frost-mane')?.start(now);

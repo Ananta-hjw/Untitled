@@ -9,6 +9,7 @@ import type { StageContext } from '../../scenes/game/GameContext';
 import { CHAPTER_ELEVEN_FOLK, MIREL_AT_DAWN } from '../../story/chapterEleven';
 import { visitorHere, visitorNight, visitorStep } from '../../story/chapterElevenSteps';
 import type { QuestState } from '../../story/quests';
+import { CURFEW_LIGHTS, preloadCurfewLights } from '../grabenDetailArt';
 import { CORNER_BED } from '../hospiceRooms';
 import { CHAPTER_FIVE_CAST } from '../../story/chapterFive';
 import type { WardPainter, WardView } from '../wardPainter';
@@ -34,6 +35,7 @@ export const WARD_VISITOR_STAGE: StageDefinition<WardVisitorStage> = {
   active: visiting,
   preload(scene) {
     loadStageImage(scene, PETAL_WALL, petalWallUrl);
+    preloadCurfewLights(scene);
     preloadNpcs(scene, [...LUMIERA, ...CHAPTER_FIVE_CAST.filter(n => n.id === 'mirel')]);
   },
   create: ctx => new VisitorWard(ctx),
@@ -44,6 +46,8 @@ class VisitorWard implements WardVisitorStage {
   private readonly lanes: readonly Phaser.GameObjects.Graphics[];
   private readonly curtains: Phaser.GameObjects.Image[] = [];
   private curtainCount = 0;
+  private readonly openings: Phaser.GameObjects.Image[] = [];
+  private openingCount = 0;
   private departure?: Phaser.Tweens.Tween;
   private readonly snore: Phaser.GameObjects.Text;
   private heard?: Snore;
@@ -99,6 +103,8 @@ class VisitorWard implements WardVisitorStage {
     }
     for (const curtain of this.curtains) if (curtain.visible) curtain.setVisible(false);
     this.curtainCount = 0;
+    for (const opening of this.openings) if (opening.visible) opening.setVisible(false);
+    this.openingCount = 0;
     if (this.snore.visible !== !!view) this.snore.setVisible(!!view);
     if (!view) return;
     this.lanesDirty = true;
@@ -141,6 +147,7 @@ class VisitorWard implements WardVisitorStage {
   destroy(): void {
     this.departure?.stop();
     for (const curtain of this.curtains) curtain.destroy();
+    for (const opening of this.openings) opening.destroy();
     for (const lane of this.lanes) lane.destroy();
     this.snore.destroy();
   }
@@ -161,7 +168,11 @@ class VisitorWard implements WardVisitorStage {
   /** 비어 있는 줄: 바닥에 달빛이 길을 낸다 */
   private opening(lane: number, x: number, now: number, alpha: number): void {
     const g = this.lanes[lane]!, pulse = 0.42 + 0.1 * Math.sin(now / 170);
-    g.fillStyle(0xffffff, pulse * alpha).fillEllipse(x + 24, laneCenter(lane), 150, 50, 20);
+    const index = this.openingCount++;
+    const pool = this.openings[index] ?? (this.openings[index] = this.ctx.scene.add.image(0, 0, CURFEW_LIGHTS, 1)
+      .setDisplaySize(168, 62).setTint(0xd9e7ff).setBlendMode('ADD').setName('ward-moonlit-opening'));
+    pool.setPosition(x + 24, laneCenter(lane)).setDepth(laneCenter(lane) + 18)
+      .setAlpha((0.48 + pulse * 0.45) * alpha).setVisible(true);
     g.lineStyle(4, 0xf2c14a, (pulse + 0.4) * alpha).strokeEllipse(x + 24, laneCenter(lane), 150, 50, 20);
   }
 }
