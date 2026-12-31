@@ -1329,7 +1329,7 @@ export class GameScene extends Phaser.Scene {
       shotImmune: (enemy: Enemy) => enemy === scene.mistWeaver?.caster || enemy === scene.holdoutCaster,
       clearPath: (x1: number, y1: number, x2: number, y2: number) => scene.walkArea.hasClearPath(x1, y1, x2, y2),
       heroDamageMax: () => scene.stats.damageMax,
-      resonanceDamage: () => scene.resonanceDamage(),
+      resonanceDamage: () => scene.resonanceDamage() * scene.heroHurt.whetstoneDamageScale(scene.now),
       get impacts() { return scene.impacts; },
       hud: (info: HudAbsorbInfo | undefined) => scene.hud?.setAbsorb(info),
       callout: (text: string, style: { color: string; stroke: string; scale: number }) => scene.hud.showCallout(text, style),
@@ -2133,7 +2133,7 @@ export class GameScene extends Phaser.Scene {
           if (!this.menuOpen() && !this.opening) this.onResume();
         }, onLine);
       },
-      flaskHeal: () => flaskHeal(this.flask, questFlaskHealBonus(this.quests)),
+      flaskHeal: () => flaskHeal(this.flask, questFlaskHealBonus(this.quests) + this.passives.flaskHealBonus),
       commit: (state, cost, deferShade) => {
         this.grantStepRewards(this.questDirector.commit(state));
         if (cost) this.economyUi.payGold(cost);
@@ -2625,6 +2625,7 @@ export class GameScene extends Phaser.Scene {
       get celebration() { return scene.upgradeCelebration; },
       slowed: () => this.heroHurt.slowed(this.now),
       internalDamage: () => this.heroHurt.internalDamage,
+      flaskHealBonus: () => this.passives.flaskHealBonus,
       canOpenPanel: () => !this.opening && !this.menuOpen(),
       hideForPanel: () => {
         this.setQuickButtonsVisible(false);
@@ -3026,11 +3027,14 @@ export class GameScene extends Phaser.Scene {
   private walkSpeedLimit(time: number, charging: boolean, indoors: boolean): number {
     const { x, y } = this.player;
     // 얕은 물웅덩이·떠돌이 추 중력장은 다른 둔화와 겹치지 않고 더 느린 쪽만 받는다.
-    // 물결 기운이 칼에 담겨 있으면 물웅덩이에서 느려지는 대신 미끄러지듯 빨라진다.
+    // 물결 기운이 칼에 담겨 있으면 물웅덩이에서 느려지는 대신 미끄러지듯 빨라지고,
+    // 버팀 연고(둔화 저항)가 켜져 있으면 물웅덩이·중력장 둔화를 무시한다.
+    const steady = this.heroHurt.steadyActive(time);
     const wading = !!this.waterPuddles?.slows(x, y, this.now);
     const gliding = wading && waterMobilityActive(this.absorb);
-    const puddle = wading && !gliding ? WATER_PUDDLE.speedScale : 1;
-    const gravity = this.mobGroundZones?.speedScaleAt(x, y, this.now) ?? 1;
+    const puddle = wading && !gliding && !steady ? WATER_PUDDLE.speedScale : 1;
+    const rawGravity = this.mobGroundZones?.speedScaleAt(x, y, this.now) ?? 1;
+    const gravity = steady ? Math.max(1, rawGravity) : rawGravity;
     const guard = charging ? BLOCK.chargeMoveScale : this.guard.blocking ? BLOCK.moveScale : 1;
     return PLAYER_SPEED * Math.min(this.heroHurt.speedScale(time), puddle, gravity)
       * (gliding ? ABSORB.water.puddleSpeedBonus : 1)
@@ -3232,6 +3236,7 @@ export class GameScene extends Phaser.Scene {
     this.pauseButton?.consumePress();
     this.characterButton?.consumePress();
     this.clearQuickItemInput();
+    if (this.dialogueLogKey) Phaser.Input.Keyboard.JustDown(this.dialogueLogKey);
     this.guard.dropCharge();
     this.guard.parryWhiffDeferred = false;
   }
@@ -3257,8 +3262,9 @@ export class GameScene extends Phaser.Scene {
     player.face(direction.x);
     if (hero instanceof HeroSprite) hero.setAttackFacing(facing);
 
-    // 민첩(DEX)이 높을수록 회피를 빨리 다시 쓴다. 물결 흡수 중에는 달팽이 물길 미끄러짐을 무시한다.
-    const slickScale = waterMobilityActive(this.absorb) ? 1 : (this.mobGroundZones?.dodgeScaleAt(player.x, player.y, time) ?? 1);
+    // 민첩(DEX)이 높을수록 회피를 빨리 다시 쓴다. 물결 흡수 중이거나 버팀 연고가 켜져 있으면 달팽이 물길 미끄러짐을 무시한다.
+    const slickScale = waterMobilityActive(this.absorb) || this.heroHurt.steadyActive(time)
+      ? 1 : (this.mobGroundZones?.dodgeScaleAt(player.x, player.y, time) ?? 1);
     const invulnerableUntil = this.dodge.start(time, player, direction, this.dodgeCooldownMs(), slickScale);
     this.combatAudio.playDodge();
     this.impacts.dust(player.x, player.y, 5, time, 50);
@@ -4298,7 +4304,11 @@ export class GameScene extends Phaser.Scene {
       say: text => this.hud.showCallout(text),
       reward: (gold, items) => this.economyUi.giveRewards(gold, items),
       milestone: (m) => {
-        if (m.gold > 0) this.economyUi.giveRewards(m.gold, []);
+        if (m.gold > 0) {
+          this.economy.collect({ gold: m.gold, items: [] });
+          this.refreshInventory();
+          if (this.player) this.progressEffects.showPopup(this.player.x, this.player.y - 184, `수첩 달성 +${m.gold} G`, '#ffd23f');
+        }
         if (m.flaskHeal || m.flaskCharges) {
           this.economy.upgradeFlaskBonus({ heal: m.flaskHeal, charges: m.flaskCharges });
           this.refreshInventory();
@@ -4536,6 +4546,7 @@ export class GameScene extends Phaser.Scene {
     // 안개섬 종 버티기는 거두고 본체를 숨긴다(다시 일어나면 처음부터, encounters/MistHoldoutFight.ts).
     this.encounters.heroDown();
     this.bossFight.cancel();
+    this.bossTracker.reset();
     if (this.mapId === 'mist-island') {
       for (const npc of this.npcs) if (npc.def.id === 'evan' || npc.def.id === 'morgan') npc.setVisible(true);
     }

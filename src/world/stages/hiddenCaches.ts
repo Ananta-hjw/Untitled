@@ -43,6 +43,7 @@ class HiddenCacheStage implements MapStage {
   private sealBrokenAt = -Infinity;
   private sealed = false;
   private nextSealCheckAt = 0;
+  private lastGuardianRaw: string | null | undefined;
 
   constructor(private readonly ctx: StageContext, private readonly cache: HiddenCache) {
     const { x, y } = cache.at;
@@ -67,7 +68,10 @@ class HiddenCacheStage implements MapStage {
     }
     if (!this.sealed || !this.guardianId || now < this.nextSealCheckAt) return;
     this.nextSealCheckAt = now + SEAL_CHECK_MS;
-    if (!guardianFallen(this.ctx.readSave(CAVE_GUARDIANS_SAVE_KEY), this.guardianId)) return;
+    const raw = this.ctx.readSave(CAVE_GUARDIANS_SAVE_KEY);
+    if (raw === this.lastGuardianRaw) return;
+    this.lastGuardianRaw = raw;
+    if (!guardianFallen(raw, this.guardianId)) return;
     this.breakSeal(now);
     this.show(false);
   }

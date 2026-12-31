@@ -44,9 +44,12 @@ export class StoneKnockView {
   constructor(private readonly ctx: StageContext, private readonly active: () => boolean) {
     const { scene } = ctx;
     this.bursts = new BossEffectBursts(scene, QUARRY_EFFECTS);
-    registerStageFrames(scene, ECHO_ART, Object.fromEntries(echoData.frames.map(frame => [frame.name, frame])));
-    this.rings = KNOCK_SPOTS.map(({ x, y }, i) => scene.add.image(x, y, ECHO_ART, PULSE.name)
-      .setDepth(-80).setVisible(false).setName(`knock-ring-${i + 1}`));
+    const hasEchoArt = scene.textures.exists(ECHO_ART);
+    if (hasEchoArt) registerStageFrames(scene, ECHO_ART, Object.fromEntries(echoData.frames.map(frame => [frame.name, frame])));
+    this.rings = hasEchoArt
+      ? KNOCK_SPOTS.map(({ x, y }, i) => scene.add.image(x, y, ECHO_ART, PULSE.name)
+          .setDepth(-80).setVisible(false).setName(`knock-ring-${i + 1}`))
+      : [];
     this.parts = [
       ...HEAPS.map(({ x, y, width }, i) => {
         const art = scene.add.image(x, y, QUARRY_PROPS, 'rockfall').setOrigin(0.5, 0.92).setDepth(y - 60).setFlipX(i === 1).setName('gorge-rockfall');

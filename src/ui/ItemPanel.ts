@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { itemIcon } from './itemIcons';
 import { MENU_COLOR, drawMenuCard, drawMenuFrame, menuButton, menuText, placeMenuButton } from './menuSkin';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
-import { ITEMS, ITEM_IDS, MAX_STACK, MAX_GOLD, SHOP_STOCK, countOf, itemEffectText, type Inventory, type ItemId, type ShopId } from '../items/inventory';
+import { ITEMS, ITEM_IDS, MAX_STACK, MAX_GOLD, SHOP_STOCK, canUse, countOf, itemEffectText, type Inventory, type ItemId, type ShopId, type UseStatus } from '../items/inventory';
+
+const DEFAULT_USE_STATUS: UseStatus = { hp: 1, maxHp: 1, slowed: false, internalDamage: 0 };
 
 /** 한 쪽에 보여 주는 줄 수. 물건이 더 많으면 ◀ ▶로 넘긴다. */
 const ROWS_PER_PAGE = 3;
@@ -45,6 +47,7 @@ export class ItemPanel {
   private mode: 'bag' | 'shop' = 'bag';
   private tab: 'buy' | 'sell' = 'buy';
   private inventory!: Inventory;
+  private useStatus: UseStatus = DEFAULT_USE_STATUS;
   private visibleRows = 0;
   private width = 0;
 
@@ -81,15 +84,16 @@ export class ItemPanel {
   get isOpen(): boolean { return this.open; }
 
   /** 가방 또는 상점을 연다. 상점마다 파는 물건이 다르다(SHOP_STOCK). */
-  show(mode: 'bag' | 'shop', inventory: Inventory, shop: ShopId = 'merina'): void {
+  show(mode: 'bag' | 'shop', inventory: Inventory, shop: ShopId = 'merina', status?: UseStatus): void {
     this.mode = mode;
     this.shop = shop;
     this.tab = 'buy';
     this.page = 0;
     this.open = true;
+    if (status) this.useStatus = status;
     this.setVisible(true);
     this.setStatus(mode === 'shop' ? '한 번 누를 때마다 1개씩 거래합니다.' : '사용할 물품을 선택하세요.');
-    this.refresh(inventory);
+    this.refresh(inventory, this.useStatus);
   }
 
   close(): void {
@@ -118,9 +122,10 @@ export class ItemPanel {
     this.refresh(this.inventory);
   }
 
-  refresh(inventory: Inventory): void {
+  refresh(inventory: Inventory, status?: UseStatus): void {
     if (!this.open) return;
     this.inventory = inventory;
+    if (status) this.useStatus = status;
     const all = this.mode === 'shop' && this.tab === 'buy'
       ? SHOP_STOCK[this.shop]
       : ITEM_IDS.filter(id => countOf(inventory, id) > 0 && (this.mode !== 'shop' || (ITEMS[id].sellPrice > 0 && ITEMS[id].kind !== 'keepsake')));
@@ -140,7 +145,11 @@ export class ItemPanel {
       const short = type === 'buy' && inventory.gold < def.price!;
       const capped = type === 'sell' && inventory.gold + def.sellPrice > MAX_GOLD;
       const usable = type !== 'use' || def.kind === 'consumable';
-      const enabled = usable && !full && !short && !capped;
+      const ready = type !== 'use' || (usable && canUse(id, this.useStatus));
+      const enabled = usable && ready && !full && !short && !capped;
+      const reason = type === 'use' && usable && !ready
+        ? (def.cures === 'rally' ? '회복할 내상 없음' : '해제할 상태 없음')
+        : '';
       row.enabled = enabled;
       row.icon.setFrame(id).setDisplaySize(82, 82);
       row.name.setText(def.name);
@@ -148,9 +157,10 @@ export class ItemPanel {
       row.stock.setText(full ? `보유 ${count} / ${MAX_STACK}개 · 가방이 가득 찼어요`
         : short ? `보유 ${count}개 · 골드 ${(def.price! - inventory.gold).toLocaleString()} G 부족`
         : capped ? `보유 ${count}개 · 골드 보관 한도에 도달해요`
+        : reason ? `보유 ${count}개 · ${reason}`
         : `보유 ${count}개${type === 'sell' ? ` · 1개당 ${def.sellPrice} G` : ''}`)
         .setColor(full || short || capped ? MENU_COLOR.danger : MENU_COLOR.faint);
-      row.button.setText(type === 'buy' ? `구매 ${def.price} G` : type === 'sell' ? `판매 ${def.sellPrice} G` : usable ? '1개 사용' : def.kind === 'keepsake' ? '기념품' : '재료');
+      row.button.setText(type === 'buy' ? `구매 ${def.price} G` : type === 'sell' ? `판매 ${def.sellPrice} G` : !usable ? (def.kind === 'keepsake' ? '기념품' : '재료') : ready ? '1개 사용' : reason);
       if (enabled) row.action = { type, id };
     });
     this.title.setText(this.mode === 'bag' ? '가방' : SHOP_TITLE[this.shop]);

@@ -440,27 +440,26 @@ export class DialogueBox {
         color: '#1a1008',
         backgroundColor: '#e8c37a',
         padding: { x: 14, y: 5 },
+        resolution: 2,
       })
       .setOrigin(0, 1)
       .setScrollFactor(0)
-      .setDepth(depth + 3)
-      .setResolution(2);
+      .setDepth(depth + 3);
     this.bodyText = scene.add
       .text(0, 0, '', {
         fontFamily: FONT,
         fontSize: '25px',
         color: '#f5ead2',
         lineSpacing: 8,
+        resolution: 2,
       })
       .setScrollFactor(0)
-      .setDepth(depth + 3)
-      .setResolution(2);
+      .setDepth(depth + 3);
     this.nextMark = scene.add
-      .text(0, 0, '▼', { fontFamily: FONT, fontSize: '20px', color: '#e8c37a' })
+      .text(0, 0, '▼', { fontFamily: FONT, fontSize: '20px', color: '#e8c37a', resolution: 2 })
       .setOrigin(1, 1)
       .setScrollFactor(0)
-      .setDepth(depth + 3)
-      .setResolution(2);
+      .setDepth(depth + 3);
     this.logButton = scene.add
       .text(0, 0, '기록 (H)', {
         fontFamily: FONT,
@@ -469,11 +468,11 @@ export class DialogueBox {
         color: '#e8c37a',
         backgroundColor: '#261b12',
         padding: { x: 12, y: 5 },
+        resolution: 2,
       })
       .setOrigin(1, 1)
       .setScrollFactor(0)
       .setDepth(depth + 4)
-      .setResolution(2)
       .setInteractive({ useHandCursor: true })
       .on('pointerover', () => this.logButton.setColor('#fff2cf'))
       .on('pointerout', () => this.logButton.setColor('#e8c37a'))
@@ -488,7 +487,7 @@ export class DialogueBox {
     for (let i = 0; i < LOG_PAGE_SIZE; i++) {
       this.logRows.push({
         speaker: menuText(scene, logDepth + 2, '', 15, MENU_COLOR.gold, true).setOrigin(0, 0),
-        body: menuText(scene, logDepth + 2, '', 15, '#f5ead2').setOrigin(0, 0).setLineSpacing(3),
+        body: menuText(scene, logDepth + 2, '', 14, '#f5ead2').setOrigin(0, 0).setLineSpacing(2),
       });
     }
     this.logPrev = menuButton(scene, logDepth + 2, '◀ 이전', () => this.turnLogPage(-1), 17);
@@ -590,9 +589,11 @@ export class DialogueBox {
     if (!this.isOpen) return;
     const text = this.lines[this.index].text;
     this.elapsed += deltaMs;
-    if (this.openElapsed < OPEN_FADE_MS) this.openElapsed = Math.min(OPEN_FADE_MS, this.openElapsed + deltaMs);
-    if (this.portraitElapsed < PORTRAIT_EASE_MS) this.portraitElapsed = Math.min(PORTRAIT_EASE_MS, this.portraitElapsed + deltaMs);
-    this.applyEase();
+    const easingOpen = this.openElapsed < OPEN_FADE_MS;
+    const easingPortrait = this.portrait.visible && this.portraitElapsed < PORTRAIT_EASE_MS;
+    if (easingOpen) this.openElapsed = Math.min(OPEN_FADE_MS, this.openElapsed + deltaMs);
+    if (easingPortrait) this.portraitElapsed = Math.min(PORTRAIT_EASE_MS, this.portraitElapsed + deltaMs);
+    if (easingOpen || easingPortrait) this.applyEase();
     if (this.shown < text.length) {
       let next = this.shown;
       while (next < text.length && (this.revealAt[next] ?? 0) <= this.elapsed) next++;
@@ -714,14 +715,16 @@ export class DialogueBox {
       w: this.logButton.width,
       h: this.logButton.height,
     };
-    this.bodyText.setPosition(left + 28, top + 30).setWordWrapWidth(right - left - 70, true);
+    this.bodyText.style.wordWrapWidth = right - left - 70;
+    this.bodyText.style.wordWrapUseAdvanced = true;
+    this.bodyText.setPosition(left + 28, top + 30);
     this.nextMark.setPosition(right - 18, top + PANEL_HEIGHT - 12);
   }
 
   private drawLogOverlay(): void {
     const width = this.width || this.scene.scale.gameSize.width;
     const panelW = Math.min(width - 64, 880);
-    const panelH = 608;
+    const panelH = 620;
     const x = (width - panelW) / 2;
     const y = (VIEW_HEIGHT - panelH) / 2;
     const right = x + panelW;
@@ -734,9 +737,9 @@ export class DialogueBox {
     const slice = this.log.pageSlice(this.logPage, LOG_PAGE_SIZE);
     this.logEmpty.setPosition(x + panelW / 2, y + panelH / 2 - 20).setVisible(slice.length === 0);
 
-    const rowTop = y + 80;
-    const rowH = 84;
-    const rowGap = 8;
+    const rowTop = y + 76;
+    const rowH = 88;
+    const rowGap = 6;
     const innerW = panelW - 48;
     this.logRows.forEach((row, i) => {
       const entry = slice[i];
@@ -747,19 +750,19 @@ export class DialogueBox {
       }
       const ry = rowTop + i * (rowH + rowGap);
       drawMenuCard(g, x + 24, ry, innerW, rowH);
-      row.speaker.setText(entry.speaker).setPosition(x + 38, ry + 8).setVisible(true);
-      row.body.setText(entry.text).setWordWrapWidth(innerW - 28, true).setPosition(x + 38, ry + 28).setVisible(true);
+      row.speaker.setText(entry.speaker).setPosition(x + 38, ry + 6).setVisible(true);
+      row.body.style.wordWrapWidth = innerW - 28;
+      row.body.style.wordWrapUseAdvanced = true;
+      row.body.setText(entry.text).setPosition(x + 38, ry + 25).setVisible(true);
     });
 
-    const footerY = y + panelH - 38;
+    const footerY = y + panelH - 36;
     const cx = x + panelW / 2;
     const hasPrev = this.logPage > 0;
     const hasNext = this.logPage + 1 < pages;
-    this.logPrev.setAlpha(hasPrev ? 1 : 0.4);
-    this.logNext.setAlpha(hasNext ? 1 : 0.4);
-    placeMenuButton(g, this.logPrev, cx - 102, footerY, 102, 44, 'quiet');
+    placeMenuButton(g, this.logPrev, cx - 102, footerY, 102, 44, hasPrev ? 'quiet' : 'disabled');
     this.logPageLabel.setText(`${this.logPage + 1} / ${pages}`).setPosition(cx, footerY);
-    placeMenuButton(g, this.logNext, cx + 102, footerY, 102, 44, 'quiet');
+    placeMenuButton(g, this.logNext, cx + 102, footerY, 102, 44, hasNext ? 'quiet' : 'disabled');
     placeMenuButton(g, this.logClose, right - 88, footerY, 128, 44, 'primary');
   }
 

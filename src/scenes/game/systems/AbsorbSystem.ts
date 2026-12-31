@@ -135,7 +135,7 @@ export class AbsorbSystem {
   }
 
   /**
-   * 이 명중에 속성을 싣는지: 3단일 때 정밀 패링 뒤 맨 첫 명중 한 번만 싣는다(같은 칼질의 다른 적에게는 싣지 않는다).
+   * 이 명중에 속성을 싣는지: 7단일 때 정밀 패링 뒤 맨 첫 명중 한 번만 싣는다(같은 칼질의 다른 적에게는 싣지 않는다).
    * 실으면 칼에 담긴 속성을 비운다(단수는 그대로).
    */
   claimElement(trace: { absorb?: AbsorbState; elementHit?: Enemy }, enemy: Enemy): boolean {
@@ -149,7 +149,7 @@ export class AbsorbSystem {
 
   /**
    * 속성을 실은 첫 명중: 알림·번쩍임과 속성 효과(서리는 얼림, 부식은 웅덩이, 물결은 물살 쇄도).
-   * burst가 true(3타 막타·반격 일섬·브레이크 일섬으로 3단 기운 방출)면 담은 속성을 한 방에 터뜨리는 속성 폭발을 발동한다.
+   * burst가 true(3타 막타·반격 일섬·브레이크 일섬으로 7단 기운 방출)면 담은 속성을 한 방에 터뜨리는 속성 폭발을 발동한다.
    */
   release(absorbed: AbsorbState, enemy: Enemy, x: number, y: number, direction: Point, died: boolean, now: number, burst = false): void {
     const host = this.host, c = enemy.character, look = ABSORB_LOOK[absorbed.element];
@@ -166,7 +166,7 @@ export class AbsorbSystem {
       host.impacts.thrustCone(x, y, direction.x, direction.y * VERTICAL_SPEED_RATIO, look.color, now);
     }
 
-    // 3단 기운 방출 폭발: 3타 막타·반격으로 터뜨리면 속성별 추가 폭발 피해가 들어간다.
+    // 7단 기운 방출 폭발: 3타 막타·반격으로 터뜨리면 속성별 추가 폭발 피해가 들어간다.
     if (burst && absorbed.tier >= ABSORB.maxTier) {
       const ratio = absorbed.element === 'water' ? ABSORB.water.burstRatio
         : absorbed.element === 'frost' ? ABSORB.frost.burstRatio

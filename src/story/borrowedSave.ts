@@ -1,4 +1,4 @@
-import type { SaveSlices } from '../save/SaveStore.ts';
+import type { SaveSlices, SaveSlot } from '../save/SaveStore.ts';
 import type { SaveStorage } from '../entities/saveData.ts';
 import type { MapId, Point } from '../world/maps.ts';
 
@@ -10,6 +10,16 @@ import type { MapId, Point } from '../world/maps.ts';
 
 /** 진행 키(untitled-rpg.)가 아니라서 묶은 저장의 칸이 되지 않고, 저장을 바꿔 써도 지워지지 않는다. */
 export const PRACTICE_KEY = 'untitled-rpg-practice';
+
+/** 슬롯별 연습 백업 키. 슬롯 0은 기존 PRACTICE_KEY를 그대로 유지한다. */
+export function borrowedSaveKey(slot?: SaveSlot): string {
+  return slot ? `${PRACTICE_KEY}.slot${slot}` : PRACTICE_KEY;
+}
+
+function storageKey(storage: SaveStorage | undefined): string {
+  const slot = (storage as { readonly slot?: SaveSlot } | undefined)?.slot;
+  return borrowedSaveKey(slot);
+}
 
 /** 묶은 저장 전부를 읽고 바꿔 쓸 수 있는 저장소 (`SaveStore`) */
 export interface PracticeStorage extends SaveStorage {
@@ -57,7 +67,7 @@ export class BorrowedSave {
   /** 지금 맡겨 둔 것 */
   get file(): BorrowedFile | undefined {
     try {
-      return parseBorrowed(this.storage?.getItem(PRACTICE_KEY) ?? null);
+      return parseBorrowed(this.storage?.getItem(storageKey(this.storage)) ?? null);
     } catch {
       return undefined;
     }
@@ -69,18 +79,19 @@ export class BorrowedSave {
    */
   begin(id: string, make: (base: SaveSlices) => SaveSlices, back?: ReturnSpot): boolean {
     if (!this.storage) return false;
+    const key = storageKey(this.storage);
     let before: string | null;
-    try { before = this.storage.getItem(PRACTICE_KEY); } catch { return false; }
+    try { before = this.storage.getItem(key); } catch { return false; }
     try {
       const kept = this.file, slices = kept?.slices ?? this.storage.snapshot(), spot = kept?.back ?? back;
-      this.storage.setItem(PRACTICE_KEY, JSON.stringify({ id, slices, ...(spot ? { back: spot } : {}) }));
+      this.storage.setItem(key, JSON.stringify({ id, slices, ...(spot ? { back: spot } : {}) }));
       this.storage.replaceAll(make(slices));
       return true;
     } catch {
       // 바꿔 쓰지 못했으면 방금 맡긴 것을 되돌려, 다음 실행에서 본편 저장이 덮어써지지 않게 한다.
       try {
-        if (before === null) this.storage.removeItem(PRACTICE_KEY);
-        else this.storage.setItem(PRACTICE_KEY, before);
+        if (before === null) this.storage.removeItem(key);
+        else this.storage.setItem(key, before);
       } catch { /* 되돌리기도 막히면 포기한다 */ }
       return false;
     }
@@ -94,7 +105,7 @@ export class BorrowedSave {
     const file = this.file;
     if (!file || !this.storage) return false;
     try {
-      this.storage.setItem(PRACTICE_KEY, JSON.stringify({ ...file, ...(id ? { id } : {}), slices: change(file.slices) }));
+      this.storage.setItem(storageKey(this.storage), JSON.stringify({ ...file, ...(id ? { id } : {}), slices: change(file.slices) }));
       return true;
     } catch {
       return false;
@@ -107,7 +118,7 @@ export class BorrowedSave {
     if (!file || !this.storage) return undefined;
     try {
       this.storage.replaceAll(file.slices);
-      this.storage.removeItem(PRACTICE_KEY);
+      this.storage.removeItem(storageKey(this.storage));
       return file;
     } catch {
       return undefined;

@@ -224,16 +224,16 @@ export class Npc extends Phaser.GameObjects.Container {
     const labelHeight = def.labelOffset ?? def.height;
     const label = this.nameLabel = scene.add.text(0, -labelHeight - 10, def.name, {
       fontFamily: FONT, fontSize: '20px', fontStyle: 'bold',
-      color: def.shop ? '#ffe09a' : '#f5ead2', stroke: '#1a1008', strokeThickness: 5,
-    }).setOrigin(0.5, 1).setResolution(2);
+      color: def.shop ? '#ffe09a' : '#f5ead2', stroke: '#1a1008', strokeThickness: 5, resolution: 2,
+    }).setOrigin(0.5, 1);
     this.add(label);
     this.marker = scene.add.text(0, -labelHeight - 36, '', {
-      fontFamily: FONT, fontSize: '38px', fontStyle: 'bold', color: '#ffd23f', stroke: '#1a1008', strokeThickness: 7,
-    }).setOrigin(0.5, 1).setResolution(2).setVisible(false);
+      fontFamily: FONT, fontSize: '38px', fontStyle: 'bold', color: '#ffd23f', stroke: '#1a1008', strokeThickness: 7, resolution: 2,
+    }).setOrigin(0.5, 1).setVisible(false);
     this.add(this.marker);
     this.activity = scene.add.text(0, -labelHeight - 38, def.duty?.[0].label ?? '', {
-      fontFamily: FONT, fontSize: '17px', color: '#d9f0c8', stroke: '#1a1008', strokeThickness: 4,
-    }).setOrigin(0.5, 1).setResolution(2).setVisible(!!def.duty);
+      fontFamily: FONT, fontSize: '17px', color: '#d9f0c8', stroke: '#1a1008', strokeThickness: 4, resolution: 2,
+    }).setOrigin(0.5, 1).setVisible(!!def.duty);
     this.add(this.activity);
 
     // 카운터 뒤의 사람은 카운터 앞에서 말을 건다. 말풍선은 그래도 그 사람 머리 위에 뜬다.
@@ -592,6 +592,12 @@ export class Npc extends Phaser.GameObjects.Container {
     return result;
   }
 
+  private readonly combatStatusOut: {
+    hp: number;
+    maxHp: number;
+    skill?: { readonly label: string; readonly ready: boolean; readonly cooldownSec: number };
+  } = { hp: 0, maxHp: 0 };
+
   /** 동료 미니 HUD에 보여 줄 현재 체력·대표 기술 상태. 전투 프로필이 없으면 undefined. */
   combatStatus(now: number): {
     readonly hp: number;
@@ -600,7 +606,11 @@ export class Npc extends Phaser.GameObjects.Container {
   } | undefined {
     const f = this.fighter;
     if (!f) return undefined;
-    return { hp: Math.max(0, Math.round(f.hp)), maxHp: f.maxHp, skill: f.signatureStatus(now) };
+    const out = this.combatStatusOut;
+    out.hp = Math.max(0, Math.round(f.hp));
+    out.maxHp = f.maxHp;
+    out.skill = f.signatureStatus(now);
+    return out;
   }
 
   /** 연출을 마치고 평소처럼 돌아다니게 한다. */

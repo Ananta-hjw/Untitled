@@ -2,7 +2,7 @@ import { loadProgress, type SaveStorage } from '../entities/saveData.ts';
 import { QUEST_SAVE_KEY, parseQuests, type QuestId, type QuestState } from './quests.ts';
 import { CHAPTERS } from './chapterCards.ts';
 import { REST_SAVE_KEY, parseRestPoint } from './restPoints.ts';
-import { PRACTICE_KEY, practiceStorage } from './borrowedSave.ts';
+import { borrowedSaveKey, practiceStorage } from './borrowedSave.ts';
 import { isProgressKey, SAVE_SLOTS, SaveStore, type RawStorage, type SaveSlot } from '../save/SaveStore.ts';
 
 /**
@@ -78,7 +78,7 @@ export function allSlotSummaries(raw: RawStorage | undefined): SlotSummaryEntry[
 export function clearProgressSave(storage: SaveStorage | undefined): boolean {
   if (!storage) return false;
   try {
-    storage.removeItem(PRACTICE_KEY);
+    storage.removeItem(borrowedSaveKey((storage as { readonly slot?: SaveSlot }).slot));
     const store = practiceStorage(storage);
     if (store) {
       store.replaceAll({});

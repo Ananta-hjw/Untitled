@@ -33,7 +33,7 @@ export class ShatterBlow {
     const staggerMult = staggerDamageMultiplier(enemy.stagger);
     const brokenBonus = staggerMult > 1 ? 1 + (this.host.passives?.staggerDamageBonus ?? 0) : 1;
     const taken = monsterDamageTaken(
-      Math.round(damage * staggerDamageMultiplier(enemy.stagger) * brokenBonus * style.damageScale * (enemy.damageTakenScale ?? 1)),
+      Math.round(damage * staggerMult * brokenBonus * style.damageScale * (enemy.damageTakenScale ?? 1)),
       enemy.stats.defense,
     );
     const died = c.hurt(taken, 0xffe0a0);

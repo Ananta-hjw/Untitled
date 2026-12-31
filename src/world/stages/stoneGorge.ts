@@ -31,10 +31,11 @@ const FOLK_IDS: ReadonlySet<string> = new Set(CHAPTER_THIRTEEN_FOLK.map(n => n.i
 
 export const STONE_GORGE_STAGE: StageDefinition<MapStage & HillPainter> = {
   id: 'stone-gorge',
-  preload(scene) {
+  preload(scene, quests) {
     preloadStoneClad(scene);
     preloadQuarryArt(scene);
-    preloadStoneKnockArt(scene);
+    // 돌 속의 두드림(단계 2)을 이미 마쳤다면 1MB짜리 울림 아틀라스는 불러오지 않는다.
+    if ((knockStep(quests) ?? 0) <= 2) preloadStoneKnockArt(scene);
     preloadMonsters(scene, [{ key: 'stone-clad' }]);
     preloadGorgeCliffs(scene);
     preloadNpcs(scene, CHAPTER_THIRTEEN_FOLK);

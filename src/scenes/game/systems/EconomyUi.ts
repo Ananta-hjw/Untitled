@@ -11,7 +11,7 @@ import {
 } from '../../../items/equipment.ts';
 import { weaponVisualForRank } from '../../../entities/weaponPose.ts';
 import { flaskHeal, flaskMax } from '../../../items/healFlask.ts';
-import { ITEMS, buy, enemyDrop, sell, type Inventory, type ItemId, type ShopId } from '../../../items/inventory.ts';
+import { ITEMS, buy, enemyDrop, sell, type Inventory, type ItemId, type ShopId, type UseStatus } from '../../../items/inventory.ts';
 import { HERO_NAME } from '../../../story/dialogues.ts';
 import { questFlaskHealBonus, type QuestState } from '../../../story/quests.ts';
 import type { CharacterPanel, CharacterTab, CharacterView } from '../../../ui/CharacterPanel.ts';
@@ -35,9 +35,9 @@ export type CharacterPanelView = Pick<CharacterPanel, 'isOpen' | 'shop' | 'show'
 
 /** 가방·상점 창 가운데 이 모듈이 쓰는 것 */
 export interface ItemPanelView {
-  show(mode: 'bag' | 'shop', inventory: Inventory, shop?: ShopId): void;
+  show(mode: 'bag' | 'shop', inventory: Inventory, shop?: ShopId, status?: UseStatus): void;
   setStatus(message: string, error?: boolean): void;
-  refresh(inventory: Inventory): void;
+  refresh(inventory: Inventory, status?: UseStatus): void;
 }
 
 export interface CelebrationView {
@@ -65,6 +65,8 @@ export interface EconomyUiHost {
   slowed(): boolean;
   /** 쌓인 내상 수치 (내상 진정 향초 표시용) */
   internalDamage?(): number;
+  /** 장신구 패시브로 늘어난 물약 한 모금 회복량 */
+  flaskHealBonus?(): number;
   /** 창을 열 수 있는지 (살아 있고, 연출·메뉴·대화 중이 아님) */
   canOpenPanel(): boolean;
   /** 창을 열 때: 누르고 있던 입력을 비우고 전투 버튼·대화 표시를 숨긴다. */
@@ -144,11 +146,21 @@ export class EconomyUi {
     } else this.host.resume();
   }
 
+  private itemUseStatus(): UseStatus {
+    const hero = this.host.hero;
+    return {
+      hp: hero?.hp ?? 1,
+      maxHp: hero?.maxHp ?? 1,
+      slowed: this.host.slowed(),
+      internalDamage: this.host.internalDamage?.() ?? 0,
+    };
+  }
+
   /** 가방이나 상점을 연다. 상점이면 shop이 파는 물건을 보여 준다. */
   openItemPanel(mode: 'bag' | 'shop', shop: ShopId = 'merina'): void {
     this.shopId = shop;
     this.host.hideForPanel();
-    this.host.itemPanel.get().show(mode, this.economy.inventory, shop);
+    this.host.itemPanel.get().show(mode, this.economy.inventory, shop, this.itemUseStatus());
   }
 
   /** 페른의 수레: 여행 물품(아이템 창)과 여행 장신구(장신구 상점 창) 가운데 고른다. */
@@ -190,7 +202,7 @@ export class EconomyUi {
             ? '내상 회복'
             : slowedBefore && !host.slowed() ? '느려짐 해소' : '';
       items?.setStatus(used ? `${def.name} 사용 · ${gained}` : '지금은 이 물품을 사용할 수 없어요.', !used);
-      items?.refresh(economy.inventory);
+      items?.refresh(economy.inventory, this.itemUseStatus());
       if (character?.isOpen) {
         character.setStatus(used ? `${def.name} 사용 · ${gained}` : '지금은 사용할 수 없어요.', !used);
         character.refresh(this.characterView());
@@ -447,7 +459,7 @@ export class EconomyUi {
   showFlaskUpgrade(oldHeal: number, oldCapacity: number, oldCharges: number, afterConfirm?: () => void, reward?: FlaskReward): void {
     const { host } = this;
     const flask = this.economy.flask;
-    const heal = flaskHeal(flask, questFlaskHealBonus(host.quests)), capacity = flaskMax(flask);
+    const heal = flaskHeal(flask, questFlaskHealBonus(host.quests) + (host.flaskHealBonus?.() ?? 0)), capacity = flaskMax(flask);
     const rows: UpgradeRow[] = [];
     if (heal > oldHeal) rows.push({ label: '한 모금 회복량', before: `${oldHeal} HP`, after: `${heal} HP`, change: `+${heal - oldHeal} HP` });
     if (capacity > oldCapacity) rows.push({ label: '최대 사용 횟수', before: `${oldCapacity}회`, after: `${capacity}회`, change: `+${capacity - oldCapacity}회` });

@@ -11,7 +11,7 @@ import { slipBear } from './bearSlip.ts';
 import type { HeroCombat, Spot } from './HeroCombat';
 
 export interface HeroParryHost extends Pick<HeroCombat,
-  'now' | 'player' | 'rig' | 'talking' | 'feedback' | 'input' | 'dodge' | 'attack' | 'guard' | 'hurt' | 'absorb' | 'style' | 'gains' | 'stats'
+  'now' | 'player' | 'rig' | 'talking' | 'feedback' | 'input' | 'dodge' | 'attack' | 'guard' | 'hurt' | 'absorb' | 'style' | 'gains' | 'stats' | 'passives'
   | 'damageScale' | 'mitigated' | 'stopMoving' | 'refreshHud' | 'questEvent' | 'focusCompanion' | 'resolveHit' | 'bossRoar' | 'isBoss' | 'finaleShowing'> {
   /** 막기 버튼이나 키를 아직 누르고 있는지 (뗀 뒤에야 다음 막기를 받는다) */
   readonly blockHeld: boolean;
@@ -257,7 +257,7 @@ export class HeroParry {
       move.away.y * BLOCK.perfectRecoil * move.recoil * VERTICAL_SPEED_RATIO,
     );
     player.invulnerableUntil = Math.max(player.invulnerableUntil, now + move.protectMs);
-    host.gains.resonance(clash, BLOCK.unboundResonanceParts);
+    host.gains.resonance(clash, BLOCK.unboundResonanceParts + (host.passives?.resonanceGainBonus ?? 0));
     host.gains.power(move.source, ABSORB.chargeParryTiers);
     const recovered = host.gains.rallyAll();
     const killedBoss = move.strikeBack?.() ?? false;

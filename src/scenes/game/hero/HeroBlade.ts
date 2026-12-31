@@ -350,8 +350,9 @@ export class HeroBlade {
 
   /** 벨 때마다(특히 반격 일섬) 쌓인 내상을 되찾는다. 되찾았으면 true */
   private rally(trace: SwingTrace, time: number): boolean {
-    const { player, feedback, gains, hurt } = this.host;
-    const recovered = gains.rally(trace.counter ? hurt.rallyRecoverAmount('counter') : BLOCK.internalHealOnHit);
+    const { player, feedback, gains, hurt, passives } = this.host;
+    const hitRecover = Math.max(1, Math.ceil(BLOCK.internalHealOnHit * (1 + (passives?.rallyRecoverBonus ?? 0))));
+    const recovered = gains.rally(trace.counter ? hurt.rallyRecoverAmount('counter') : hitRecover);
     if (recovered <= 0) return false;
     if (trace.counter) {
       feedback.impacts.rallyHealPulse(player.x, player.y, time);

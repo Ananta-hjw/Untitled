@@ -221,26 +221,32 @@ export class TitleScene extends Phaser.Scene {
 
   private importIntoCurrentSlot(): void {
     if (this.starting || this.menu.isOpen || this.confirmOpen) return;
+    const targetSlot = this.activeSlot;
     try {
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = '.json,application/json';
       input.onchange = () => {
+        if (this.starting || !this.scene.isActive() || !this.slotToast.active) return;
         const file = input.files?.[0];
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
+          if (this.starting || !this.scene.isActive() || !this.slotToast.active) return;
           const text = typeof reader.result === 'string' ? reader.result : '';
-          const store = browserSlotStorage(this.activeSlot);
+          const store = browserSlotStorage(targetSlot);
           const result = importGameSaveJson(store, text);
           if (!result.ok) {
             this.showSlotToast(result.error, true);
             return;
           }
           this.refreshSlots();
-          this.showSlotToast(`슬롯 ${this.activeSlot + 1}에 백업을 불러왔어요.`, false);
+          this.showSlotToast(`슬롯 ${targetSlot + 1}에 백업을 불러왔어요.`, false);
         };
-        reader.onerror = () => this.showSlotToast('백업 파일을 읽지 못했어요.', true);
+        reader.onerror = () => {
+          if (this.starting || !this.scene.isActive() || !this.slotToast.active) return;
+          this.showSlotToast('백업 파일을 읽지 못했어요.', true);
+        };
         reader.readAsText(file, 'utf-8');
       };
       input.click();
@@ -331,13 +337,13 @@ export class TitleScene extends Phaser.Scene {
     // 우측 저장 슬롯(3칸) & JSON 백업 배치
     const showSlots = width >= 720;
     const slotW = Math.min(352, Math.max(270, width - (left + 324) - 48));
-    const slotH = 356;
+    const slotH = 386;
     const slotX = width - slotW - Math.max(40, width * 0.055);
-    const slotY = 266;
+    const slotY = 250;
     this.slotRect = { x: slotX, y: slotY, w: slotW, h: slotH };
     this.slotHeader.setPosition(slotX + 18, slotY + 18).setVisible(showSlots);
     const cardW = slotW - 36;
-    const cardH = 72;
+    const cardH = 82;
     this.slotCards.forEach((card, i) => {
       const cx = slotX + 18;
       const cy = slotY + 52 + i * (cardH + 10);
@@ -345,13 +351,17 @@ export class TitleScene extends Phaser.Scene {
       card.hit.input?.hitArea.setSize(cardW, cardH);
       card.title.setPosition(cx + 14, cy + 12).setVisible(showSlots);
       card.tag.setPosition(cx + cardW - 14, cy + 14).setVisible(showSlots && card.slot === this.activeSlot);
-      card.detail.setPosition(cx + 14, cy + 40).setWordWrapWidth(cardW - 28, true).setVisible(showSlots);
+      card.detail.style.wordWrapWidth = cardW - 28;
+      card.detail.style.wordWrapUseAdvanced = true;
+      card.detail.setLineSpacing(2).setPosition(cx + 14, cy + 38).setVisible(showSlots);
     });
     const backupW = Math.floor((cardW - 10) / 2);
-    const backupY = slotY + 300;
+    const backupY = slotY + 330;
     this.exportButton.setPosition(slotX + 18, backupY).setFixedSize(backupW, 40).setVisible(showSlots);
     this.importButton.setPosition(slotX + 18 + backupW + 10, backupY).setFixedSize(backupW, 40).setVisible(showSlots);
-    this.slotToast.setPosition(slotX + slotW / 2, slotY + slotH + 10).setWordWrapWidth(slotW, true)
+    this.slotToast.style.wordWrapWidth = slotW;
+    this.slotToast.style.wordWrapUseAdvanced = true;
+    this.slotToast.setPosition(slotX + slotW / 2, slotY + slotH + 10)
       .setVisible(showSlots && !!this.slotToast.text);
 
     this.draw();
@@ -392,7 +402,7 @@ export class TitleScene extends Phaser.Scene {
       g.lineStyle(1, 0x9f9b7b, 0.65).strokeRoundedRect(sx, sy, sw, sh, 12);
       g.lineStyle(1, 0xdcc18b, 0.35).lineBetween(sx + 18, sy + 44, sx + sw - 18, sy + 44);
       const cardW = sw - 36;
-      const cardH = 72;
+      const cardH = 82;
       this.slotCards.forEach((card, i) => {
         const cx = sx + 18;
         const cy = sy + 52 + i * (cardH + 10);
@@ -403,7 +413,7 @@ export class TitleScene extends Phaser.Scene {
           .strokeRoundedRect(cx, cy, cardW, cardH, 8);
       });
       const backupW = Math.floor((cardW - 10) / 2);
-      const backupY = sy + 300;
+      const backupY = sy + 330;
       const drawBackupBtn = (bx: number, kind: 'export' | 'import') => {
         const hot = this.hoveredBackup === kind;
         g.fillStyle(hot ? 0x294442 : 0x152c30, 0.94).fillRoundedRect(bx, backupY, backupW, 40, 7);
@@ -433,7 +443,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private text(content: string, size: number, color: string): Phaser.GameObjects.Text {
-    return this.add.text(0, 0, content, { fontFamily: FONT, fontSize: `${size}px`, color }).setResolution(2);
+    return this.add.text(0, 0, content, { fontFamily: FONT, fontSize: `${size}px`, color, resolution: 2 });
   }
 
   private confirmBtn(label: string, color: string, onTap: () => void): Phaser.GameObjects.Text {

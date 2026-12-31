@@ -171,21 +171,28 @@ export class FireRoomView implements SanctumRoomView {
     carried.place(x + side * 30, y - (this.task === 'lantern' ? 44 : 82), depth + 1).update(stepMs, lean);
   }
 
+  private shelterDirty = false;
+
   /** 벽 틈에서 서쪽으로 흐르는 바람 줄기. 기둥 뒤의 가려진 자리는 바닥에 옅게 보인다. */
   private drawWind(strength: number, blowing: boolean, progress: number): void {
-    const g = this.shelter.clear();
     const { length, halfWidth } = F.shelter;
     if (strength > 0) {
+      const g = this.shelter.clear();
       for (const p of F.pillars) g.fillStyle(0xffe2a0, 0.1 * strength + (blowing ? 0.08 : 0))
         .fillEllipse(p.x - length / 2 - 14, p.y, length - 20, halfWidth * 1.7);
+      this.shelterDirty = true;
+    } else if (this.shelterDirty) {
+      this.shelter.clear();
+      this.shelterDirty = false;
     }
     this.wind.forEach((image, i) => {
-      if (strength <= 0) { image.setVisible(false); return; }
+      if (strength <= 0) { if (image.visible) image.setVisible(false); return; }
       const travel = Math.max(0, Math.min(1, progress * 1.15 - i * 0.055));
       const frame = blowing ? travel < 0.62 ? 'gust-cross' : 'gust-fade' : progress < 0.48 ? 'gust-gather' : 'gust-rise';
       const width = blowing ? 300 + i % 2 * 68 : 220;
       const x = F.crackX - width / 2 - (blowing ? travel * (F.crackX - ROOM.left - width) : progress * (80 + 8 * i));
-      image.setFrame(frame).setPosition(x, WIND_LANES[i]! - 12)
+      if (image.frame.name !== frame) image.setFrame(frame);
+      image.setPosition(x, WIND_LANES[i]! - 12)
         .setDisplaySize(width, width * 224 / 384).setAlpha(strength * (this.task === 'lantern' ? 0.48 : 0.9))
         .setVisible(true);
     });

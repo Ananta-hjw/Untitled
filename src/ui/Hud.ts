@@ -14,8 +14,8 @@ const XP_BAR = { x: BAR.x, y: BAR.y + BAR.height + 8, width: BAR.width, height: 
 export const ORBS = { x: BAR.x + BAR.width + 22, y: BAR.y + BAR.height / 2, radius: 10, gap: 26 };
 /** 검기 흡수 뱃지: 좌상단 골드 오른쪽에 배치(보스 체력 막대 BAR_LEFT=505와 겹치지 않음) */
 const ABSORB_BADGE = { x: 168, y: XP_BAR.y + XP_BAR.height + 16 };
-/** 동료 미니 상태 뱃지: 좌상단 골드 바로 아래 */
-const COMPANION_BADGE = { x: BAR.x, y: XP_BAR.y + XP_BAR.height + 36, width: 224, height: 34 };
+/** 동료 미니 상태 뱃지: 좌상단 스타일 뱃지·좁은 화면 연격 카운터 아래 */
+const COMPANION_BADGE = { x: BAR.x, y: XP_BAR.y + XP_BAR.height + 114, width: 224, height: 34 };
 
 export interface HudCompanionInfo {
   readonly name: string;
@@ -108,6 +108,10 @@ export class Hud {
   private readonly companionName: Phaser.GameObjects.Text;
   private readonly companionSkill: Phaser.GameObjects.Text;
   private lastCompanionKey = '';
+  private lastCompanionName = '';
+  private readonly polyPts: [Phaser.Math.Vector2, Phaser.Math.Vector2, Phaser.Math.Vector2, Phaser.Math.Vector2] = [
+    new Phaser.Math.Vector2(), new Phaser.Math.Vector2(), new Phaser.Math.Vector2(), new Phaser.Math.Vector2(),
+  ];
   private readonly comboText: Phaser.GameObjects.Text;
   private readonly styleBox: Phaser.GameObjects.Container;
   private readonly styleBg: Phaser.GameObjects.Graphics;
@@ -125,13 +129,12 @@ export class Hud {
     this.turns = sceneTurns(scene);
 
     this.badge = scene.add
-      .text(0, VIEW_HEIGHT - 8, `프로토타입 v${__APP_VERSION__}`, { fontFamily: FONT, fontSize: '15px', color: '#e9d7b0' })
+      .text(0, VIEW_HEIGHT - 8, `프로토타입 v${__APP_VERSION__}`, { fontFamily: FONT, fontSize: '15px', color: '#e9d7b0', resolution: 2 })
       // 오른쪽 위는 미니맵 자리라서 화면 아래 가운데에 작게 둔다.
       .setOrigin(0.5, 1)
       .setAlpha(0.55)
       .setScrollFactor(0)
-      .setDepth(DEPTH_UI)
-      .setResolution(2);
+      .setDepth(DEPTH_UI);
 
     this.hint = scene.add
       .text(0, 122, hintText, {
@@ -141,11 +144,11 @@ export class Hud {
         color: '#f5ead2',
         stroke: '#1a1008',
         strokeThickness: 5,
+        resolution: 2,
       })
       .setOrigin(0.5)
       .setScrollFactor(0)
-      .setDepth(DEPTH_UI)
-      .setResolution(2);
+      .setDepth(DEPTH_UI);
 
     this.bar = this.gauge();
     this.hpText = scene.add
@@ -156,11 +159,11 @@ export class Hud {
         color: '#f5ead2',
         stroke: '#1a1008',
         strokeThickness: 4,
+        resolution: 2,
       })
       .setOrigin(0, 0.5)
       .setScrollFactor(0)
-      .setDepth(DEPTH_UI + 1)
-      .setResolution(2);
+      .setDepth(DEPTH_UI + 1);
 
     this.orbs = this.gauge();
     this.xpBar = this.gauge();
@@ -172,28 +175,27 @@ export class Hud {
         color: '#f0d27a',
         stroke: '#1a1008',
         strokeThickness: 4,
+        resolution: 2,
       })
       .setOrigin(0, 0.5)
       .setScrollFactor(0)
-      .setDepth(DEPTH_UI + 1)
-      .setResolution(2);
+      .setDepth(DEPTH_UI + 1);
 
     this.goldText = scene.add
       .text(XP_BAR.x, XP_BAR.y + XP_BAR.height + 16, '', {
-        fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#ffd23f', stroke: '#1a1008', strokeThickness: 4,
+        fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#ffd23f', stroke: '#1a1008', strokeThickness: 4, resolution: 2,
       })
       .setOrigin(0, 0.5)
       .setScrollFactor(0)
-      .setDepth(DEPTH_UI + 1)
-      .setResolution(2);
+      .setDepth(DEPTH_UI + 1);
 
     this.companionBg = scene.add.graphics();
     this.companionName = scene.add.text(10, 10, '', {
-      fontFamily: FONT, fontSize: '13px', fontStyle: 'bold', color: '#f5ead2', stroke: '#120d08', strokeThickness: 3,
-    }).setOrigin(0, 0.5).setResolution(2);
+      fontFamily: FONT, fontSize: '13px', fontStyle: 'bold', color: '#f5ead2', stroke: '#120d08', strokeThickness: 3, resolution: 2,
+    }).setOrigin(0, 0.5);
     this.companionSkill = scene.add.text(COMPANION_BADGE.width - 10, 10, '', {
-      fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: '#9ee8c4', stroke: '#120d08', strokeThickness: 3,
-    }).setOrigin(1, 0.5).setResolution(2);
+      fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: '#9ee8c4', stroke: '#120d08', strokeThickness: 3, resolution: 2,
+    }).setOrigin(1, 0.5);
     this.companionBox = scene.add.container(COMPANION_BADGE.x, COMPANION_BADGE.y, [
       this.companionBg, this.companionName, this.companionSkill,
     ]).setScrollFactor(0).setDepth(DEPTH_UI + 1).setVisible(false);
@@ -207,11 +209,11 @@ export class Hud {
         color: '#ffd76a',
         stroke: '#3a1a04',
         strokeThickness: 8,
+        resolution: 2,
       })
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(DEPTH_UI + 4)
-      .setResolution(2)
       .setVisible(false);
 
     // 저스트 회피·퀘스트·전투 알림: 다크 리본 배경 + 자동 줄바꿈 + 대기열로 겹침을 방지한다.
@@ -226,9 +228,9 @@ export class Hud {
         strokeThickness: 5,
         align: 'center',
         lineSpacing: 6,
+        resolution: 2,
       })
-      .setOrigin(0.5)
-      .setResolution(2);
+      .setOrigin(0.5);
     this.calloutBox = scene.add
       .container(0, CALLOUT_Y, [this.calloutBg, this.callout])
       .setScrollFactor(0)
@@ -244,7 +246,8 @@ export class Hud {
       color: '#eefaff',
       stroke: '#07131f',
       strokeThickness: 4,
-    }).setOrigin(0.5).setResolution(2);
+      resolution: 2,
+    }).setOrigin(0.5);
     this.parrySub = scene.add.text(0, 14, '', {
       fontFamily: FONT,
       fontSize: '14px',
@@ -252,7 +255,8 @@ export class Hud {
       color: '#d9ecff',
       stroke: '#07101a',
       strokeThickness: 3,
-    }).setOrigin(0.5).setResolution(2);
+      resolution: 2,
+    }).setOrigin(0.5);
     this.parryBanner = scene.add.container(0, 126, [this.parryBg, this.parryTitle, this.parrySub])
       .setScrollFactor(0)
       .setDepth(DEPTH_UI + 25)
@@ -267,7 +271,8 @@ export class Hud {
       color: '#eef6ff',
       stroke: '#09101a',
       strokeThickness: 3,
-    }).setOrigin(0, 0.5).setResolution(2);
+      resolution: 2,
+    }).setOrigin(0, 0.5);
     this.absorbBadge = scene.add.container(ABSORB_BADGE.x, ABSORB_BADGE.y, [this.absorbBg, this.absorbLabel])
       .setScrollFactor(0)
       .setDepth(DEPTH_UI + 1)
@@ -285,9 +290,9 @@ export class Hud {
         color: '#e6c878',
         stroke: '#0a0d14',
         strokeThickness: 4,
+        resolution: 2,
       })
-      .setOrigin(0.5)
-      .setResolution(2);
+      .setOrigin(0.5);
     this.styleLabel = scene.add
       .text(48, -6, '', {
         fontFamily: FONT,
@@ -296,9 +301,9 @@ export class Hud {
         color: '#e8e2d4',
         stroke: '#0a0d14',
         strokeThickness: 3,
+        resolution: 2,
       })
-      .setOrigin(0, 0.5)
-      .setResolution(2);
+      .setOrigin(0, 0.5);
     this.styleBox = scene.add
       .container(BAR.x, styleY, [this.styleBg, this.styleBar, this.styleLetter, this.styleLabel])
       .setScrollFactor(0)
@@ -314,11 +319,11 @@ export class Hud {
         color: '#e6e2d6',
         stroke: '#090b12',
         strokeThickness: 4,
+        resolution: 2,
       })
       .setOrigin(0, 0.5)
       .setScrollFactor(0)
       .setDepth(DEPTH_UI + 3)
-      .setResolution(2)
       .setVisible(false);
 
     // 느린 화면일 때 화면 전체에 옅은 푸른 빛을 덮는다.
@@ -400,12 +405,7 @@ export class Hud {
     g.lineStyle(1.5, accent, 0.88).strokeRoundedRect(-w / 2, -h / 2, w, h, 11);
     for (const sx of [-1, 1]) {
       const dx = sx * (w / 2 + 3);
-      g.fillStyle(accent, 0.92).fillPoints([
-        new Phaser.Math.Vector2(dx, -4),
-        new Phaser.Math.Vector2(dx + 4, 0),
-        new Phaser.Math.Vector2(dx, 4),
-        new Phaser.Math.Vector2(dx - 4, 0),
-      ], true);
+      g.fillStyle(accent, 0.92).fillPoints(this.diamondPts(dx, 0, 4, 4), true);
     }
 
     const popScale = Math.min(1.22, style?.scale ?? 1.08);
@@ -497,12 +497,7 @@ export class Hud {
     g.strokePath();
     for (const sx of [-1, 1]) {
       const dx = sx * (w / 2 + 4);
-      g.fillStyle(info.accent, 0.95).fillPoints([
-        new Phaser.Math.Vector2(dx, -4),
-        new Phaser.Math.Vector2(dx + 4, 0),
-        new Phaser.Math.Vector2(dx, 4),
-        new Phaser.Math.Vector2(dx - 4, 0),
-      ], true);
+      g.fillStyle(info.accent, 0.95).fillPoints(this.diamondPts(dx, 0, 4, 4), true);
     }
 
     const baseY = 126;
@@ -549,7 +544,11 @@ export class Hud {
     if (ratio > 0) {
       g.fillStyle(info.downed ? 0x6d655e : ratio > 0.35 ? 0x5fb87a : 0xd9843b, 1).fillRoundedRect(bx, by, Math.max(4, bw * ratio), bh, 3);
     }
-    restyle(this.companionName, info.name, { color: info.downed ? '#a39a8e' : '#f5ead2' });
+    const nameKey = `${info.name}|${info.downed ? 1 : 0}`;
+    if (nameKey !== this.lastCompanionName) {
+      this.lastCompanionName = nameKey;
+      restyle(this.companionName, info.name, { color: info.downed ? '#a39a8e' : '#f5ead2' });
+    }
     this.turns.put('companion', () => restyle(this.companionSkill, skillText, { color: info.downed ? '#e8a27a' : info.skill?.ready ? '#9ee8c4' : '#c4bba8' }));
     this.companionBox.setVisible(true);
   }
@@ -596,12 +595,7 @@ export class Hud {
     const r = info.maxTier > 4 ? 4 : 5;
     for (let i = 0; i < info.maxTier; i++) {
       const cx = 13 + i * step;
-      const pts = [
-        new Phaser.Math.Vector2(cx, -r),
-        new Phaser.Math.Vector2(cx + r, 0),
-        new Phaser.Math.Vector2(cx, r),
-        new Phaser.Math.Vector2(cx - r, 0),
-      ];
+      const pts = this.diamondPts(cx, 0, r, r);
       if (i < info.tier) {
         g.fillStyle(full ? 0xffe45e : info.color, 1).fillPoints(pts, true);
         g.fillStyle(0xffffff, 0.6).fillCircle(cx, -1, 1.3);
@@ -753,18 +747,19 @@ export class Hud {
     drawBevel(0, -h / 2, w, h, cut);
     g.lineStyle(rank === 'S' ? 1.8 : 1.3, meta.accent, rank === 'S' ? 0.96 : 0.78).strokePath();
     // 왼쪽 랭크 마름모 문양(원 대신 각진 다이아몬드)
-    g.fillStyle(meta.accent, 0.18).fillPoints([
-      new Phaser.Math.Vector2(24, -18),
-      new Phaser.Math.Vector2(38, -4),
-      new Phaser.Math.Vector2(24, 10),
-      new Phaser.Math.Vector2(10, -4),
-    ], true);
-    g.lineStyle(1, meta.accent, 0.55).strokePoints([
-      new Phaser.Math.Vector2(24, -18),
-      new Phaser.Math.Vector2(38, -4),
-      new Phaser.Math.Vector2(24, 10),
-      new Phaser.Math.Vector2(10, -4),
-    ], true);
+    const emblem = this.diamondPts(24, -4, 14, 14);
+    g.fillStyle(meta.accent, 0.18).fillPoints(emblem, true);
+    g.lineStyle(1, meta.accent, 0.55).strokePoints(emblem, true);
+  }
+
+  /** 재사용 버퍼로 마름모 4점을 채운다(매 호출 Vector2 할당 방지). */
+  private diamondPts(cx: number, cy: number, rx: number, ry: number): Phaser.Math.Vector2[] {
+    const p = this.polyPts;
+    p[0].x = cx; p[0].y = cy - ry;
+    p[1].x = cx + rx; p[1].y = cy;
+    p[2].x = cx; p[2].y = cy + ry;
+    p[3].x = cx - rx; p[3].y = cy;
+    return p;
   }
 
   /** 히트 카운터가 끊겼을 때 부드럽게 지운다. */

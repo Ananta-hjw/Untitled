@@ -4,6 +4,7 @@ import { SaveStore } from '../src/save/SaveStore.ts';
 import { SAVE_KEY, serializeSave } from '../src/entities/saveData.ts';
 import { QUEST_SAVE_KEY, serializeQuests } from '../src/story/quests.ts';
 import { REST_SAVE_KEY, serializeRestPoint } from '../src/story/restPoints.ts';
+import { BorrowedSave, PRACTICE_KEY, borrowedSaveKey, practiceStorage } from '../src/story/borrowedSave.ts';
 import { clearProgressSave, currentChapterOf, titleSaveSummary } from '../src/story/titleSummary.ts';
 import { SETTINGS_KEY, DEFAULT_SETTINGS, loadSettings, saveSettings } from '../src/ui/settingsData.ts';
 
@@ -45,4 +46,25 @@ test('새 게임 초기화는 진행 저장만 지우고 조작·소리 설정�
   assert.equal(titleSaveSummary(store), null);
   assert.equal(loadSettings(store).bgmVolume, 'low');
   assert.ok(raw.getItem(SETTINGS_KEY));
+});
+
+test('보스 연습 백업 키는 슬롯별로 분리되어 다른 슬롯 초기화로 지워지지 않는다', () => {
+  const raw = new MemoryStorage();
+  const slot0 = new SaveStore(raw, undefined, 0);
+  const slot1 = new SaveStore(raw, undefined, 1);
+  assert.equal(borrowedSaveKey(0), PRACTICE_KEY);
+  assert.equal(borrowedSaveKey(1), `${PRACTICE_KEY}.slot1`);
+  assert.equal(borrowedSaveKey(2), `${PRACTICE_KEY}.slot2`);
+
+  slot0.setItem(SAVE_KEY, serializeSave({ level: 10, xp: 0 }));
+  slot1.setItem(SAVE_KEY, serializeSave({ level: 20, xp: 0 }));
+  const b0 = new BorrowedSave(practiceStorage(slot0));
+  const b1 = new BorrowedSave(practiceStorage(slot1));
+  assert.equal(b0.begin('boss-a', s => s), true);
+  assert.equal(b1.begin('boss-b', s => s), true);
+  assert.equal(clearProgressSave(slot1), true);
+  assert.equal(b1.file, undefined);
+  assert.equal(b0.file?.id, 'boss-a');
+  assert.ok(raw.getItem(PRACTICE_KEY));
+  assert.equal(raw.getItem(borrowedSaveKey(1)), null);
 });

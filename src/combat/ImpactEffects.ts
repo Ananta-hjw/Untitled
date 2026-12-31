@@ -855,7 +855,7 @@ export class ImpactEffects {
     this.impactShadeHold = holdMs;
     this.impactShadeFade = fadeMs;
     this.impactShadeMax = alpha;
-    this.impactShade.setFillStyle(color, alpha).setVisible(true);
+    this.impactShade.setFillStyle(color, 1).setAlpha(alpha).setVisible(true);
   }
 
   /**
@@ -1097,7 +1097,7 @@ export class ImpactEffects {
 
   /** 화면 전체를 아주 잠깐 물들인다 (실제 시간으로 사라진다). */
   screenFlash(color: number, alpha: number, ms = 130): void {
-    this.screen.setFillStyle(color, alpha).setVisible(true);
+    this.screen.setFillStyle(color, 1).setAlpha(alpha).setVisible(true);
     this.screenAlpha = alpha;
     this.screenLeft = ms;
     this.screenMs = ms;
@@ -1179,7 +1179,7 @@ export class ImpactEffects {
         this.impactShadeElapsed = -1;
         this.impactShade.setVisible(false);
       } else {
-        this.impactShade.setFillStyle(this.impactShade.fillColor, a).setVisible(true);
+        this.impactShade.setAlpha(a).setVisible(true);
       }
     }
     if (this.thunderDirty) {
@@ -1188,7 +1188,12 @@ export class ImpactEffects {
     }
     if (this.thunderBolts.length > 0) {
       this.thunderDirty = true;
-      this.thunderBolts = this.thunderBolts.filter(b => now - b.born < b.life);
+      let write = 0;
+      for (let i = 0; i < this.thunderBolts.length; i++) {
+        const b = this.thunderBolts[i];
+        if (now - b.born < b.life) this.thunderBolts[write++] = b;
+      }
+      this.thunderBolts.length = write;
       for (const b of this.thunderBolts) {
         const t = Math.max(0, Math.min(1, (now - b.born) / b.life));
         const fade = (1 - t) * (1 - t * 0.4);
@@ -1217,7 +1222,7 @@ export class ImpactEffects {
     if (this.screenLeft > 0) {
       this.screenLeft -= realDelta;
       const k = Math.max(0, this.screenLeft / this.screenMs);
-      this.screen.setAlpha(1).setFillStyle(this.screen.fillColor, this.screenAlpha * k);
+      this.screen.setAlpha(this.screenAlpha * k);
       if (k === 0) this.screen.setVisible(false);
     }
     if (this.vignetteLeft > 0) {
@@ -1255,7 +1260,7 @@ export class ImpactEffects {
     this.impactShadeHold = 135;
     this.impactShadeFade = 80;
     this.impactShadeMax = 0.48;
-    this.impactShade.setFillStyle(0x0b0206, this.impactShadeMax).setVisible(true);
+    this.impactShade.setFillStyle(0x0b0206, 1).setAlpha(this.impactShadeMax).setVisible(true);
 
     // 칼집 높이로 깔끔하게 수축하는 진홍 집중 고리 1개 + 순백·진홍 십자 섬광
     this.spawn(TEX.ring, now, {
@@ -1299,7 +1304,7 @@ export class ImpactEffects {
     this.impactShadeHold = 78;
     this.impactShadeFade = 135;
     this.impactShadeMax = 0.58;
-    this.impactShade.setFillStyle(0x090205, this.impactShadeMax).setVisible(true);
+    this.impactShade.setFillStyle(0x090205, 1).setAlpha(this.impactShadeMax).setVisible(true);
     this.screenFlash(0xff1e42, 0.16, 95);
 
     // 출발점 바닥 검흔 + 얇은 진홍 지면 충격 고리 1개
@@ -1392,7 +1397,7 @@ export class ImpactEffects {
     this.impactShadeHold = 58;
     this.impactShadeFade = 92;
     this.impactShadeMax = 0.62;
-    this.impactShade.setFillStyle(0x0b0205, this.impactShadeMax).setVisible(true);
+    this.impactShade.setFillStyle(0x0b0205, 1).setAlpha(this.impactShadeMax).setVisible(true);
     this.screenFlash(0xff264a, 0.2, 110);
 
     // 먹빛 칼자국 + 강렬한 검붉은 주 참격선 + 좁은 각도 교차 참격선 (둥근 플래시·수직 낙뢰 제거)

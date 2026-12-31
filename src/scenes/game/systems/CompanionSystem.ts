@@ -65,6 +65,17 @@ export class CompanionSystem {
   /** 지금 동료가 저장하지 않는 손님(카야)인가 */
   get guest(): boolean { return !!this.id && !!COMPANIONS[this.id].guest; }
 
+  private readonly hudStatusOut: {
+    name: string;
+    hp: number;
+    maxHp: number;
+    downed: boolean;
+    recoverSec: number;
+    skill?: { readonly label: string; readonly ready: boolean; readonly cooldownSec: number };
+  } = { name: '', hp: 0, maxHp: 100, downed: false, recoverSec: 0 };
+  private readonly targetsBuf: Array<{ id: number; x: number; y: number; alive: boolean; attacking: boolean }> = [];
+  private readonly enemyProbe = { x: 0, y: 0, alive: false, boss: false };
+
   /** HUD 동료 미니 표시용 현재 상태 (동료가 없거나 숨어 있으면 undefined) */
   hudStatus(now: number): {
     readonly name: string;
@@ -78,18 +89,16 @@ export class CompanionSystem {
     if (!this.id || !c || !c.visible) return undefined;
     const combat = c.combatStatus(now);
     const maxHp = combat?.maxHp ?? 100;
-    const hp = c.downed ? 0 : (combat?.hp ?? maxHp);
-    const recoverSec = c.downed && this.downAt !== undefined
+    const out = this.hudStatusOut;
+    out.name = COMPANIONS[this.id].name;
+    out.maxHp = maxHp;
+    out.hp = c.downed ? 0 : (combat?.hp ?? maxHp);
+    out.downed = c.downed;
+    out.recoverSec = c.downed && this.downAt !== undefined
       ? Math.max(1, Math.ceil((this.downAt + COMPANION.recoverMs - now) / 1000))
       : 0;
-    return {
-      name: COMPANIONS[this.id].name,
-      hp,
-      maxHp,
-      downed: c.downed,
-      recoverSec,
-      skill: combat?.skill,
-    };
+    out.skill = combat?.skill;
+    return out;
   }
 
   /**
@@ -210,16 +219,42 @@ export class CompanionSystem {
     // 치지 않는 손님(미렐)은 보스까지 모든 적을 '싸움이 났다'는 표시로만 보고(치지 않는다), 주인공 곁의 싸움을 알아채면
     // 그 자리에서 정화와 장막을 건다. 지킬 자리가 없을 때 주인공이 멀어지면 먼저 따라간다.
     const pacifist = !!this.id && isPacifist(COMPANIONS[this.id].skin);
-    const targets = frame.enemies.map((e, id) => {
-      const enemy = { x: e.character.x, y: e.character.y, alive: e.character.alive && e.state !== 'dead' && !e.untouchable, boss: e.boss || !!e.midBoss };
-      const ok = pacifist ? enemy.alive && Math.hypot(enemy.x - hero.x, enemy.y - hero.y) <= COMPANION.leash
-        : post ? canEngageFromPost(enemy, post, fightsBosses) : canEngage(enemy, hero, fightsBosses);
-      return { id, x: e.character.x, y: e.character.y, alive: ok && (!focus || e === focus), attacking: e.state === 'windup' };
-    });
-    const near = pacifist
-      ? targets.some(t => t.alive) && (post ? Math.hypot(post.x - c.x, post.y - c.y) <= PACIFIST_AT_POST
-        : Math.hypot(hero.x - c.x, hero.y - c.y) <= PACIFIST_STAY)
-      : targets.some((t) => t.alive && Math.hypot(t.x - c.x, t.y - c.y) <= NPC_COMBAT.engageRadius);
+    const targets = this.targetsBuf;
+    const probe = this.enemyProbe;
+    const enemies = frame.enemies;
+    targets.length = enemies.length;
+    let hasAlive = false;
+    let near = false;
+    for (let id = 0; id < enemies.length; id++) {
+      const e = enemies[id];
+      const ec = e.character;
+      probe.x = ec.x;
+      probe.y = ec.y;
+      probe.alive = ec.alive && e.state !== 'dead' && !e.untouchable;
+      probe.boss = e.boss || !!e.midBoss;
+      const ok = pacifist ? probe.alive && Math.hypot(probe.x - hero.x, probe.y - hero.y) <= COMPANION.leash
+        : post ? canEngageFromPost(probe, post, fightsBosses) : canEngage(probe, hero, fightsBosses);
+      const alive = ok && (!focus || e === focus);
+      let entry = targets[id];
+      if (!entry) {
+        entry = { id, x: ec.x, y: ec.y, alive, attacking: e.state === 'windup' };
+        targets[id] = entry;
+      } else {
+        entry.id = id;
+        entry.x = ec.x;
+        entry.y = ec.y;
+        entry.alive = alive;
+        entry.attacking = e.state === 'windup';
+      }
+      if (alive) {
+        hasAlive = true;
+        if (!pacifist && !near && Math.hypot(entry.x - c.x, entry.y - c.y) <= NPC_COMBAT.engageRadius) near = true;
+      }
+    }
+    if (pacifist) {
+      near = hasAlive && (post ? Math.hypot(post.x - c.x, post.y - c.y) <= PACIFIST_AT_POST
+        : Math.hypot(hero.x - c.x, hero.y - c.y) <= PACIFIST_STAY);
+    }
     const area = this.host.walkArea;
     if (near || c.fighting || c.exhausted(time)) {
       c.updateCombat(time, dt, targets, area, (x, y) => this.host.canStand(x, y), frame.acts(c, (enemy) => enemy === focus), frame.allies());

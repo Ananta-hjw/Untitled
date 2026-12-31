@@ -543,10 +543,8 @@ export class PauseMenu {
 
   private placePager(g: Phaser.GameObjects.Graphics, cx: number, cy: number, page: number, pages: number): void {
     const hasPrev = page > 0, hasNext = page < pages - 1;
-    this.pagePrevButton.setAlpha(hasPrev ? 1 : 0.4);
-    this.pageNextButton.setAlpha(hasNext ? 1 : 0.4);
-    placeMenuButton(g, this.pagePrevButton, cx - 92, cy, 92, 46, 'quiet');
+    placeMenuButton(g, this.pagePrevButton, cx - 92, cy, 92, 46, hasPrev ? 'quiet' : 'disabled');
     this.pageLabel.setText(`${page + 1} / ${pages}`).setPosition(cx, cy);
-    placeMenuButton(g, this.pageNextButton, cx + 92, cy, 92, 46, 'quiet');
+    placeMenuButton(g, this.pageNextButton, cx + 92, cy, 92, 46, hasNext ? 'quiet' : 'disabled');
   }
 }
