@@ -117,8 +117,8 @@ export class StoryChoice {
     const option = this.picks[index];
     if (!option || !this.isOpen) return;
     this.hide();
-    this.onClose();
     option.onPick();
+    if (!this.isOpen) this.onClose();
   }
 
   accept(): void {

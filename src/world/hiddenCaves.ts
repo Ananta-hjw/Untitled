@@ -130,7 +130,7 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
     enemies: [{ key: 'water-magpie', x: 400, y: 360 }, { key: 'drifting-weight', x: 1100, y: 360 }],
   },
 
-  // ③ 희미한 빛 (23장 해금 · 3곳)
+  // ③ 희미한 빛 (23장 해금 · 4곳)
   {
     id: 'field-vault', wall: 'field-light-monolith', name: '고대 비석 석실',
     hint: '고대 비석 석실 · 오래된 돌벽에 희미한 글귀가 새겨져 있다',

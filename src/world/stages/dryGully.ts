@@ -15,6 +15,7 @@ const LEDGE = 'dry-gully-ledge-art', STAIRS = 'dry-gully-broken-stairs';
 const CLOSED = 'dry-gully-entrance-closed', OPEN = 'dry-gully-entrance-open';
 const DOOR_ID = 'dry-gully-rubble-door';
 const GULLY_OPEN = 'untitled-rpg.dry-gully-open';
+const LEDGE_SAVE = 'untitled-rpg.dry-gully-ledge';
 const LEDGE_SPOT: Interactable = { id: GULLY_LEDGE_ID, ...GULLY_LEDGE, radius: 86, markerHeight: 88, needs: 'shatter',
   act: { button: '살펴보기', marker: '▼ 금 간 바위 턱' } };
 
@@ -95,17 +96,23 @@ export const DRY_GULLY_STAGE: StageDefinition = {
     const fallenFoot = { ...fallen, y: fallen.y - 8, rx: 39, ry: 15 };
     const stairFoot = { ...GULLY_STAIR, y: GULLY_STAIR.y - 6, rx: 90, ry: 25 };
     const ledgeFoot = { ...GULLY_LEDGE, y: GULLY_LEDGE.y - 12, rx: 68, ry: 25 };
-    let broken = false;
-    ctx.setObstacles([stairFoot, ledgeFoot]);
+    let broken = ctx.readSave(LEDGE_SAVE) === 'broken';
+    if (broken) {
+      ledge.setVisible(false);
+      rubble.forEach(rock => rock.setVisible(true));
+    }
+    ctx.setObstacles(broken ? [stairFoot, fallenFoot] : [stairFoot, ledgeFoot]);
     return {
       get liveSpots() { return broken || gullyStep(ctx.quests) === 1 ? [] : [LEDGE_SPOT]; },
       use(id) {
         if (id !== GULLY_LEDGE_ID || broken) return;
         broken = true;
+        ctx.writeSave(LEDGE_SAVE, 'broken');
         ledge.setVisible(false);
         rubble.forEach(rock => rock.setVisible(true));
         ctx.setObstacles([stairFoot, fallenFoot]);
         dust.play(['quarry-chips', 'quarry-dust'], ledge.x, ledge.y - 18, ledge.y + 1, ctx.now, 450, 180, 0.5, 0.8);
+        ctx.callout('금 간 바위 턱이 부서졌다');
       },
       update: now => dust.update(now),
       destroy: () => { ledge.destroy(); stairs.destroy(); dust.destroy(); rubble.forEach(rock => rock.destroy()); },

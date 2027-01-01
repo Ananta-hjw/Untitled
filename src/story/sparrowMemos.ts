@@ -29,7 +29,8 @@ export class SparrowMemos {
 
   flip(): void {
     const { turns, flipped } = this.poses[this.current];
-    this.poses[this.current] = { turns, flipped: !flipped };
+    // 그릴 때 회전 뒤 로컬 X축 반전을 적용하므로, 화면상 좌우 반전은 (4 - turns) % 4와 같다.
+    this.poses[this.current] = { turns: (4 - turns) % 4, flipped: !flipped };
   }
 
   get matched(): boolean {

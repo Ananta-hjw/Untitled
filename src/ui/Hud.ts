@@ -109,6 +109,7 @@ export class Hud {
   private readonly companionSkill: Phaser.GameObjects.Text;
   private lastCompanionKey = '';
   private lastCompanionName = '';
+  private calloutWithCompanion = false;
   private readonly polyPts: [Phaser.Math.Vector2, Phaser.Math.Vector2, Phaser.Math.Vector2, Phaser.Math.Vector2] = [
     new Phaser.Math.Vector2(), new Phaser.Math.Vector2(), new Phaser.Math.Vector2(), new Phaser.Math.Vector2(),
   ];
@@ -382,9 +383,10 @@ export class Hud {
 
   private writeCallout(text: string, style?: CalloutStyle): boolean {
     const label = this.callout;
+    this.calloutWithCompanion = this.companionBox.visible;
     const baseWrap = Math.max(260, Math.min(760, this.viewWidth - 120));
-    const maxWrap = this.companionBox.visible && this.viewWidth >= 1120
-      ? Math.max(260, Math.min(baseWrap, this.viewWidth - 610))
+    const maxWrap = this.calloutWithCompanion && this.viewWidth >= 1120
+      ? Math.max(260, Math.min(baseWrap, this.viewWidth - 636))
       : baseWrap;
     const nextColor = style?.color ?? '#f6eddd';
     const nextStroke = style?.stroke ?? '#160f09';
@@ -411,7 +413,7 @@ export class Hud {
       g.fillStyle(accent, 0.92).fillPoints(this.diamondPts(dx, 0, 4, 4), true);
     }
 
-    const calloutY = this.companionBox.visible && this.viewWidth < 1120 ? CALLOUT_Y + 44 : CALLOUT_Y;
+    const calloutY = this.calloutWithCompanion && this.viewWidth < 1120 ? CALLOUT_Y + 44 : CALLOUT_Y;
     const popScale = Math.min(1.22, style?.scale ?? 1.08);
     const holdMs = this.calloutQueue.length > 0 ? 780 : text.length >= 26 ? 1450 : 1050;
     box.setPosition(this.viewWidth / 2, calloutY + 6).setVisible(true).setAlpha(0).setScale(popScale);

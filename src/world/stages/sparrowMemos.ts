@@ -21,7 +21,10 @@ const COMPLETE = 'sparrow-memo-complete';
 const BOARD = 'sparrow-memo-board';
 const SAVE = 'untitled-rpg.sparrow-memos';
 const SHEET_SIZE = 512;
-const SPOT: Interactable = { id: 'story-sparrow-memos', ...BARRACKS_DESK, y: BARRACKS_DESK.y + 54, radius: 101, markerHeight: 105 };
+const SPOT: Interactable = {
+  id: 'story-sparrow-memos', ...BARRACKS_DESK, y: BARRACKS_DESK.y + 54, radius: 101, markerHeight: 105,
+  act: { button: '살펴보기', marker: '▼ 얇은 종이 석 장' },
+};
 
 export const SPARROW_MEMOS_STAGE: StageDefinition = {
   id: 'sparrow-memos',
@@ -86,7 +89,7 @@ export const SPARROW_MEMOS_STAGE: StageDefinition = {
     const completed = (): StageChoice => ({
       title: '겹친 편지', art: COMPLETE,
       hint: '흩어진 획이 한 문장이 되었다. 「시아가 왔었다」',
-      options: [{ label: '편지 내려놓기', choose: () => ({ lines: [{ speaker: '시온', portrait: 'hero-neutral', text: '살아 있어. 리네아를 보러 왔었어.' }] }) }],
+      options: [{ label: '편지 내려놓기', choose: () => ({ lines: [{ speaker: '시온', portrait: 'hero-neutral', text: '살아 있어. 리네아를 보러 왔었어. 몇 번이나.' }] }) }],
     });
 
     const revelation = () => ({
@@ -113,7 +116,7 @@ export const SPARROW_MEMOS_STAGE: StageDefinition = {
           { label: '좌우로 뒤집기', choose: () => { puzzle.flip(); return { next: choosing() }; } },
           { label: '원본 메모 읽기', choose: () => ({ next: {
             title: MEMO_ORDINALS[puzzle.current], art: PAGES[puzzle.current],
-            hint: ['꽃이 시든 날', '창문 끈을 다시 묶은 날', '하나도 안 아팠던 날'][puzzle.current],
+            hint: ['꽃이 시든 날', '끈이 다시 묶인 날', '반점이 번지지 않고 몸이 편했던 날'][puzzle.current],
             options: [{ label: '다시 겹쳐 보기', choose: () => ({ next: choosing() }) }],
           } }) },
           { label: '겹친 편지 확인', choose: () => {
