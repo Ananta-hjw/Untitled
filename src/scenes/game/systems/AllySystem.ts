@@ -147,6 +147,8 @@ export class AllySystem {
       hook: (id, damage, pull) => {
         const enemy = this.host.enemies[id];
         if (!enemy) return;
+        // 공중에서 잡아당긴 벼랑 매는 돌을 놓치고 땅에 닿는다.
+        enemy.skillsOf('cliff-hawk')?.cancel(time);
         this.host.strike(npc, enemy, damageOf(enemy, damage), time, -pull);
         this.host.popup(npc.x, npc.y - 190, '밧줄 갈고리', '#ffd9a0');
         this.host.dust(enemy.character.x, enemy.character.y, 5, time, 50);

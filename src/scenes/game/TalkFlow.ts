@@ -188,9 +188,7 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
     const host = this.host;
     host.clearHoldInputs();
     host.pick(choice.options.map(option => ({ label: option.label, onPick: () => {
-      const result = option.choose();
-      if ('next' in result) { this.openStageChoice(target, result.next); return; }
-      const { lines, records, cue } = result;
+      const { lines, records, cue } = option.choose();
       if (records) host.inspect(target, records, lines, cue);
       else host.showLines(lines, () => {
         cue?.();

@@ -183,18 +183,20 @@
 ## 맵과 그림
 
 - **새 맵 「마른 물골」**: 벽 밑 길의 순찰 모닥불(`PATROL_FIRE`) 북동쪽, 벽에 기댄 바위 자리(`src/world/plateauFoot.ts`의 `rocks(1650, 640, 170)`)에서 들어간다. 모닥불에서 이 돌 더미까지는 몇 걸음 떨어져 있다. 옛날에 물이 깎은 좁은 골짜기이며 지금은 물이 없다. 아래(입구) → 가운데(그늘 바위 다섯) → 위(비탈과 끊긴 계단) 순서다.
-- **필요한 그림**: 참새 메모 석 장과 겹친 편지, 마른 물골 바닥, 열린 입구, 큰 발톱 자국 사이의 작은 신발 자국, 끊긴 돌계단(도장이 보이는 첫 단), 편지를 겹쳐 보는 병실의 리네아 자세, 요른의 신호 공책, 장 카드 배경 둘, 아이콘 둘(「겹친 편지」, 「물지게 고리」).
-- 검은 떼는 있는 부식의 추적자 그림을 쓴다.
+- **원화** (`src/assets/chapter16/`, `src/assets/maps/dry-gully/`, 표는 `world/stages/chapterSixteenArt.ts`의 `SPARROW_ART`): 참새 종이와 잉크·메모 석 장과 겹친 편지, 작은 신발 자국, 끊긴 돌계단, 닫힌·열린 돌 더미, 바위 턱, 바위 그늘, 벽을 타는 마물 셋과 돌가루, 뛰는 서기관, 물지게를 진 시온, 두루마리 지도와 거리 그림, 창가의 꽃, 대사 창 삽화 넷(일기장 둘, 신발 자국, 요른의 공책), 장 카드 둘, 아이콘 둘.
+- **마른 물골 바닥**: 원화 `ground.webp`의 모래·바위·이끼 질감을 `tools/build_chapter_sixteen_ground.py`가 골짜기 모양(2400×3400)으로 다시 짜 `ground-0..8.webp`를 만든다.
+- 검은 떼는 걸을 때 있는 부식의 추적자 그림을, 벽을 오를 때 새 그림(`world/wallClimbers.ts`)을 쓴다.
 
 ## 구현 현황 (16장)
 
-- **모듈**: 단계 `story/chapterSixteenSteps.ts`, 사람·자리·대사·안내 문구 `story/chapterSixteen.ts`(병실의 기억에 서는 사람만 `story/wardMemory.ts`), 놀이 규칙 `story/sparrowOverlay.ts`·`threeLines.ts`·`gullyFollow.ts`·`fasterRoute.ts`·`waterYoke.ts`, 싸움 규칙 `combat/rollingSlope.ts`, 맵 `world/dryGully.ts`, 무대 `world/stages/chapterSixteen.ts`(이미 있는 맵)·`dryGully.ts`, 임시 그림 `world/stages/chapterSixteenArt.ts`, 싸움 `scenes/game/encounters/RollingSlope.ts`.
+- **모듈**: 단계 `story/chapterSixteenSteps.ts`, 사람·자리·대사·안내 문구 `story/chapterSixteen.ts`(병실의 기억에 서는 사람만 `story/wardMemory.ts`), 놀이 규칙 `story/sparrowOverlay.ts`·`threeLines.ts`·`gullyFollow.ts`·`fasterRoute.ts`·`waterYoke.ts`, 싸움 규칙 `combat/rollingSlope.ts`, 맵 `world/dryGully.ts`, 무대 `world/stages/chapterSixteen.ts`(이미 있는 맵)·`dryGully.ts`, 원화와 소품 `world/stages/chapterSixteenArt.ts`, 싸움 `scenes/game/encounters/RollingSlope.ts`.
 - **놀이 화면**: 탁자에 펴는 놀이 셋(`world/tableGames/`)은 한 틀(`TableGame`)을 쓰고, 물지게는 `world/WaterYokeStage.ts`다. 무대가 `playAt(자리)`에서 `ctx.startGame`으로 연다. 언제든 그만둘 수 있고 잃는 것이 없다.
-- **겹쳐 보기**: 둘째 장과 셋째 장을 돌리고 뒤집는다. 글자의 획이 석 장에 나뉘어 있어 다 겹쳐야만 읽힌다. 몇 번 어긋나면 이리스가 귀띔한다.
+- **겹쳐 보기**: 둘째 장과 셋째 장을 돌리고 뒤집는다. 종이는 잉크 원화 한 장(`ink.webp`, 세 칸)을 바로 세워 굽고 달력의 점은 코드로 찍는다. 글자의 획이 석 장에 나뉘어 있어 다 겹쳐야만 읽힌다. 몇 번 어긋나면 이리스가 귀띔한다.
 - **세 줄이 만나는 곳**: 다른 짐승의 자국 하나를 치운 뒤 나머지 줄을 돌린다. 어느 방향인지는 흔적의 설명에 있다.
 - **라젠의 값**: 돈이 모자라면 이야기로 치를 수 있어 막히지 않는다.
 - **따라 걷기**: 그늘은 다섯. 맨 뒤에 선 놈이 멈칫한 뒤 돌아본다. 화면은 앞서가는 떼 쪽으로 조금 치우친다. 들키면 마지막으로 든 그늘에서 다시 한다. 막힘없이 하면 30초쯤이다.
 - **구르는 비탈**: 떼 셋(2·3·4마리). 구르미는 배가 드러나기 전에는 칼을 튕긴다. 매의 돌, 파쇄 일격으로 세운 바위 턱, 골짜기의 벽, 정밀 패링이 놈을 뒤집는다. 쓰러지면 잃는 것 없이 그 떼부터 다시 한다. 처음 한 번 싸움 안내가 뜬다.
 - **사흘의 밤낮**: 어디서 쓰러지든, 또 껐다 켜도 그 단계의 자리에서 다시 시작한다(`chapterSixteenRestart`). 밤 순찰 동안에는 골짜기와 벽 밑 길을 나설 수 없다.
 - **서브**: 「반나절보다 빠른 길」은 메인 1, 「물 한 통 반」은 메인 2 뒤에 열리고 닫히지 않는다. 물을 많이 남기면 골드가 조금 더 붙는다.
-- **임시 그림**: 위의 「필요한 그림」 목록이 모두 임시다. 돌 더미의 닫힌 입구와 열린 입구는 13장 옛 갱도의 그림을, 검은 떼는 부식의 추적자 그림을 빌려 쓴다. 아이콘 둘은 `tools/build_chapter_sixteen_icons.py`가 그린다.
+- **밧줄 갈고리와 매**: 이리스가 떠 있는 벼랑 매를 갈고리로 당기면 매는 떨어뜨리려던 돌을 놓치고 땅에 닿는다(`AllySystem`의 `hook`).
+- **땅이 바뀔 때**: 바위 턱이 솟은 자리에 서 있던 사람은 가장 가까운 빈 자리로 옮겨 선다(`nearestClear`, `GameScene.reshapeGround`).

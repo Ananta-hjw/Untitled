@@ -5,10 +5,12 @@ import { LINES_TABLE_TEXT } from '../../story/chapterSixteen';
 import { HEADINGS, MAP_ASPECT, MEETING_POINT, ThreeLines, headingVector, type Trace, type TraceId } from '../../story/threeLines';
 import { MENU_COLOR } from '../../ui/menuSkin';
 import type { Point } from '../maps';
-import { drawTableMap } from './tableMap';
+import { traceMapImage } from './tableMap';
 import { TABLE, TableGame } from './TableGame';
 
 const MAP = { x: -430, y: -250, w: 760, h: 760 / MAP_ASPECT } as const;
+/** 두루마리 원화의 왼쪽 위 돌 더미가 세 줄이 만나는 자리(MEETING_POINT)에 오도록 놓는다 */
+const SCROLL = { x: -374, y: -242, w: 800, h: 410 } as const;
 const REVEAL_MS = 1800;
 const COLORS: Readonly<Record<TraceId, number>> = { tracks: 0x7a2f22, claws: 0x2f5470, notebook: 0x4f6b2c, frame: 0x6a4a78 };
 const place = ({ x, y }: Point): Point => ({ x: MAP.x + x * MAP.w, y: MAP.y + y * MAP.h });
@@ -25,7 +27,7 @@ export class LinesTable extends TableGame {
   constructor(host: StageGameHost, private readonly done: () => void) {
     super(host, 'lines-table', '펼친 지도', '흔적을 하나씩 눌러 모양을 살피고, 다른 놈의 것 하나를 치운다');
     const { scene } = host;
-    this.add(drawTableMap(scene, MAP));
+    this.add(traceMapImage(scene, SCROLL));
     this.drawing = this.add(scene.add.graphics());
     this.chips = new Map(this.lines.traces.map((trace, i) => {
       const at = place(trace.at);

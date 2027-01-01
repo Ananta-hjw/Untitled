@@ -156,7 +156,7 @@ export const CHAPTER_SIXTEEN_INSPECTIONS: Record<string, DialogueLine[]> = {
   ],
   'story-small-footprint': [
     scene('굳은 진흙', '떼는 사람이 못 오르는 벽을 타고 사라졌다. 큰 발톱 자국 사이에 작은 신발 자국이 하나 있다.'),
-    scene('작은 신발 자국', '가장자리가 부스러지고 먼지가 앉았다.'),
+    { ...scene('작은 신발 자국', '가장자리가 부스러지고 먼지가 앉았다.'), illustration: 'chapter16-footprint' },
     hero('…시아 신발이야. 뒤축이 한쪽만 닳았어. 맨날 그쪽으로 뛰거든.'),
     iris('언제 거야?'),
     hero('오래됐어. 그래도 두 발로 서 있었어. 자기 발로.'),
@@ -205,9 +205,9 @@ export function chapterSixteenHint(state: QuestState, map: MapId): string | unde
 /** 「겹쳐 보기」 (world/tableGames/SparrowTable.ts) */
 export const SPARROW_TABLE_TEXT = {
   hint: '이리스: 참새 부리부터 맞춰 봐!',
-  miss: '이리스: 음… 참새가 셋으로 보이는데?',
+  miss: '이리스: 음… 참새가 아홉 마리로 보이는데?',
   done: [
-    scene('겹친 편지', '참새 세 마리가 한 마리로 겹친다. 흩어져 있던 획이 모여 글자가 된다. 「시아가 왔었다」.'),
+    scene('겹친 편지', '석 장의 참새가 하나로 겹친다. 흩어져 있던 획이 모여 글자가 된다. 「시아가 왔었다」.'),
     iris('…시아? 네 동생?'),
     hero('응.'),
     scene('겹친 편지', '작은 달력 셋도 겹쳤다. 석 장의 점이 한데 만나는 밤이 셋이다.'),
@@ -221,9 +221,9 @@ export const WARD_MEMORY_LINES: readonly DialogueLine[] = [
   scene('치유원 병실', '창틀에 미렐이 꽂아 둔 꽃이 있다.'),
   say('mirel', '미렐', '이 꽃, 오래가네요. 벌써 이레째예요.'),
   linea('…그러게요. 여기 와서는 하루도 안 시들었네.'),
-  scene('리네아', '리네아가 웃다가 멈춘다. 베개 밑에서 일기장을 꺼내 앞쪽으로, 자꾸 앞쪽으로 넘긴다.'),
+  { ...scene('리네아', '리네아가 웃다가 멈춘다. 베개 밑에서 일기장을 꺼내 앞쪽으로, 자꾸 앞쪽으로 넘긴다.'), illustration: 'chapter16-journal-open' },
   linea('꽃이 시든 날. 끈이 다시 묶인 날. …반점이 번지지 않고 몸이 편했던 날.'),
-  scene('리네아의 일기장', '손가락이 같은 날짜에서 멈춘다. 한 번. 두 번. 세 번.'),
+  { ...scene('리네아의 일기장', '손가락이 같은 날짜에서 멈춘다. 한 번. 두 번. 세 번.'), illustration: 'chapter16-journal-found' },
   linea('꿈인 줄 알았는데. 「언니, 등불은 나중에 같이 띄우자」.'),
   linea('두 번 감고, 끝은 안쪽으로. …그렇게 묶는 애는 하나밖에 없잖아.'),
   say('lily-priest', '순례 사제', '그라벤으로 가는 편지는 성에서 먼저 뜯어본다오. 급한 말은 안 적는 게 좋소.'),
@@ -257,7 +257,7 @@ export const RAZEN_PRICE_TEXT = {
 /** 「세 줄이 만나는 곳」 (world/tableGames/LinesTable.ts) */
 export const LINES_TABLE_TEXT = {
   opening: [
-    scene('거울 밭 옆 탁자', '지도를 펴고 본 것들을 하나씩 옮긴다. 벽 밑 길의 발자국, 채석장, 요른의 공책, 휜 거울 테.'),
+    { ...scene('거울 밭 옆 탁자', '지도를 펴고 본 것들을 하나씩 옮긴다. 벽 밑 길의 발자국, 채석장, 요른의 공책, 휜 거울 테.'), illustration: 'chapter16-notebook' },
     iris('석공 아저씨가 알려 줬어. 채석장 턱에 이런 게 있더래. 그 짐승 옆구리에 있던 거랑 똑같지?'),
     hero('넷 중에 하나는 다른 놈 거야. 모양이 달라.'),
   ] satisfies DialogueLine[],

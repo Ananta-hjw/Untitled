@@ -15,7 +15,8 @@ import { mapObstacles, type Point } from '../maps';
 import { SNEAKER, Sneaker } from '../stealth';
 import { StealthMonster } from '../stealthMonster';
 import { StealthStage } from '../StealthStage';
-import { drawLedge, placeBrokenStairs, placeSmallFootprint } from './chapterSixteenArt';
+import { WallClimbers, preloadWallClimb } from '../wallClimbers';
+import { RockLedge, loadSparrowArt, placeSparrowArt } from './chapterSixteenArt';
 import type { MapStage, StageDefinition, StealthWatch } from './MapStage';
 import { preloadGorgeCliffs } from './pilgrimGorge';
 
@@ -33,8 +34,10 @@ export const DRY_GULLY_STAGE: StageDefinition<DryGullyStage> = {
   id: 'dry-gully',
   preload(scene, quests) {
     preloadGorgeCliffs(scene);
+    loadSparrowArt(scene, 'brokenStairs', 'coverShadow', 'footprints', 'footprintDetail', 'ledge');
     if (!followActive(quests)) return;
     preloadStealthArt(scene);
+    preloadWallClimb(scene);
     preloadMonsters(scene, [{ key: TRACKER }]);
     preloadNpcs(scene, [irisInShade(GULLY_ENTRY)]);
   },
@@ -43,19 +46,21 @@ export const DRY_GULLY_STAGE: StageDefinition<DryGullyStage> = {
 
 class DryGully implements DryGullyStage {
   readonly follow?: HerdFollow;
-  private readonly footprint: Phaser.GameObjects.Graphics;
-  private readonly stairs: Phaser.GameObjects.Graphics;
-  private readonly ledges: readonly { readonly art: Phaser.GameObjects.Graphics; readonly spot: Interactable; built: boolean }[];
+  private readonly footprint: Phaser.GameObjects.Image;
+  private readonly scenery: readonly Phaser.GameObjects.Image[];
+  private readonly ledges: readonly { readonly art: RockLedge; readonly spot: Interactable }[];
   private spotsCache: readonly Interactable[] = NO_SPOTS;
 
   constructor(private readonly ctx: StageContext) {
     const { scene, quests } = ctx;
-    this.footprint = placeSmallFootprint(scene, FOOTPRINT_AT);
-    this.stairs = placeBrokenStairs(scene, STAIRS_AT);
+    this.footprint = placeSparrowArt(scene, 'footprints', { x: FOOTPRINT_AT.x, y: FOOTPRINT_AT.y + 72 }, 190, -94, 'small-footprint');
+    this.scenery = [
+      placeSparrowArt(scene, 'brokenStairs', { x: STAIRS_AT.x + 60, y: STAIRS_AT.y + 12 }, 440, STAIRS_AT.y - 20, 'broken-stairs'),
+      ...SHELTERS.map(({ shade }, i) => placeSparrowArt(scene, 'coverShadow', { x: shade.x, y: shade.y + 74 }, 230, -93, `shelter-shade-${i + 1}`)),
+    ];
     this.ledges = LEDGES.map((at, i) => {
-      const art = scene.add.graphics({ x: at.x, y: at.y }).setDepth(at.y + 10).setName(`gully-ledge-${i + 1}`);
-      drawLedge(art, false, 0.5);
-      return { art, built: false, spot: { id: `gully-ledge-${i + 1}`, x: at.x, y: at.y + 6, radius: 95, markerHeight: 90, needs: 'shatter', act: { button: '살펴보기', marker: '▼ 금 간 바위 뿌리' } } };
+      const id = `gully-ledge-${i + 1}`;
+      return { art: new RockLedge(scene, at, id), spot: { id, x: at.x, y: at.y + 6, radius: 95, markerHeight: 90, needs: 'shatter', act: { button: '살펴보기', marker: '▼ 금 간 바위 뿌리' } } };
     });
     if (followActive(quests)) this.follow = new HerdFollow(ctx);
     this.show(quests);
@@ -71,22 +76,21 @@ class DryGully implements DryGullyStage {
   /** 파쇄 일격이 바위 뿌리를 깎아 턱을 세운다: 구르미가 부딪힌다 */
   use(spotId: string): void {
     const ledge = this.ledges.find(l => l.spot.id === spotId);
-    if (!ledge || ledge.built) return;
-    ledge.built = true;
-    drawLedge(ledge.art, true, 0);
-    this.ctx.setObstacles(this.ledges.flatMap((l, i) => l.built ? [ledgeObstacle(LEDGES[i]!)] : []));
+    if (!ledge || ledge.art.built) return;
+    ledge.art.raise();
+    this.ctx.setObstacles(this.ledges.flatMap((l, i) => l.art.built ? [ledgeObstacle(LEDGES[i]!)] : []));
     this.ctx.callout('바위 턱이 솟았다 · 굴러오는 놈이 부딪히게 하자');
     this.show(this.ctx.quests);
   }
 
   destroy(): void {
     this.follow?.destroy();
-    for (const part of [this.footprint, this.stairs, ...this.ledges.map(l => l.art)]) part.destroy();
+    for (const part of [this.footprint, ...this.scenery, ...this.ledges.map(l => l.art)]) part.destroy();
   }
 
   private show(quests: QuestState): void {
     this.footprint.setVisible((gullyStep(quests) ?? 0) >= 3);
-    this.spotsCache = slopeActive(quests) ? this.ledges.filter(l => !l.built).map(l => l.spot) : NO_SPOTS;
+    this.spotsCache = slopeActive(quests) ? this.ledges.filter(l => !l.art.built).map(l => l.spot) : NO_SPOTS;
   }
 }
 
@@ -99,6 +103,8 @@ class HerdFollow {
   private view: StealthStage | undefined;
   private body: StealthMonster;
   private readonly herd: readonly StealthMonster[];
+  /** 벽을 오르는 놈들의 그림: 떼의 차례대로, 맨 끝이 꼬리 */
+  private readonly climbers: WallClimbers;
   private readonly iris: Npc;
   private phase: 'meet' | 'follow' | 'climb' | 'over' = 'meet';
   /** 떼의 꼬리가 벽을 오른 거리 */
@@ -108,6 +114,7 @@ class HerdFollow {
     const { scene } = ctx;
     this.herd = FOLLOW.herd.map(({ ahead, aside }) => new StealthMonster(scene, TRACKER, this.placeOf(ahead, aside).at));
     this.body = new StealthMonster(scene, TRACKER, this.tail);
+    this.climbers = new WallClimbers(scene, this.herd.length + 1, CLIMB_FROM);
     const { x, y } = GULLY_ENTRY;
     this.iris = ctx.addNpc(irisInShade({ x: x + 90, y: y - 40 }));
     ctx.setTalkable(this.iris, false);
@@ -138,6 +145,7 @@ class HerdFollow {
     this.view?.destroy();
     this.body.destroy();
     for (const beast of this.herd) beast.destroy();
+    this.climbers.destroy();
   }
 
   /** 떼가 보이도록 화면을 위로 올려 두고 귓속말을 나눈 뒤 시작한다 */
@@ -180,7 +188,7 @@ class HerdFollow {
     this.herd.forEach((beast, i) => {
       const { ahead, aside } = FOLLOW.herd[i]!, { at, share } = this.placeOf(ahead, aside);
       if (this.tail.walking || this.phase !== 'follow') beast.strideTo(at.x, at.y);
-      beast.setAlpha(1 - share);
+      beast.setAlpha(this.climbers.show(i, at, share) ? 0 : 1);
     });
   }
 
@@ -207,16 +215,18 @@ class HerdFollow {
     this.iris.walkTo([{ x: next.x + IRIS_ASIDE.x, y: next.y + IRIS_ASIDE.y }], IRIS_RUN);
   }
 
-  private climb(_now: number, ms: number): void {
+  private climb(now: number, ms: number): void {
     const wall = { x: CLIMB_TO.x - CLIMB_FROM.x, y: CLIMB_TO.y - CLIMB_FROM.y }, length = Math.hypot(wall.x, wall.y);
     this.climbed = Math.min(length, this.climbed + SNEAKER.speed * ms / 1000);
-    const rise = (beast: StealthMonster, gone: number, aside: number) => {
+    const rise = (i: number, beast: StealthMonster, gone: number, aside: number) => {
       const t = Math.min(1, gone / length);
-      beast.strideTo(CLIMB_FROM.x + wall.x * t - wall.y / length * aside * (1 - t * 0.7), CLIMB_FROM.y + wall.y * t + wall.x / length * aside * (1 - t * 0.7));
-      beast.setAlpha(1 - t * t);
+      const at = { x: CLIMB_FROM.x + wall.x * t - wall.y / length * aside * (1 - t * 0.7), y: CLIMB_FROM.y + wall.y * t + wall.x / length * aside * (1 - t * 0.7) };
+      beast.strideTo(at.x, at.y);
+      beast.setAlpha(this.climbers.show(i, at, t * t) ? 0 : 1);
     };
-    this.herd.forEach((beast, i) => rise(beast, this.climbed + FOLLOW.herd[i]!.ahead, FOLLOW.herd[i]!.aside));
-    rise(this.body, this.climbed, 0);
+    this.herd.forEach((beast, i) => rise(i, beast, this.climbed + FOLLOW.herd[i]!.ahead, FOLLOW.herd[i]!.aside));
+    rise(this.herd.length, this.body, this.climbed, 0);
+    this.climbers.dust(now, this.climbed < length);
     if (this.climbed < length) return;
     this.phase = 'over';
     this.ctx.speak(FOLLOW_TEXT.done, () => this.ctx.inspected('herd-follow'));

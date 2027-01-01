@@ -2,6 +2,7 @@
 // 사람은 맵마다 원래 무대가 세운다(chapterSixteenNpcs를 함께 맞춘다). 새 맵 「마른 물골」은 stages/dryGully.ts.
 import type Phaser from 'phaser';
 import { preloadNpcs } from '../../entities/Npc';
+import type { StageContext } from '../../scenes/game/GameContext';
 import { chapterFiveNpcs } from '../../story/chapterFive';
 import { CHAPTER_FIFTEEN_FOLK } from '../../story/chapterFifteen';
 import {
@@ -11,19 +12,21 @@ import {
 import {
   chapterSixteenStarted, gullyOpen, gullyStep, jornVisit, linesStep, patrolSupper, routeStep, sparrowStep, wardMemory, waterStep,
 } from '../../story/chapterSixteenSteps';
+import { STREET_CLERK_AT } from '../../story/chapterTwelve';
 import { waterResult } from '../../story/waterYoke';
 import { GULLY_DOOR, GULLY_ROCKS } from '../dryGully';
 import { grabenProp } from '../grabenChapterArt';
 import type { Interactable } from '../interactables';
+import { BARRACKS_DESK } from '../graben';
+import type { Point } from '../maps';
 import { PATROL_FIRE } from '../plateauFoot';
 import { LinesTable } from '../tableGames/LinesTable';
 import { RouteTable } from '../tableGames/RouteTable';
 import { SparrowTable } from '../tableGames/SparrowTable';
 import { WaterYokeStage } from '../WaterYokeStage';
 import { placeFire, preloadFire } from './blizzardPass';
-import { placeMapPaper, placeWaterYoke } from './chapterSixteenArt';
+import { SPARROW_ART, loadSparrowArt, placeSparrowArt, placeWaterYoke } from './chapterSixteenArt';
 import type { StageDefinition } from './MapStage';
-import { preloadQuarryArt } from './quarryArt';
 
 const NO_SPOTS: readonly Interactable[] = [];
 
@@ -37,29 +40,66 @@ export const CHAPTER_SIXTEEN_HINTS: StageDefinition = {
   create: ctx => ({ hint: quests => chapterSixteenHint(quests, ctx.mapId) }),
 };
 
+/** 숙소 책상 위의 편지: 펼쳐 둔 석 장이, 겹쳐 본 뒤에는 포갠 한 장이 된다 */
+class DeskMemos {
+  private readonly loose: readonly Phaser.GameObjects.Image[];
+  private readonly overlaid: Phaser.GameObjects.Image;
+
+  constructor(scene: Phaser.Scene) {
+    const { x, y } = BARRACKS_DESK, lay = (id: 'memoFirst' | 'memoSecond' | 'memoThird' | 'memoOverlaid', dx: number, angle: number, name: string) =>
+      scene.add.image(x + dx, y - 118, SPARROW_ART[id].key).setDisplaySize(44, 34).setAngle(angle).setDepth(y + 2).setName(name);
+    this.loose = [lay('memoFirst', -52, -7, 'desk-memo-1'), lay('memoSecond', -14, 5, 'desk-memo-2'), lay('memoThird', 24, -3, 'desk-memo-3')];
+    this.overlaid = lay('memoOverlaid', -14, 3, 'desk-memo-overlaid');
+  }
+
+  show(step: number | undefined): void {
+    for (const memo of this.loose) memo.setVisible(step === 1 || step === 2);
+    this.overlaid.setVisible(step === 4);
+  }
+
+  destroy(): void { for (const memo of [...this.loose, this.overlaid]) memo.destroy(); }
+}
+
 /** 숙소 책상: 얇은 종이 석 장 겹쳐 보기 */
 export const SPARROW_DESK_STAGE: StageDefinition = {
   id: 'sparrow-desk',
   active: chapterSixteenStarted,
-  preload: scene => preloadNpcs(scene, CHAPTER_FIFTEEN_FOLK.filter(n => n.id === 'kairen')),
-  create: ctx => ({
-    playAt(spotId) {
-      if (spotId !== 'story-sparrow-overlay') return false;
-      ctx.startGame(host => new SparrowTable(host, () =>
-        ctx.speak(SPARROW_TABLE_TEXT.done, () => ctx.inspected('sparrow-overlay'))));
-      return true;
-    },
-  }),
+  preload(scene) {
+    preloadNpcs(scene, CHAPTER_FIFTEEN_FOLK.filter(n => n.id === 'kairen'));
+    loadSparrowArt(scene, 'sheetPaper', 'sheetInk', 'memoFirst', 'memoSecond', 'memoThird', 'memoOverlaid');
+  },
+  create(ctx) {
+    const memos = new DeskMemos(ctx.scene);
+    memos.show(sparrowStep(ctx.quests));
+    return {
+      sync: quests => memos.show(sparrowStep(quests)),
+      playAt(spotId) {
+        if (spotId !== 'story-sparrow-overlay') return false;
+        ctx.startGame(host => new SparrowTable(host, () =>
+          ctx.speak(SPARROW_TABLE_TEXT.done, () => ctx.inspected('sparrow-overlay'))));
+        return true;
+      },
+      destroy: () => memos.destroy(),
+    };
+  },
 };
+
+/** 리네아의 침상 위쪽 창틀 */
+const WARD_FLOWER_AT: Point = { x: 588, y: 296 };
 
 /** 하얀 샘 병실의 며칠 전. 시온이 본 일이 아니라서 그동안 시온은 보이지 않는다 */
 export const WARD_MEMORY_STAGE: StageDefinition = {
   id: 'ward-memory',
   active: wardMemory,
-  preload: (scene, quests, mapId) => preloadNpcs(scene, chapterFiveNpcs(quests, mapId) ?? []),
+  preload(scene, quests, mapId) {
+    preloadNpcs(scene, chapterFiveNpcs(quests, mapId) ?? []);
+    loadSparrowArt(scene, 'windowFlower', 'journalFound', 'journalOpen');
+  },
   create(ctx) {
     let told = false;
+    const flower = placeSparrowArt(ctx.scene, 'windowFlower', WARD_FLOWER_AT, 28, WARD_FLOWER_AT.y, 'ward-window-flower');
     return {
+      destroy: () => flower.destroy(),
       update() {
         if (told || !wardMemory(ctx.quests)) return;
         told = true;
@@ -70,12 +110,48 @@ export const WARD_MEMORY_STAGE: StageDefinition = {
   },
 };
 
+const CLERK_RUN = { from: -210, ms: 720, frameMs: 105, height: 128 } as const;
+
+/** 편지를 들고 뛰어오는 서기관: 첫 마디 동안만 선 그림을 대신한다 */
+class RunningClerk {
+  private readonly sprite: Phaser.GameObjects.Image;
+  private elapsed: number | undefined;
+
+  constructor(private readonly ctx: StageContext) {
+    this.sprite = ctx.scene.add.image(0, 0, SPARROW_ART.clerkRunFirst.key).setOrigin(0.5, 1).setVisible(false).setName('running-clerk');
+  }
+
+  line(index?: number): void { if (index === 0) this.elapsed = 0; else this.stop(); }
+
+  run(ms: number): void {
+    if (this.elapsed === undefined) return;
+    this.elapsed += ms;
+    const t = Math.min(1, this.elapsed / CLERK_RUN.ms), { x, y } = STREET_CLERK_AT;
+    if (t === 1) { this.stop(); return; }
+    this.ctx.npcById('graben-clerk')?.setVisible(false);
+    const frame = Math.floor(this.elapsed / CLERK_RUN.frameMs) % 2 ? SPARROW_ART.clerkRunSecond : SPARROW_ART.clerkRunFirst;
+    this.sprite.setTexture(frame.key).setPosition(x + CLERK_RUN.from * (1 - t), y).setDepth(y + 1).setVisible(true);
+    this.sprite.setScale(CLERK_RUN.height / this.sprite.height);
+  }
+
+  destroy(): void { this.stop(); this.sprite.destroy(); }
+
+  private stop(): void {
+    if (this.elapsed === undefined) return;
+    this.elapsed = undefined;
+    this.sprite.setVisible(false);
+    this.ctx.npcById('graben-clerk')?.setVisible(true);
+  }
+}
+
 /** 종탑 거리: 라젠의 소식 값과, 청사 곁에 편 거리 지도 */
 export const STREET_ERRANDS_STAGE: StageDefinition = {
   id: 'street-errands',
   active: chapterSixteenStarted,
+  preload: scene => loadSparrowArt(scene, 'traceMap', 'deliveryMap', 'clerkRunFirst', 'clerkRunSecond'),
   create(ctx) {
-    const map = placeMapPaper(ctx.scene, { x: ROUTE_MAP_AT.x, y: ROUTE_MAP_AT.y - 8 }, 104, -57, 'street-route-map');
+    const map = placeSparrowArt(ctx.scene, 'traceMap', { x: ROUTE_MAP_AT.x, y: ROUTE_MAP_AT.y + 20 }, 112, -57, 'street-route-map');
+    const clerk = new RunningClerk(ctx);
     const sync = () => {
       map.setVisible(routeStep(ctx.quests) === 0);
       // 값을 정하는 동안에는 말을 거는 대신 고르기 창으로 흥정한다.
@@ -98,7 +174,9 @@ export const STREET_ERRANDS_STAGE: StageDefinition = {
           ctx.speak(ROUTE_TABLE_TEXT.done, () => ctx.inspected('faster-route'))));
         return true;
       },
-      destroy: () => map.destroy(),
+      dialogueCue: ({ npc }) => npc === 'graben-clerk' && sparrowStep(ctx.quests) === 0 ? line => clerk.line(line) : undefined,
+      dialogueUpdate: ms => clerk.run(ms),
+      destroy: () => { map.destroy(); clerk.destroy(); },
     };
   },
 };
@@ -107,10 +185,11 @@ export const STREET_ERRANDS_STAGE: StageDefinition = {
 export const MAP_TABLE_STAGE: StageDefinition = {
   id: 'map-table',
   active: jornVisit,
+  preload: scene => loadSparrowArt(scene, 'traceMap', 'notebook'),
   create(ctx) {
     const parts = [
       grabenProp(ctx.scene, 'camp', 'roster-table', MAP_TABLE.x, MAP_TABLE.y, 150, 'map-table'),
-      placeMapPaper(ctx.scene, { x: MAP_TABLE.x, y: MAP_TABLE.y - 74 }, 84, MAP_TABLE.y + 1, 'map-table-paper'),
+      placeSparrowArt(ctx.scene, 'traceMap', { x: MAP_TABLE.x, y: MAP_TABLE.y - 50 }, 96, MAP_TABLE.y + 1, 'map-table-paper'),
     ];
     ctx.setObstacles([{ x: MAP_TABLE.x, y: MAP_TABLE.y - 14, rx: 58, ry: 20 }]);
     let opened = false;
@@ -130,22 +209,24 @@ export const MAP_TABLE_STAGE: StageDefinition = {
   },
 };
 
+const GULLY_ROCKS_WIDTH = 270;
+
 /** 벽 밑 길: 순찰조의 저녁과, 열린 돌 더미 */
 export const GULLY_ROCKS_STAGE: StageDefinition = {
   id: 'gully-rocks',
   active: quests => gullyStep(quests) !== undefined,
   preload(scene) {
-    preloadQuarryArt(scene);
+    loadSparrowArt(scene, 'entranceClosed', 'entranceOpen');
     preloadFire(scene);
   },
   create(ctx) {
     const { scene } = ctx;
-    const wall: Phaser.GameObjects.Image = scene.add.image(GULLY_ROCKS.x, GULLY_ROCKS.y + 34, 'gorge-mine-wall-closed').setOrigin(0.5, 1).setDepth(GULLY_ROCKS.y + 30).setName('gully-rocks');
+    const wall = placeSparrowArt(scene, 'entranceClosed', { x: GULLY_ROCKS.x, y: GULLY_ROCKS.y + 34 }, GULLY_ROCKS_WIDTH, GULLY_ROCKS.y + 30, 'gully-rocks');
     const fire = placeFire(scene, PATROL_FIRE, 'night-patrol-fire');
     const door: readonly Interactable[] = [GULLY_DOOR];
     const show = () => {
-      wall.setTexture(gullyOpen(ctx.quests) ? 'gorge-mine-wall-open' : 'gorge-mine-wall-closed');
-      wall.setScale(230 / wall.width);
+      wall.setTexture(SPARROW_ART[gullyOpen(ctx.quests) ? 'entranceOpen' : 'entranceClosed'].key);
+      wall.setScale(GULLY_ROCKS_WIDTH / wall.width);
       fire?.setVisible(patrolSupper(ctx.quests));
     };
     show();
@@ -162,6 +243,7 @@ export const GULLY_ROCKS_STAGE: StageDefinition = {
 export const WATER_YOKE_STAGE: StageDefinition = {
   id: 'water-yoke',
   active: chapterSixteenStarted,
+  preload: scene => loadSparrowArt(scene, 'heroYoke'),
   create(ctx) {
     const yoke = placeWaterYoke(ctx.scene, { x: WATER_YOKE_AT.x, y: WATER_YOKE_AT.y - 34 });
     const show = () => { yoke.setVisible(waterStep(ctx.quests) === 0); };
@@ -176,7 +258,7 @@ export const WATER_YOKE_STAGE: StageDefinition = {
           ctx.callout(gold ? `${line} · 골드 +${gold}` : line);
           if (gold) ctx.grantBounty(0, gold);
           ctx.inspected('water-yoke');
-        }));
+        }, visible => ctx.setHeroVisible(visible)));
         return true;
       },
       destroy: () => yoke.destroy(),

@@ -4,7 +4,7 @@ import type { StageGameHost } from '../../scenes/game/GameContext';
 import { ROUTE_TABLE_TEXT } from '../../story/chapterSixteen';
 import { BLOCKED_LANES, FasterRoute, LANES, STOPS, type Lane, type StopId } from '../../story/fasterRoute';
 import type { Point } from '../maps';
-import { drawTableMap } from './tableMap';
+import { streetMapImage } from './tableMap';
 import { TABLE, TableGame } from './TableGame';
 
 const MAP = { x: -400, y: -258, w: 800, h: 436 } as const;
@@ -22,7 +22,8 @@ export class RouteTable extends TableGame {
   constructor(host: StageGameHost, private readonly done: () => void) {
     super(host, 'route-table', '종탑 거리 지도', '청사에서 떠나 여섯 집을 한 번씩만 지나는 차례를 누른다');
     const { scene } = host;
-    this.add(drawTableMap(scene, MAP));
+    this.add(streetMapImage(scene, MAP).setTint(0xcfc6b4));
+    this.add(scene.add.graphics().lineStyle(3, 0x8a6a3c, 0.9).strokeRect(MAP.x, MAP.y, MAP.w, MAP.h));
     this.drawing = this.add(scene.add.graphics());
     this.walked = this.add(scene.add.graphics());
     this.drawLanes();

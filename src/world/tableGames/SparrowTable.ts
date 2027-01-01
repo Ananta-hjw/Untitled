@@ -5,22 +5,28 @@ import { SPARROW_TABLE_TEXT } from '../../story/chapterSixteen';
 import { LETTER_SENTENCE, NIGHT_DOTS, SparrowOverlay, meetingNights, type NightCell } from '../../story/sparrowOverlay';
 import { MENU_COLOR } from '../../ui/menuSkin';
 import { bakeTexture } from '../bakedTexture';
+import { SPARROW_ART } from '../stages/chapterSixteenArt';
 import { TABLE, TableGame } from './TableGame';
 
+/** 화면에 보이는 종이의 크기와, 원화 한 장의 크기 */
 const SHEET = 360;
+const ART = 512;
 const STACK = { x: -230, y: -38 } as const;
-/** 종이 위의 자리: 참새, 두 줄로 쓴 글, 작은 달력 */
-const SPARROW = { x: 84, y: 62 } as const;
-const CALENDAR = { x: 196, y: 268, step: 20 } as const;
+/** 작은 달력의 자리 (원화 좌표): 글 아래의 빈 곳 */
+const CALENDAR = { x: 170, y: 398, step: 29, row: 21 } as const;
+const INK = '#5b3222';
+/** 장마다 원화에 그려진 대로 놓으려면 시계 방향으로 몇 번 돌리고 뒤집어야 하는지 (ink.webp는 흩어진 채로 그려져 있다) */
 const PAPERS = [
-  { ink: '#8a4632', name: '첫 장 · 「맑음. 참새 셋.」', dots: '점은 꽃이 시든 날', hex: 0x8a4632 },
-  { ink: '#3f5a86', name: '둘째 장 · 「흐림. 참새 셋.」', dots: '점은 창문 끈이 다시 묶인 날', hex: 0x3f5a86 },
-  { ink: '#4c6b3c', name: '셋째 장 · 「비. 참새 셋.」', dots: '점은 몸이 편했던 날', hex: 0x4c6b3c },
+  { name: '첫 장 · 「맑음. 참새 셋.」', dots: '점은 꽃이 시든 날', turns: 0, flipped: false },
+  { name: '둘째 장 · 「흐림. 참새 셋.」', dots: '점은 창문 끈이 다시 묶인 날', turns: 1, flipped: false },
+  { name: '셋째 장 · 「바람. 참새 셋.」', dots: '점은 몸이 편했던 날', turns: 3, flipped: true },
 ] as const;
+/** 원화에 이미 찍힌 점 하나: 달력은 코드로 찍으므로 지운다 */
+const SPARE_DOT = { x: 80, y: 260, size: 24 } as const;
 const REVEAL_MS = 2600;
 const cellAt = (cell: NightCell): { x: number; y: number } => {
   const [col, row] = cell.split('-').map(Number) as [number, number];
-  return { x: CALENDAR.x + col * CALENDAR.step, y: CALENDAR.y + row * 16 };
+  return { x: CALENDAR.x + col * CALENDAR.step, y: CALENDAR.y + row * CALENDAR.row };
 };
 
 export class SparrowTable extends TableGame {
@@ -32,12 +38,12 @@ export class SparrowTable extends TableGame {
   private readonly angles: number[];
 
   constructor(host: StageGameHost, private readonly done: () => void) {
-    super(host, 'sparrow-table', '얇은 종이 석 장', '둘째 장과 셋째 장을 돌리고 뒤집어, 참새 셋을 한 마리로 겹친다');
+    super(host, 'sparrow-table', '얇은 종이 석 장', '둘째 장과 셋째 장을 돌리고 뒤집어, 석 장의 참새를 하나로 겹친다');
     const { scene } = host;
     for (let i = 0; i < 3; i++) bakeSheet(scene, i);
     this.angles = this.overlay.sheets.map(s => s.turn * 90);
     this.add(drawWindow(scene));
-    this.stack = this.overlay.sheets.map((_, i) => this.add(scene.add.image(STACK.x, STACK.y, sheetKey(i)).setAlpha(i ? 0.72 : 1)));
+    this.stack = this.overlay.sheets.map((_, i) => this.add(scene.add.image(STACK.x, STACK.y, sheetKey(i)).setDisplaySize(SHEET, SHEET)));
     this.previews = this.overlay.sheets.map((_, i) =>
       this.add(scene.add.image(70, -205 + i * 146, sheetKey(i)).setDisplaySize(124, 124)));
     this.glow = this.add(scene.add.graphics());
@@ -86,7 +92,7 @@ export class SparrowTable extends TableGame {
     const g = this.glow.clear();
     g.fillStyle(0xfff0b8, 0.24).fillRoundedRect(STACK.x - SHEET / 2, STACK.y - SHEET / 2, SHEET, SHEET, 8);
     for (const night of meetingNights()) {
-      const at = cellAt(night), x = STACK.x - SHEET / 2 + at.x, y = STACK.y - SHEET / 2 + at.y;
+      const at = cellAt(night), scale = SHEET / ART, x = STACK.x - SHEET / 2 + at.x * scale, y = STACK.y - SHEET / 2 + at.y * scale;
       g.lineStyle(3, 0xd8331f, 1).strokeCircle(x, y, 10);
     }
   }
@@ -102,73 +108,43 @@ function drawWindow(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
   return g;
 }
 
-/** 종이 한 장. 문장의 획을 잘게 나눠 석 장에 흩어 놓아, 겹쳐야만 읽힌다 */
+/** 종이 한 장: 비치는 종이에 참새와 흩어진 획을 바로 세워 옮기고, 작은 달력에 점을 찍는다. 겹쳐야만 글이 읽힌다 */
 function bakeSheet(scene: Phaser.Scene, index: number): void {
-  const { ink } = PAPERS[index]!;
-  bakeTexture(scene.textures, sheetKey(index), SHEET, SHEET, pen => {
-    pen.fillStyle = 'rgba(255, 250, 232, 0.5)';
-    pen.fillRect(6, 6, SHEET - 12, SHEET - 12);
-    pen.strokeStyle = 'rgba(120, 96, 62, 0.65)';
-    pen.lineWidth = 2;
-    pen.strokeRect(6, 6, SHEET - 12, SHEET - 12);
-    pen.drawImage(strokesOf(index, ink), 0, 0);
-    drawSparrow(pen, ink);
-    pen.fillStyle = ink;
+  const { turns, flipped } = PAPERS[index]!;
+  bakeTexture(scene.textures, sheetKey(index), ART, ART, pen => {
+    pen.drawImage(uprightInk(scene, index, turns, flipped), 0, 0);
+    pen.fillStyle = INK;
     for (let row = 0; row < 5; row++) for (let col = 0; col < 7; col++) {
       const { x, y } = cellAt(`${col}-${row}`);
-      pen.globalAlpha = 0.28;
-      pen.fillRect(x - 1, y - 1, 2, 2);
+      pen.globalAlpha = 0.35;
+      pen.fillRect(x - 1.5, y - 1.5, 3, 3);
     }
     pen.globalAlpha = 1;
     for (const night of NIGHT_DOTS[index]!) {
       const { x, y } = cellAt(night);
       pen.beginPath();
-      pen.arc(x, y, 5, 0, Math.PI * 2);
+      pen.arc(x, y, 7, 0, Math.PI * 2);
       pen.fill();
     }
+    // 석 장을 겹쳐도 아래 글이 비치도록 종이는 옅게 깐다.
+    pen.globalCompositeOperation = 'destination-over';
+    pen.globalAlpha = index ? 0.4 : 0.85;
+    pen.drawImage(sourceOf(scene, 'sheetPaper'), 0, 0, ART, ART);
   });
 }
 
-/** 문장의 글자 가운데 이 장의 몫만 남긴 그림 */
-function strokesOf(index: number, ink: string): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = SHEET;
-  const pen = canvas.getContext('2d')!;
-  pen.fillStyle = ink;
-  pen.font = 'bold 88px system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-  pen.textAlign = 'center';
-  pen.textBaseline = 'middle';
-  LETTER_SENTENCE.split(' ').forEach((word, line) => pen.fillText(word, SHEET / 2 + 6, 136 + line * 86));
-  const tile = 13;
-  for (let row = 0; row * tile < SHEET; row++) for (let col = 0; col * tile < SHEET; col++) {
-    if ((col * 7 + row * 11 + col * row) % 3 !== index) pen.clearRect(col * tile, row * tile, tile, tile);
-  }
-  return canvas;
-}
+const sourceOf = (scene: Phaser.Scene, id: 'sheetPaper' | 'sheetInk'): CanvasImageSource =>
+  scene.textures.get(SPARROW_ART[id].key).getSourceImage() as CanvasImageSource;
 
-/** 고개를 오른쪽으로 돌린 참새 */
-function drawSparrow(pen: CanvasRenderingContext2D, ink: string): void {
-  const { x, y } = SPARROW;
-  pen.strokeStyle = pen.fillStyle = ink;
-  pen.lineWidth = 3;
-  pen.beginPath();
-  pen.ellipse(x, y, 27, 18, 0.12, 0, Math.PI * 2);
-  pen.moveTo(x + 37, y - 14);
-  pen.arc(x + 25, y - 14, 12, 0, Math.PI * 2);
-  pen.moveTo(x - 25, y - 2);
-  pen.lineTo(x - 50, y - 12);
-  pen.lineTo(x - 24, y + 8);
-  pen.moveTo(x - 4, y + 18);
-  pen.lineTo(x - 6, y + 30);
-  pen.moveTo(x + 7, y + 17);
-  pen.lineTo(x + 7, y + 30);
-  pen.stroke();
-  pen.beginPath();
-  pen.moveTo(x + 36, y - 18);
-  pen.lineTo(x + 50, y - 13);
-  pen.lineTo(x + 36, y - 9);
-  pen.fill();
-  pen.beginPath();
-  pen.arc(x + 28, y - 17, 2.4, 0, Math.PI * 2);
-  pen.fill();
+function uprightInk(scene: Phaser.Scene, index: number, turns: number, flipped: boolean): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = ART;
+  const pen = canvas.getContext('2d')!;
+  pen.translate(ART / 2, ART / 2);
+  pen.rotate(turns * Math.PI / 2);
+  pen.scale(flipped ? -1 : 1, 1);
+  pen.drawImage(sourceOf(scene, 'sheetInk'), index * ART, 0, ART, ART, -ART / 2, -ART / 2, ART, ART);
+  pen.setTransform(1, 0, 0, 1, 0, 0);
+  pen.clearRect(SPARE_DOT.x, SPARE_DOT.y, SPARE_DOT.size, SPARE_DOT.size);
+  return canvas;
 }
