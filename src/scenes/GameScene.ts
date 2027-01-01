@@ -95,7 +95,7 @@ import { NavGrid } from '../world/navGrid';
 import { npcExitPath } from '../world/npcExitPath';
 import { preloadKeepingMemory } from '../world/textureMemory';
 import { buildMap, preloadVillage } from '../world/village';
-import type { Obstacle } from '../world/obstacles';
+import { nearestClear, type Obstacle } from '../world/obstacles';
 import { SHADE_FILL, shadeFor, storyProps, type StoryPropArt } from '../story/storyShade';
 import { Cutscenes, type CutsceneHost } from './game/cutscenes/Cutscenes';
 import type { FestivalGameTools } from './game/cutscenes/FestivalGames';
@@ -2414,15 +2414,27 @@ export class GameScene extends Phaser.Scene {
       callout: text => scene.hud.showCallout(text),
       addObstacles: obstacles => {
         scene.stageObstacles.push(...obstacles);
-        scene.walkArea.addObstacles(obstacles);
-        scene.invalidateNavigation();
+        scene.reshapeGround(() => scene.walkArea.addObstacles(obstacles));
       },
       setObstacles: obstacles => {
         scene.stageObstacles = [...obstacles];
-        scene.walkArea.setObstacles([...mapObstacles(scene.map), ...scene.stageObstacles]);
-        scene.invalidateNavigation();
+        scene.reshapeGround(() => scene.walkArea.setObstacles([...mapObstacles(scene.map), ...scene.stageObstacles]));
       },
     };
+  }
+
+  /** 걷는 땅을 바꾼다. 서 있던 자리에 물건이 솟아 갇히게 된 주인공·동료·적은 가장 가까운 빈자리로 비켜 세운다. */
+  private reshapeGround(change: () => void): void {
+    const area = this.walkArea, clear = (x: number, y: number) => area.contains(x, y);
+    const standing = [this.player, this.companion, ...(this.enemies ?? []).map(enemy => enemy.character)]
+      .filter(body => body?.active && clear(body.x, body.y));
+    change();
+    for (const body of standing) {
+      if (!body || clear(body.x, body.y)) continue;
+      const free = nearestClear(clear, body);
+      if (free) body.placeAt(free.x, free.y);
+    }
+    this.invalidateNavigation();
   }
 
   private invalidateNavigation(): void {

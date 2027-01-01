@@ -41,7 +41,7 @@ export class WaterYokeStage implements MiniGame {
     const hint = menuText(scene, DEPTH, '발밑의 두 고리가 겹칠 때 화면을 누르세요\n걸음이 고르면 물도 얌전해집니다', 18, '#ffffff', true)
       .setOrigin(0.5, 0).setAlign('center').setStroke('#1a1410', 5).setPosition(0, 584);
     const skin = scene.add.graphics();
-    const quit = menuButton(scene, DEPTH, '그만두기', () => this.host.finish(), 19);
+    const quit = menuButton(scene, DEPTH, '그만두기', () => this.quit(), 19);
     placeMenuButton(skin, quit, 0, 672, 146, 50);
     this.ui = scene.add.container(scene.scale.gameSize.width / 2, 14, [panel, title, this.status, labels, this.bars, hint, skin, quit])
       .setScrollFactor(0).setDepth(DEPTH).setName('water-yoke-ui');
@@ -72,6 +72,9 @@ export class WaterYokeStage implements MiniGame {
     this.host.scene.input.off('pointerdown', this.press, this);
     for (const part of [this.ui, this.rings, this.yoke]) part.destroy();
   }
+
+  /** 다 올라온 뒤에는 그만둘 수 없다: 마무리를 보여 주는 동안 눌러도 지고 온 물이 그대로 남는다 */
+  private quit(): void { if (this.doneAt === undefined) this.host.finish(); }
 
   private press(_pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void {
     if (!over.length) this.beat();

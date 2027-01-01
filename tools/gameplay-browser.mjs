@@ -13338,7 +13338,11 @@ test('16장 메인 3: 돌 더미를 깨고 검은 떼를 따라가면 들켜도 
     const followed = { step: at(), iris: s.companionId, seen: seen.some(Boolean) };
     talk('story-small-footprint'); flush(); step(4);
     const ledges = s.stages.liveSpots.map(p => p.id).filter(id => id.startsWith('gully-ledge')).length;
+    // 턱이 솟을 자리에 서서 깨도 갇히지 않는다
+    const { LEDGES } = await import('/src/world/dryGully.ts');
+    s.player.placeAt(LEDGES[0].x, LEDGES[0].y);
     s.stages.use('gully-ledge-1'); step(2);
+    const freed = s.walkArea.contains(s.player.x, s.player.y) && Math.hypot(s.player.x - LEDGES[0].x, s.player.y - LEDGES[0].y) < 60;
     const built = s.stages.liveSpots.filter(p => p.id.startsWith('gully-ledge')).length;
     const slope = () => enc('rolling-slope');
     s.player.placeAt(SLOPE_FIELD.x, SLOPE_FIELD.y); step(6);
@@ -13359,10 +13363,10 @@ test('16장 메인 3: 돌 더미를 깨고 검은 떼를 따라가면 들켜도 
     const cleared = { step: at(), floor: s.player.hpFloor };
     talk('story-broken-stairs'); flush(); await ready('in-graben-barracks', () => at() === 6);
     step(4); talk('npc-kairen'); flush(); step(4);
-    return { closed, whispered, caught, followed, ledges, built, started, floor, shell, belly: belly === undefined, knelt, most, cleared, end: at() };
+    return { closed, whispered, caught, followed, ledges, freed, built, started, floor, shell, belly: belly === undefined, knelt, most, cleared, end: at() };
   })()`, 155000);
   assert.deepEqual(result, { closed: false, whispered: true, caught: { hp: true, step: 2, foes: 0, again: true }, followed: { step: 3, iris: 'iris', seen: false },
-    ledges: 2, built: 1, started: true, floor: 1, shell: true, belly: true, knelt: { hp: true, back: true, step: 4, glow: false }, most: 4, cleared: { step: 5, floor: 0 }, end: 'done' });
+    ledges: 2, freed: true, built: 1, started: true, floor: 1, shell: true, belly: true, knelt: { hp: true, back: true, step: 4, glow: false }, most: 4, cleared: { step: 5, floor: 0 }, end: 'done' });
 });
 
 test('16장 서브: 여섯 집을 한 번씩 지나는 길을 짜고, 박자를 맞춰 물지게를 지면 두 통이 남는다', { timeout: 120000 }, async () => {
@@ -13383,11 +13387,13 @@ test('16장 서브: 여섯 집을 한 번씩 지나는 길을 짜고, 박자를 
     const gold = s.inventory.gold;
     talk('story-water-yoke'); step(4);
     let held = false;
-    for (let i = 0; i < 4000 && game(); i++) { const { run } = game(); if (run.phase > 0.94 && !held) { held = true; run.press(); } else if (run.phase < 0.5) held = false; step(1); }
+    for (let i = 0; i < 4000 && game(); i++) { const { run } = game(); if (run.phase > 0.94 && !held) { held = true; run.press(); } else if (run.phase < 0.5) held = false; step(1); if (run.done) break; }
+    // 다 올라온 뒤에 그만두기를 눌러도 지고 온 물은 그대로다
+    press('그만두기'); const kept = !!game(); await played();
     step(4);
-    const water = { step: stepOf('pail-and-half'), bonus: s.inventory.gold - gold };
+    const water = { kept, step: stepOf('pail-and-half'), bonus: s.inventory.gold - gold };
     talk('npc-hanna'); flush(); step(2);
     return { paper, stuck, routed, route, water, end: stepOf('pail-and-half'), ring: s.character.gear.bag['yoke-ring'] };
   })()`, 105000);
-  assert.deepEqual(result, { paper: true, stuck: 1, routed: 1, route: 'done', water: { step: 1, bonus: 150 }, end: 'done', ring: 1 });
+  assert.deepEqual(result, { paper: true, stuck: 1, routed: 1, route: 'done', water: { kept: true, step: 1, bonus: 150 }, end: 'done', ring: 1 });
 });

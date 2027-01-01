@@ -8,8 +8,9 @@ import { FOLLOW, FOLLOW_PATH, aheadOnPath, followPathFrom, retryPoint, shelterAt
 import { HINT_AFTER, SparrowOverlay, meetingNights } from '../src/story/sparrowOverlay.ts';
 import { MAP_ASPECT, MEETING_POINT, TRACES, ThreeLines, headingVector } from '../src/story/threeLines.ts';
 import { WATER_BONUS, WATER_YOKE, WaterYokeRun, waterResult } from '../src/story/waterYoke.ts';
-import { DRY_GULLY_MAP, GULLY_ENTRY, SHELTERS } from '../src/world/dryGully.ts';
+import { DRY_GULLY_MAP, GULLY_ENTRY, LEDGES, SHELTERS, ledgeObstacle } from '../src/world/dryGully.ts';
 import { mapObstacles, walkable } from '../src/world/maps.ts';
+import { insideObstacle, nearestClear } from '../src/world/obstacles.ts';
 import { SNEAKER, STEALTH, Sneaker, coverOf, seenDistance, stepAlert } from '../src/world/stealth.ts';
 
 test('겹쳐 보기: 처음에는 어긋나 있고, 돌리고 뒤집어 맞추면 풀린다', () => {
@@ -182,4 +183,18 @@ test('물지게: 박자를 맞추면 두 통이 다 남고, 맞추지 않으면 
   assert.equal(waterResult(idle).gold, 0);
   assert.ok(Math.abs(carry(run => run.phase > 0.94, 33) - perfect) < 0.05, '화면 빠르기가 달라도 같다');
   assert.ok(WATER_YOKE.fairMs < WATER_YOKE.fastMs / 2);
+});
+
+test('바위 턱이 솟을 때 그 위에 서 있으면 바로 곁의 빈자리로 비켜난다', () => {
+  for (const at of LEDGES) {
+    const ledge = ledgeObstacle(at), clear = (x, y) => walkable(DRY_GULLY_MAP, x, y) && !insideObstacle(ledge, x, y);
+    for (const [dx, dy] of [[0, 0], [0, 20], [60, -20], [-80, 0], [80, 25]]) {
+      const from = { x: at.x + dx, y: at.y + dy }, free = nearestClear(clear, from);
+      assert.ok(free && clear(free.x, free.y), `${dx}, ${dy}`);
+      assert.ok(Math.hypot(free.x - from.x, free.y - from.y) <= 32, '가까운 쪽으로만 비킨다');
+    }
+    const outside = { x: at.x, y: at.y + 40 };
+    assert.deepEqual(nearestClear(clear, outside), outside, '밖에 있으면 그대로');
+  }
+  assert.equal(nearestClear(() => false, { x: 0, y: 0 }, 60), undefined);
 });

@@ -194,3 +194,15 @@ test('16장의 말에는 아직 밝히지 않은 것과 장 번호가 없고, �
   // 시아가 왔었다는 것은 이리스에게만 말한다
   for (const line of spoken) if (['라젠', '카이렌', '요른', '서기관'].includes(line.speaker)) assert.doesNotMatch(line.text, /시아/, line.text);
 });
+
+test('겹친 편지를 읽은 뒤 병실의 리네아는 그 이야기를 작게 나누고, 발자국은 본 뒤에만 나온다', () => {
+  const said = state => (chapterTwoDialogue('linea', state) ?? []).map(l => l.text).join(' ');
+  const read = { ...DONE }, before = { ...DONE };
+  for (const id of ['three-lines', 'blocked-gully']) { delete read[id]; delete before[id]; }
+  delete before['three-sparrows'];
+  assert.match(said(before), /편지 왔어/);
+  assert.match(said(read), /겹쳐 봤구나/);
+  assert.doesNotMatch(said(read), /발자국/);
+  assert.match(said(DONE), /발자국/);
+  for (const state of [read, DONE]) assert.doesNotMatch(said(state), /시아/, '이름은 입 밖에 내지 않는다');
+});

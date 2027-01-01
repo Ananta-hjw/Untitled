@@ -317,12 +317,27 @@ const AFTER: Partial<Record<NpcId, readonly [speaker: string, text: string]>> = 
   razen: ['라젠', '돌아왔네. 벽 밑은 밤에 춥지? …뭘 봤는지는 안 물어. 물으면 내가 값을 내야 하거든.'],
 };
 
+/** 겹친 편지를 읽은 시온이 병실에 찾아왔을 때. 미렐이 곁에 있으니 작게 말하고, 시아가 어디 있는지는 둘 다 모른다 */
+const LINEA_KNOWS: readonly DialogueLine[] = [
+  linea('(작게) …겹쳐 봤구나. 얼굴에 다 쓰여 있어.'),
+  hero('(작게) 응, 창에 대고. 이리스 말고는 아무한테도 말 안 했어.'),
+  linea('(작게) 잘했어. 여기서도 나만 알아. 꽃은 오늘도 안 시들었고.'),
+  linea('그러니까 앉아. 남들 듣는 데서는 참새 얘기만 하자.'),
+];
+const LINEA_HEARS: readonly DialogueLine[] = [
+  hero('(작게) 발자국을 봤어. 작은 거. 오래됐는데, 혼자 서 있었어.'),
+  linea('(작게) …업혀 간 게 아니라?'),
+  hero('(작게) 응. 자기 발로.'),
+  linea('그럼 됐어. 제일 먼저 뛰어가는 애잖아. …우리가 따라가면 돼.'),
+];
+
 export function chapterSixteenDialogue(npc: NpcId, state: QuestState): DialogueLine[] | undefined {
   if (!chapterSixteenStarted(state)) return undefined;
   const lines = linesStep(state), gully = gullyStep(state);
   const after = chapterSixteenDone(state) ? AFTER[npc] : undefined;
   if (after) return [say(npc, ...after)];
   switch (npc) {
+    case 'linea': return chapterSixteenDone(state) ? [...LINEA_HEARS] : sparrowStep(state) === Infinity ? [...LINEA_KNOWS] : undefined;
     case 'iris': return [iris('밥 먹었어? …아니, 진짜로 묻는 거야.')];
     case 'kairen':
       return [say(npc, '카이렌', gully !== undefined ? '밤 순찰은 이리스 경과 시온 님 조입니다. 벽 밑의 밤은 깁니다. 불을 꺼뜨리지 마십시오.'
@@ -332,7 +347,7 @@ export function chapterSixteenDialogue(npc: NpcId, state: QuestState): DialogueL
       return [razen(lines <= 1 ? '삼백. 아니면 얘기 하나. 어느 쪽이든 새 소식이야.' : '가장자리까지가 내가 아는 전부야. 그 뒤는 네가 가서 나한테 팔아.')];
     case 'jorn': return jornVisit(state) || lines === 4 || gully !== undefined ? [say(npc, '요른', gully !== undefined ? '벽 밑에 갔었냐. 공책에 적어 뒀다. 불빛 둘, 하고.' : '적어 둔 건 다 보여 줬다. 국 먹고 가라.')] : undefined;
     case 'graben-clerk':
-      if (routeStep(state) === Infinity) return [say(npc, '서기관', '정오 종이 울리기 전에 끝난 날이 사흘째입니다. 남는 시간 칸을 새로 그었습니다. 아직은 비어 있습니다.')];
+      if (routeStep(state) === Infinity) return [say(npc, '서기관', '정오 종이 울리기 전에 끝난 것은 오늘이 처음입니다. 남는 시간 칸을 새로 그었습니다. 아직은 비어 있습니다.')];
       return [say(npc, '서기관', '하얀 샘으로 보내실 편지는 제 책상에 바로 두십시오. 검사 책상까지는 제가 뛰겠습니다.')];
     case 'hanna': return waterStep(state) === Infinity ? [say(npc, '한나', '요즘은 저도 박자를 세면서 올라와요. 하나, 둘. 그래도 한 통 하고 조금 더예요.')] : undefined;
     case 'pio': return waterStep(state) === Infinity ? [say(npc, '피오', '형, 나도 물통 하나 졌어! 반 통짜리! …반의 반 통 됐어.')] : undefined;
