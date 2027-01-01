@@ -96,9 +96,9 @@ export const SPARROW_MEMOS_STAGE: StageDefinition = {
       records: 'sparrow-memos' as const,
       lines: [
         { ...narration('며칠 전, 하얀 샘', '창틀에 미렐이 꽂은 꽃이 이레째 시들지 않았다. 리네아가 베개 밑에서 일기장을 꺼낸다.'), illustration: 'chapter16-journal-open' as const },
-        { ...say('linea', '리네아', '꽃이 시든 날. 끈이 다시 묶인 날. 반점이 번지지 않은 날. 전부 같은 날이었어.'), illustration: 'chapter16-journal-found' as const },
+        { ...say('linea', '리네아', '꽃이 시든 날. 끈이 다시 묶인 날. 반점이 번지지 않고 몸이 편했던 날. 전부 같은 날이었어.'), illustration: 'chapter16-journal-found' as const },
         say('linea', '리네아', '두 번 감고 끝은 안쪽으로. 그렇게 매듭을 짓는 아이는 하나밖에 없잖아.'),
-        hero('살아 있어. 리네아를 보러 왔었어.'),
+        hero('살아 있어. 리네아를 보러 왔었어. 몇 번이나.'),
       ],
     });
     const solution = (): StageChoice => sparrowStep(ctx.quests) === 1 ? {
