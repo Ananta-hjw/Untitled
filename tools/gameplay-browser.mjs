@@ -6001,7 +6001,8 @@ test('밤의 종소리: 여관에서 방을 얻으면 밤 연출 → 잠든 여�
     s.enemies = [];
     for (let i = 0; i < 3; i++) s.questEvent({ type: 'kill', map: 'ferry-village', monster: 'mist-phantom' });
     const bank = { step: s.quests['night-bell'].step, talkable: s.interactables.includes(sleeper.spot),
-      fog: s.children.list.filter(o => o.name === 'night-fog-path').length };
+      fog: s.children.getByName('night-fog-path')?.texture.key,
+      ripplesHidden: s.children.list.filter(o => o.name === 'night-fog-ripple' && !o.visible).length };
     s.player.placeAt(sleeper.spot.x - 60, sleeper.spot.y + 20);
     s.openDialogue(sleeper.spot);
     const stillAsleep = sleeper.sleepwalking;
@@ -6022,7 +6023,7 @@ test('밤의 종소리: 여관에서 방을 얻으면 밤 연출 → 잠든 여�
   // 종소리에 잠이 깨어 쉬지 못했으므로 아직 여관이 쉬는 자리가 되지 않는다(아침에 저장한다).
   assert.deepEqual(result.inn, { opening: true, shade: true, stage: true, finn: 'watch-awake', step: 1, rest: null });
   assert.deepEqual(result.chase, { shade: true, phantoms: 3, sleeping: true, talkable: false, finn: 'warn-father', others: ['finn', 'fog-innkeeper'] });
-  assert.deepEqual(result.bank, { step: 2, talkable: true, fog: 8 });
+  assert.deepEqual(result.bank, { step: 2, talkable: true, fog: 'night-fog-path', ripplesHidden: 3 });
   assert.deepEqual(result.river, { opening: true, step: 3, stillAsleep: true });
   assert.deepEqual(result.hug, { people: ['finn'], frame: 'hug-father', marker: 'target' });
   assert.equal(result.status, 'done');

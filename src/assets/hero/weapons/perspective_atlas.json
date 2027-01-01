@@ -159,6 +159,46 @@
       "originX": 0.5,
       "originY": 0.76953125,
       "bladeLength": 167.578125
+    },
+    {
+      "name": "tempered-sword-down",
+      "x": 754,
+      "y": 4,
+      "w": 96,
+      "h": 220,
+      "originX": 0.5,
+      "originY": 0.23046875,
+      "bladeLength": 167.578125
+    },
+    {
+      "name": "tempered-sword-down-grip",
+      "x": 754,
+      "y": 228,
+      "w": 96,
+      "h": 220,
+      "originX": 0.5,
+      "originY": 0.23046875,
+      "bladeLength": 167.578125
+    },
+    {
+      "name": "tempered-sword-up",
+      "x": 854,
+      "y": 4,
+      "w": 96,
+      "h": 220,
+      "originX": 0.5,
+      "originY": 0.76953125,
+      "bladeLength": 167.578125
+    },
+    {
+      "name": "tempered-sword-up-grip",
+      "x": 854,
+      "y": 228,
+      "w": 96,
+      "h": 220,
+      "originX": 0.5,
+      "originY": 0.76953125,
+      "bladeLength": 167.578125
     }
   ]
 }

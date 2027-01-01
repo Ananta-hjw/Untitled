@@ -73,7 +73,7 @@ test('외형은 승급 1·3·5단계에서만 바뀐다', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5].map(appearanceStage), [0, 1, 1, 3, 3, 5]);
   assert.deepEqual([0, 1, 2, 3, 4, 5].map(nextAppearanceRank), [1, 3, 3, 5, 5, null]);
   assert.deepEqual([0, 1, 2, 3, 4, 5].map(r => slotIconId('weapon', r)),
-    ['wooden-sword', 'iron-sword', 'iron-sword', 'long-sword', 'long-sword', 'long-sword']);
+    ['wooden-sword', 'iron-sword', 'iron-sword', 'tempered-sword', 'tempered-sword', 'tempered-sword']);
   assert.match(weaponAppearanceLabel(2), /도란의 검/, '2단계는 도란의 검 외형 그대로');
   assert.match(weaponAppearanceLabel(3), /3단계 진화 \(벼린 강철검\)/);
   assert.match(weaponAppearanceLabel(5), /5단계 진화 \(성광의 검\)/);
@@ -137,7 +137,7 @@ test('승급은 골드+재료가 모두 필요하며, 무기는 1·3·5단계에
   const res3 = promoteSlotWithCost(inv3, res2.gear, 'weapon', 'marta');
   assert.ok(res3);
   assert.equal(res3.appearanceChanged, true);
-  assert.equal(weaponVisualForRank(res3.gear.rank.weapon), 'long-sword');
+  assert.equal(weaponVisualForRank(res3.gear.rank.weapon), 'tempered-sword');
 
   // 장에 따른 상한은 없다: 재료와 골드만 있으면 어느 칸이든 5단계까지 오른다
   for (const slot of ENHANCE_SLOT_IDS) {

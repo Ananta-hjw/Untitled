@@ -11,6 +11,8 @@ import flower from '../../assets/chapter16/props/window-flower.webp?url';
 import runA from '../../assets/chapter16/props/clerk-run-a.webp?url';
 import runB from '../../assets/chapter16/props/clerk-run-b.webp?url';
 import yoke from '../../assets/chapter16/props/hero-yoke.webp?url';
+import yokeWalkA from '../../assets/chapter16/props/hero-yoke-step-a.webp?url';
+import yokeWalkB from '../../assets/chapter16/props/hero-yoke-step-b.webp?url';
 import supper from '../../assets/chapter14/soup-pot.webp?url';
 import { loadStageImage } from './frostRidge';
 
@@ -21,6 +23,7 @@ export const SPARROW_ART = {
   footprint: art('footprint', footprint), journalOpen: art('journal-open', journalOpen), journalFound: art('journal-found', journalFound),
   mirror: art('mirror', mirror), claw: art('claw', claw), flower: art('flower', flower),
   runA: art('clerk-run-a', runA), runB: art('clerk-run-b', runB), yoke: art('hero-yoke', yoke),
+  yokeWalkA: art('hero-yoke-step-a', yokeWalkA), yokeWalkB: art('hero-yoke-step-b', yokeWalkB),
   supper: art('supper', supper),
 };
 

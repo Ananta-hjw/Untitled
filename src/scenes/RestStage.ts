@@ -1,3 +1,4 @@
+import { heroArmorPalette } from '../entities/armorMaterials';
 import type Phaser from 'phaser';
 import { armorTexture } from '../entities/armorAppearance';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
@@ -47,7 +48,8 @@ export class RestFigure {
     for (const f of data.frames) {
       if (!texture.has(f.name)) texture.add(f.name, 0, f.x, f.y, f.w, f.h);
     }
-    const look = armorStage >= 1 && kind !== 'sleep' ? armorTexture(scene, { key, frames: data.frames, palette: 'bronze' }) : key;
+    const palette = kind === 'sleep' ? undefined : heroArmorPalette(armorStage);
+    const look = palette ? armorTexture(scene, { key, frames: data.frames, palette }) : key;
     this.image = scene.add.image(0, 0, look, data.frames[0]!.name);
   }
 

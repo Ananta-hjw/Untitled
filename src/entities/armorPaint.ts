@@ -1,3 +1,4 @@
+import { paintTemperedScabbard } from './temperedScabbard.ts';
 import { paintArmorMaterials, paintBakedWeapon, type ArmorPalette } from './armorMaterials.ts';
 import type { WeaponId } from './weaponPose.ts';
 
@@ -31,6 +32,7 @@ export function paintArmorFrame(pen: PaintPen, { frames, palette, tint, grounded
   if (detail && frames.some(f => !f.detail && x >= f.x && y >= f.y && x + w <= f.x + f.w && y + h <= f.y + f.h)) return;
   const pixels = pen.getImageData(x, y, w, h);
   if (palette) paintArmorMaterials(pixels.data, w, h, palette, detail, grounded);
+  if (tint === 'tempered-sword') paintTemperedScabbard(pixels.data, w, h, name);
   if (tint && bakedWeapon && blade) paintBakedWeapon(pixels.data, w, h, tint, blade, name.endsWith('-3'));
   pen.putImageData(pixels, x, y);
 }

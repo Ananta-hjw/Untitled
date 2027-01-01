@@ -359,7 +359,7 @@ export function preloadDialogue(scene: Phaser.Scene, map: MapId, everyone = fals
     if (!keep && id === 'deserter-a') keep = map === 'refugee-camp';
     if (!keep && id === 'kargas') keep = map === 'pilgrim-gorge';
     // 협곡은 이리스의 원화 미리보기(stages/chapterElevenArt.ts)에서만 쓴다.
-    if (!keep && id === 'iris') keep = map === 'plateau-foot' || map === 'graben' || map === 'in-graben-barracks' || map === 'graben-street' || map === 'sunlit-village' || map === 'in-sunlit-cellar' || gorgeMap || (import.meta.env.DEV && map === 'pilgrim-gorge');
+    if (!keep && id === 'iris') keep = map === 'dry-gully' || map === 'plateau-foot' || map === 'graben' || map === 'in-graben-barracks' || map === 'graben-street' || map === 'sunlit-village' || map === 'in-sunlit-cellar' || gorgeMap || (import.meta.env.DEV && map === 'pilgrim-gorge');
     if (!keep && CH10_PORTRAITS.has(id)) keep = map === 'pilgrim-gorge' || whiteSpringMap;
     if (!keep && id === 'graben-gatekeeper') keep = map === 'graben';
     if (!keep && (id === 'jorn' || id === 'nora' || id === 'sun-villager-a' || id === 'sun-villager-b')) keep = map === 'sunlit-village' || map === 'in-sunlit-cellar';

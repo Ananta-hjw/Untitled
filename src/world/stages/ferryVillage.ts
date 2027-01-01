@@ -4,7 +4,7 @@
 import type Phaser from 'phaser';
 import { preloadMonsters } from '../../combat/MonsterSprite';
 import { preloadNpcs } from '../../entities/Npc';
-import { NightBellStage } from '../../scenes/NightBellStage';
+import { NightBellStage, preloadNightBellRiverArt } from '../../scenes/NightBellStage';
 import {
   BELL_RINGER_CAUGHT_POSES, FERRY_PEOPLE, JOAN, BELL_RINGER_LEAVE_PATH, FERRY_WITNESS_POSES, FERRY_ISLAND_BOAT, FERRY_RIVERBANK, FERRY_SLEEPWALK_PATH, ferryInnRepaired, ferryNight, ferryNightStep, foundryOpen, islandOpen,
   mistIslandStep, risingBoatStep, thatNightStep,
@@ -83,6 +83,7 @@ export const FERRY_SCENERY: StageDefinition = {
 export const FERRY_NIGHT: StageDefinition<MapStage & { readonly fog: NightBellStage | undefined }> = {
   id: 'ferry-night',
   active: quests => ferryNightStep(quests) !== undefined,
+  preload: preloadNightBellRiverArt,
   create(ctx) {
     let fog = ferryNightStep(ctx.quests) === 2 ? new NightBellStage(ctx.scene, { fogPath: true }) : undefined;
     let walking = false;

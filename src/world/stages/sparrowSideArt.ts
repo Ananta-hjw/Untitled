@@ -1,3 +1,8 @@
+import yokeFrames from '../../assets/chapter16/props/hero-yoke-frames.json';
+import { BossEffectBursts } from '../../combat/BossEffectBursts';
+import { MUD_EFFECT_ART, preloadBossEffect, registerBossEffect } from '../../combat/bossEffectArt';
+import { armorTexture } from '../../entities/armorAppearance';
+import { heroArmorPalette } from '../../entities/armorMaterials';
 import type { StageContext } from '../../scenes/game/GameContext';
 import { hero, say } from '../../story/chapterSixParts';
 import { chapterSixteenArtActive, chapterSixteenArtPreview, sparrowStep } from '../../story/chapterSixteenSteps';
@@ -28,6 +33,10 @@ const WATER_STOPS = [
   { x: YOKE_START.x - 52, y: YOKE_START.y - 244 },
 ];
 const YOKE_HEIGHT = 144;
+const YOKE_STRIDE = 38;
+const YOKE_WALK = ['yokeWalkA', 'yokeWalkB'] as const;
+const BUCKET_SPLASH = ['jet-splash', 'jet-spread'] as const;
+type YokeFrame = keyof typeof yokeFrames;
 
 export const SPARROW_STREET_ART: StageDefinition = {
   id: 'sparrow-street-art',
@@ -123,13 +132,22 @@ export const SPARROW_STREET_ART: StageDefinition = {
 export const SPARROW_WATER_ART: StageDefinition = {
   id: 'sparrow-water-art',
   active: chapterSixteenArtActive,
-  preload: scene => loadSparrowArt(scene, 'yoke'),
+  preload(scene) {
+    loadSparrowArt(scene, 'yoke', ...YOKE_WALK);
+    preloadBossEffect(scene, MUD_EFFECT_ART);
+  },
   create(ctx) { return new WaterWalk(ctx); },
 };
 
 class WaterWalk {
   private readonly sprite;
   private readonly marker;
+  private readonly splash?: BossEffectBursts;
+  private frame: YokeFrame = 'yoke';
+  private looks: Partial<Record<YokeFrame, string>> = {};
+  private lastX = 0;
+  private lastY = 0;
+  private distance = 0;
   private started?: number;
   private passed = 0;
   private spills = 0;
@@ -137,7 +155,7 @@ class WaterWalk {
 
   constructor(private readonly ctx: StageContext) {
     this.sprite = ctx.scene.add.image(0, 0, SPARROW_ART.yoke.key).setOrigin(.5, 1).setName('chapter16-water-yoke').setVisible(false);
-    this.sprite.setScale(YOKE_HEIGHT / this.sprite.height);
+    if (registerBossEffect(ctx.scene, MUD_EFFECT_ART)) this.splash = new BossEffectBursts(ctx.scene, MUD_EFFECT_ART);
     this.marker = ctx.scene.add.graphics().setDepth(-35).setName('chapter16-water-pace');
   }
 
@@ -160,23 +178,46 @@ class WaterWalk {
   private start(): void {
     this.started = this.ctx.now;
     this.origin = { x: this.ctx.hero.x, y: this.ctx.hero.y };
-    this.passed = this.spills = 0;
+    this.passed = this.spills = this.distance = 0;
+    this.lastX = this.origin.x;
+    this.lastY = this.origin.y;
+    const palette = heroArmorPalette(this.ctx.heroArmorStage);
+    this.looks = {};
+    if (palette) {
+      const { scene } = this.ctx;
+      for (const frame of ['yoke', ...YOKE_WALK] as const) {
+        const key = SPARROW_ART[frame].key;
+        const { width: w, height: h } = scene.textures.getFrame(key);
+        this.looks[frame] = armorTexture(scene, { key, frames: [{ name: 'carry', x: 0, y: 0, w, h }], palette });
+      }
+    }
+    this.showFrame('yoke');
     this.ctx.setHeroVisible(false);
     this.sprite.setPosition(this.origin.x, this.origin.y).setVisible(true);
   }
 
   update(now: number): void {
+    this.splash?.update(now);
     if (this.started === undefined) return;
     const { hero: at } = this.ctx;
     const goal = WATER_STOPS[this.passed]!;
     const phase = (now - this.started) % 1200;
     const steady = phase >= 470 && phase <= 900;
     this.marker.clear().lineStyle(4, steady ? 0xf3d393 : 0x807d6d, .86).strokeEllipse(goal.x, goal.y, 93, 57);
-    this.sprite.setPosition(at.x, at.y).setDepth(at.y + 1).setFlipX(this.ctx.heroLook.x < -.15)
-      .setRotation(Math.sin(now / 158) * (steady ? .015 : .028));
+    const step = Math.hypot(at.x - this.lastX, at.y - this.lastY);
+    this.lastX = at.x;
+    this.lastY = at.y;
+    this.distance = (this.distance + step) % (YOKE_STRIDE * 2);
+    const lookX = this.ctx.heroLook.x;
+    if (Math.abs(lookX) > .15) this.sprite.setFlipX(lookX < 0);
+    this.showFrame(step > .2 ? YOKE_WALK[Math.floor(this.distance / YOKE_STRIDE)]! : 'yoke');
+    this.sprite.setPosition(at.x, at.y).setDepth(at.y + 1);
     if (Math.hypot(at.x - this.origin.x, at.y - this.origin.y) > 520) { this.stop(); return; }
     if (Math.hypot(at.x - goal.x, at.y - goal.y) > 36) return;
-    if (!steady) this.spills++;
+    if (!steady) {
+      this.spills++;
+      this.spill(now);
+    }
     this.passed++;
     if (this.passed < WATER_STOPS.length) {
       this.ctx.callout(steady ? '물통이 흔들리지 않았다' : '물 몇 방울이 비탈로 튀었다');
@@ -190,6 +231,24 @@ class WaterWalk {
     this.ctx.callout(this.spills === 0 ? '두 물통을 가득 나르기 성공' : '물지게를 내려놓았다');
   }
 
+  private showFrame(frame: YokeFrame): void {
+    const pose = yokeFrames[frame];
+    const key = this.looks[frame] ?? SPARROW_ART[frame].key;
+    if (this.sprite.texture.key !== key) this.sprite.setTexture(key);
+    this.frame = frame;
+    // 같은 발 접점과 서 있는 키로 맞춰서 컷을 바꿔도 몸이나 물통이 솟지 않는다.
+    const foot = this.sprite.flipX ? this.sprite.width - pose.footX : pose.footX;
+    this.sprite.setOrigin(foot / this.sprite.width, pose.footY / this.sprite.height)
+      .setScale(YOKE_HEIGHT / pose.bodyHeight);
+  }
+
+  private spill(now: number): void {
+    const pose = yokeFrames[this.frame], scale = this.sprite.scaleX;
+    const x = this.sprite.x + (pose.waterX - pose.footX) * scale * (this.sprite.flipX ? -1 : 1);
+    const y = this.sprite.y + (pose.waterY - pose.footY) * scale;
+    this.splash?.play(BUCKET_SPLASH, x, y, this.sprite.depth + 1, now, 380, 31, .5, .79);
+  }
+
   private stop(): void {
     this.started = undefined;
     this.marker.clear();
@@ -197,5 +256,5 @@ class WaterWalk {
     this.ctx.setHeroVisible(true);
   }
 
-  destroy(): void { if (this.started !== undefined) this.stop(); this.sprite.destroy(); this.marker.destroy(); }
+  destroy(): void { if (this.started !== undefined) this.stop(); this.sprite.destroy(); this.marker.destroy(); this.splash?.destroy(); }
 }
