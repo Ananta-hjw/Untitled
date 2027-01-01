@@ -2363,6 +2363,7 @@ export class GameScene extends Phaser.Scene {
         const player = scene.player;
         return player?.sprite instanceof HeroSprite ? attackVector(player.sprite.lookDirection) : { x: player?.facing ?? 1, y: 0 };
       },
+      get heroArmorStage() { return armorAppearanceStage(scene.character.gear); },
       setHeroVisible: visible => scene.player?.setVisible(visible),
       setHeroShatterPose: (pose, facing) => {
         const sprite = scene.player?.sprite;

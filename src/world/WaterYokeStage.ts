@@ -6,26 +6,28 @@ import { WaterYokeRun, type StepEvent } from '../story/waterYoke';
 import { MENU_COLOR, menuButton, menuText, placeMenuButton } from '../ui/menuSkin';
 import type { Point } from './maps';
 import type { MiniGame, MiniGameInput } from './MiniGame';
-import { SPARROW_ART } from './stages/chapterSixteenArt';
+import { YokeCarrier } from './yokeCarrier';
 
 const DEPTH = DEPTH_UI + 12;
 const READY_MS = 1000;
 const END_MS = 1200;
 const SPLASH_MS = 420;
 const WALK_SPEED = 150;
-/** 물지게를 진 시온의 키와, 그 그림에서 물통이 달린 자리 */
-const CARRIER_HEIGHT = 148;
-const PAIL = { aside: 48, above: 42 } as const;
 const BAR = { x: -230, y: 78, w: 460, h: 16 } as const;
 const GRADES = { good: { text: '착!', color: '#a8e4ff' }, fair: { text: '찰랑', color: '#ffe9a8' }, miss: { text: '첨벙!', color: '#ff9a86' } } as const;
+
+/** 놀이 동안 물지게를 진 그림으로 바꿔 놓을 시온 */
+export interface YokeHero {
+  readonly armorStage: number;
+  show(visible: boolean): void;
+}
 
 export class WaterYokeStage implements MiniGame {
   readonly run = new WaterYokeRun();
   private readonly ui: Phaser.GameObjects.Container;
   private readonly bars: Phaser.GameObjects.Graphics;
   private readonly status: Phaser.GameObjects.Text;
-  /** 물지게를 진 시온. 놀이 동안 걷는 시온을 대신한다 */
-  private readonly carrier: Phaser.GameObjects.Image;
+  private readonly carrier: YokeCarrier;
   private readonly splash: Phaser.GameObjects.Graphics;
   private readonly rings: Phaser.GameObjects.Graphics;
   private readonly length: number;
@@ -35,7 +37,7 @@ export class WaterYokeStage implements MiniGame {
   private at: Point;
 
   constructor(private readonly host: StageGameHost, private readonly path: readonly Point[], private readonly done: (pails: number) => void,
-    private readonly showHero: (visible: boolean) => void) {
+    private readonly hero: YokeHero) {
     const { scene } = host;
     this.at = path[0]!;
     this.length = path.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - path[i]!.x, p.y - path[i]!.y), 0);
@@ -53,11 +55,9 @@ export class WaterYokeStage implements MiniGame {
     this.ui = scene.add.container(scene.scale.gameSize.width / 2, 14, [panel, title, this.status, labels, this.bars, hint, skin, quit])
       .setScrollFactor(0).setDepth(DEPTH).setName('water-yoke-ui');
     this.rings = scene.add.graphics().setDepth(-40).setName('water-yoke-rings');
-    // 물통 조각을 잘라 두면 그것이 기본 그림이 되므로 온 그림을 골라 쓴다.
-    this.carrier = scene.add.image(this.at.x, this.at.y, SPARROW_ART.heroYoke.key, '__BASE').setOrigin(0.5, 1).setName('water-yoke');
-    this.carrier.setScale(CARRIER_HEIGHT / this.carrier.height);
+    this.carrier = new YokeCarrier(scene, hero.armorStage);
     this.splash = scene.add.graphics().setName('water-yoke-splash');
-    showHero(false);
+    hero.show(false);
     scene.input.on('pointerdown', this.press, this);
     this.host.strideHero(this.at.x, this.at.y, WALK_SPEED, 16);
     this.draw();
@@ -82,7 +82,7 @@ export class WaterYokeStage implements MiniGame {
   destroy(): void {
     this.host.scene.input.off('pointerdown', this.press, this);
     for (const part of [this.ui, this.rings, this.carrier, this.splash]) part.destroy();
-    this.showHero(true);
+    this.hero.show(true);
   }
 
   /** 다 올라온 뒤에는 그만둘 수 없다: 마무리를 보여 주는 동안 눌러도 지고 온 물이 그대로 남는다 */
@@ -135,13 +135,13 @@ export class WaterYokeStage implements MiniGame {
   /** 걸음에 맞춰 오르내리고, 물이 흔들리는 만큼 좌우로 기우는 시온. 놓치면 물통에서 물이 튄다 */
   private drawCarrier(since: number): void {
     const { run, last } = this, { x, y } = this.at, bob = Math.abs(Math.sin(run.phase * Math.PI)) * 5;
-    this.carrier.setPosition(x, y - bob).setDepth(y + 1).setRotation(Math.sin(this.elapsed / 150) * (0.012 + run.swing * 0.06));
+    this.carrier.show(x, y - bob, this.elapsed < 0 || run.done ? undefined : run.steps, Math.sin(this.elapsed / 150) * (0.012 + run.swing * 0.06));
     const g = this.splash.clear().setDepth(y + 2);
     if (!last || last.event.spilled <= 0 || since >= SPLASH_MS) return;
     const t = since / SPLASH_MS;
     g.fillStyle(0x9ad8f6, 1 - t);
-    for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
-      g.fillCircle(x + side * (PAIL.aside + (8 + i * 9) * t * 2), y - PAIL.above - 26 * Math.sin(t * Math.PI) + 40 * t * t + i * 3, 4.5 - i * 0.6);
+    for (const pail of this.carrier.pails) for (let i = 0; i < 4; i++) {
+      g.fillCircle(pail.x + pail.side * (8 + i * 9) * t * 2, pail.y - 26 * Math.sin(t * Math.PI) + 40 * t * t + i * 3, 4.5 - i * 0.6);
     }
   }
 }

@@ -79,6 +79,7 @@ export interface StageGameHost {
 /** 맵 연출이 만들어질 때 받는 것 */
 export interface StageContext extends Clock, StoryView, HeroView, Notices, Terrain, Cast {
   readonly scene: Phaser.Scene;
+  readonly heroArmorStage: number;
   setHeroVisible(visible: boolean): void;
   /** 대화 연출에서 이미 있는 파쇄 자세만 보인다. */
   setHeroShatterPose(pose?: 0 | 1 | 2, facing?: Facing): void;

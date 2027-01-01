@@ -1,13 +1,20 @@
-/** 1단계 경갑의 소재별 색. 원화의 명암과 알파를 그대로 사용한다. */
+import type { WeaponId } from './weaponPose.ts';
+
+/** 승급한 장비의 소재별 색. 원화의 명암과 알파를 그대로 사용한다. */
 function ramp(from: number, to: number, value: number): number {
   const t = (value - from) / (to - from);
   return t <= 0 ? 0 : t >= 1 ? 1 : t;
 }
 
-export type ArmorPalette = 'base-match' | 'bronze';
+export type ArmorPalette = 'base-match' | 'bronze' | 'scale-steel';
+
+export function heroArmorPalette(stage: number): ArmorPalette | undefined {
+  return stage >= 3 ? 'scale-steel' : stage >= 1 ? 'bronze' : undefined;
+}
 const COAT_COLOR: Record<ArmorPalette, readonly [number, number, number]> = {
   'base-match': [132, 53, 52],
   bronze: [54, 72, 105],
+  'scale-steel': [39, 83, 74],
 };
 
 /** 코트의 중간 명도와 보호대 주변의 천 면적을 같은 패스로 잰다. */
@@ -37,8 +44,8 @@ function measureCloth(pixels: Uint8ClampedArray, width: number, height: number) 
 }
 
 /** 어깨·손목의 금속 면에 밝은 테를 둘러 보호대의 폭을 넓히고 리벳을 박는다. */
-function reinforcePlates(pixels: Uint8ClampedArray, plate: Uint8Array, fabric: Uint8Array, width: number, height: number): void {
-  const radius = Math.max(1, Math.round(height * .012));
+function reinforcePlates(pixels: Uint8ClampedArray, plate: Uint8Array, fabric: Uint8Array, width: number, height: number, steel: boolean): void {
+  const radius = Math.max(1, Math.round(height * (steel ? .016 : .012)));
   const queue: number[] = [];
   const edge = new Uint8Array(plate.length);
   for (let start = 0; start < plate.length; start++) {
@@ -83,8 +90,8 @@ function reinforcePlates(pixels: Uint8ClampedArray, plate: Uint8Array, fabric: U
         const p = at * 4;
         const value = dist > .68 ? -34 : dx + dy <= 0 ? 38 : 9;
         pixels[p] += value;
-        pixels[p + 1] += value * .86;
-        pixels[p + 2] += value * .64;
+        pixels[p + 1] += value * (steel ? 1 : .86);
+        pixels[p + 2] += value * (steel ? 1.1 : .64);
       }
     }
   }
@@ -92,9 +99,9 @@ function reinforcePlates(pixels: Uint8ClampedArray, plate: Uint8Array, fabric: U
     if (!edge[at]) continue;
     const p = at * 4;
     const lit = edge[at] === 2;
-    pixels[p] = pixels[p] * .27 + (lit ? 147 : 74);
-    pixels[p + 1] = pixels[p + 1] * .28 + (lit ? 119 : 42);
-    pixels[p + 2] = pixels[p + 2] * .28 + (lit ? 63 : 25);
+    pixels[p] = pixels[p] * .27 + (lit ? (steel ? 164 : 147) : (steel ? 46 : 74));
+    pixels[p + 1] = pixels[p + 1] * .28 + (lit ? (steel ? 170 : 119) : (steel ? 56 : 42));
+    pixels[p + 2] = pixels[p + 2] * .28 + (lit ? (steel ? 176 : 63) : (steel ? 64 : 25));
   }
 }
 
@@ -106,8 +113,9 @@ export function paintArmorMaterials(pixels: Uint8ClampedArray, width: number, he
   palette: ArmorPalette, detail = false, grounded = true): void {
   const { sums: cloth, redMidpoint } = measureCloth(pixels, width, height);
   const [coatRed, coatGreen, coatBlue] = COAT_COLOR[palette];
-  const bronze = palette === 'bronze';
-  const plate = bronze && !detail && grounded ? new Uint8Array(width * height) : undefined;
+  const armored = palette !== 'base-match';
+  const steel = palette === 'scale-steel';
+  const plate = armored && !detail && grounded ? new Uint8Array(width * height) : undefined;
   const clothMask = plate && new Uint8Array(width * height);
   const stride = width + 1;
   const radius = Math.max(5, Math.round(height * .055));
@@ -126,17 +134,17 @@ export function paintArmorMaterials(pixels: Uint8ClampedArray, width: number, he
         / ((x1 - x0) * (y1 - y0));
       const nextToCoat = ramp(.06, .25, redNearby);
       // 머리카락·피부처럼 붉은 천도, 그 둘레도, 신발도 아닌 점은 달라질 것이 없다(시트의 절반쯤이 여기서 끝난다).
-      if (red <= 31 && nextToCoat === 0 && !(bronze && !detail && grounded && vertical > .79)) continue;
+      if (red <= 31 && nextToCoat === 0 && !(armored && !detail && grounded && vertical > .79)) continue;
       const fabric = Math.max(ramp(49, 68, red), ramp(31, 49, red) * ramp(.12, .44, redNearby))
         * (1 - ramp(105, 143, g)) * (1 - ramp(16, 36, g - b));
       // 남청색의 음영을 살리고 밝은 주름은 채도가 낮은 청회색으로 이어지게 한다.
       const shade = r - redMidpoint;
-      const light = bronze ? Math.max(0, shade) : 0;
-      const dark = bronze ? Math.min(0, shade) : 0;
-      const clothR = coatRed + (bronze ? light * .88 + dark * .40 : shade * .85);
-      const clothG = coatGreen + (bronze ? light * .80 + dark * .52 : shade * .52);
-      const clothB = coatBlue + (bronze ? light * .68 + dark * .65 : shade * .59);
-      if (!bronze) {
+      const light = armored ? Math.max(0, shade) : 0;
+      const dark = armored ? Math.min(0, shade) : 0;
+      const clothR = coatRed + (armored ? light * (steel ? .58 : .88) + dark * .40 : shade * .85);
+      const clothG = coatGreen + (armored ? light * (steel ? .98 : .80) + dark * .52 : shade * .52);
+      const clothB = coatBlue + (armored ? light * (steel ? .90 : .68) + dark * .65 : shade * .59);
+      if (!armored) {
         pixels[i] = r + (clothR - r) * fabric;
         pixels[i + 1] = g + (clothG - g) * fabric;
         pixels[i + 2] = b + (clothB - b) * fabric;
@@ -155,12 +163,14 @@ export function paintArmorMaterials(pixels: Uint8ClampedArray, width: number, he
       }
       if (fabric + alloy + leather < .01) continue;
 
-      pixels[i] = r + (clothR - r) * fabric + 36 * alloy - 30 * leather;
-      pixels[i + 1] = g + (clothG - g) * fabric + 8 * alloy - 25 * leather;
-      pixels[i + 2] = b + (clothB - b) * fabric - 44 * alloy - 16 * leather;
+      // 3단계는 기존 보호대의 곡면을 유지하면서 은회색 냉간 강철과 검은 가죽을 쓴다.
+      const metalLight = Math.min(255, 42 + (.30 * r + .52 * g + .18 * b) * 1.08);
+      pixels[i] = r + (clothR - r) * fabric + (steel ? metalLight - r : 36) * alloy - 30 * leather;
+      pixels[i + 1] = g + (clothG - g) * fabric + (steel ? metalLight + 1 - g : 8) * alloy - 25 * leather;
+      pixels[i + 2] = b + (clothB - b) * fabric + (steel ? metalLight + 7 - b : -44) * alloy - 16 * leather;
     }
   }
-  if (plate && clothMask) reinforcePlates(pixels, plate, clothMask, width, height);
+  if (plate && clothMask) reinforcePlates(pixels, plate, clothMask, width, height, steel);
 }
 
 /**
@@ -173,7 +183,7 @@ export function paintBakedWeapon(
   pixels: Uint8ClampedArray,
   width: number,
   height: number,
-  weapon: 'wooden-sword' | 'iron-sword' | 'short-sword' | 'long-sword',
+  weapon: WeaponId,
   blade: { base: { x: number; y: number }; tip: { x: number; y: number } },
   smearFrame = false,
 ): void {
@@ -223,6 +233,14 @@ export function paintBakedWeapon(
           pixels[i + 1] = Math.round(g + (wg - g) * weight);
           pixels[i + 2] = Math.round(b + (wb - b) * weight);
         }
+      } else if (weapon === 'tempered-sword') {
+        // 칼 중심의 푸른 홈과 밝은 날을 원래 칼 선분에 맞춘다. 낮은 알파의 스미어는 선 굵기를 그대로 둔다.
+        if (g - r > 14 && g - b > 9) continue;
+        const fuller = a >= 222 && proj > .06 && proj < .83
+          ? 1 - ramp(Math.max(1, len * .009), Math.max(3, len * .022), Math.hypot(dx, dy)) : 0;
+        pixels[i] = r + (Math.min(255, lum * (1.03 - fuller * .47) + 9) - r) * weight;
+        pixels[i + 1] = g + (Math.min(255, lum * (1.08 - fuller * .29) + 13) - g) * weight;
+        pixels[i + 2] = b + (Math.min(255, lum * (1.10 - fuller * .22) + 13) - b) * weight;
       } else if (weapon === 'long-sword') {
         const lr = Math.min(255, lum * 0.96 + 10);
         const lg = Math.min(255, lum * 1.03 + 14);

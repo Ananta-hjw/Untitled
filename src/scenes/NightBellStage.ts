@@ -1,13 +1,34 @@
 import Phaser from 'phaser';
+import fogPathUrl from '../assets/chapter2/effects/night-fog-path.webp?url';
+import fogRippleUrl from '../assets/chapter2/effects/night-fog-ripples.webp?url';
 import { DEPTH_LIGHTING, VIEW_HEIGHT } from '../config';
 import { FERRY_FOG_PATH } from '../story/chapterTwo';
-import { FOG_TEXTURE, ensureFogTexture } from '../world/ferryVillageArt';
 
 /** 종소리 한 번이 화면을 흐리는 시간(ms, 게임 시계) */
 const BELL_MS = 5200;
 /** 안개 길이 물로 풀리는 시간 */
 const DISSOLVE_MS = 1800;
-const FOG_PUFFS = 8;
+const FOG_PATH = 'night-fog-path';
+const FOG_RIPPLE = 'night-fog-ripple';
+const RIPPLE_WIDTH = 256;
+const RIPPLE_HEIGHT = 72;
+const RIPPLE_FRAMES = 3;
+const RIPPLE_MS = 1060;
+const RIPPLE_INTERVAL_MS = 230;
+const FOG_RIPPLES = [
+  { offset: 85, yOffset: 14, width: 104 },
+  { offset: 250, yOffset: 26, width: 127 },
+  { offset: 450, yOffset: 20, width: 148 },
+] as const;
+
+export function preloadNightBellRiverArt(scene: Phaser.Scene): void {
+  if (!scene.textures.exists(FOG_PATH)) scene.load.image(FOG_PATH, fogPathUrl);
+  if (!scene.textures.exists(FOG_RIPPLE)) {
+    scene.load.spritesheet(FOG_RIPPLE, fogRippleUrl, {
+      frameWidth: RIPPLE_WIDTH, frameHeight: RIPPLE_HEIGHT, endFrame: RIPPLE_FRAMES - 1,
+    });
+  }
+}
 
 /**
  * 퀘스트 6 "밤의 종소리"의 장면 효과 (story/nightBell.ts의 cue).
@@ -20,7 +41,8 @@ export class NightBellStage {
   private readonly scene: Phaser.Scene;
   private readonly haze: Phaser.GameObjects.Graphics;
   private readonly rings: Phaser.GameObjects.Graphics;
-  private readonly fog: Array<{ image: Phaser.GameObjects.Image; x: number; alpha: number; phase: number }> = [];
+  private fog?: Phaser.GameObjects.Image;
+  private readonly ripples: Phaser.GameObjects.Image[] = [];
   private width = 0;
   private now = 0;
   private bellAt = -Infinity;
@@ -43,16 +65,15 @@ export class NightBellStage {
 
   /** 강둑 끝에서 강 위로 깔린 안개 길 */
   showFogPath(): void {
-    if (this.fog.length) return;
-    ensureFogTexture(this.scene);
+    if (this.fog || !this.scene.textures.exists(FOG_PATH)) return;
     const { x, y, length } = FERRY_FOG_PATH;
-    for (let i = 0; i < FOG_PUFFS; i++) {
-      const t = i / (FOG_PUFFS - 1);
-      // 강둑 쪽은 짙고 좁게, 강 가운데로 갈수록 넓고 엷게 퍼진다.
-      const alpha = 0.92 - t * 0.4;
-      const image = this.scene.add.image(x + t * length, y, FOG_TEXTURE)
-        .setDisplaySize(230 + t * 160, 74 + t * 40).setAlpha(alpha).setDepth(y - 2).setName('night-fog-path');
-      this.fog.push({ image, x: x + t * length, alpha, phase: i * 0.9 });
+    this.fog = this.scene.add.image(x, y, FOG_PATH).setOrigin(0, 0.62)
+      .setDisplaySize(length, 100).setAlpha(0.88).setDepth(y - 2).setName(FOG_PATH);
+    if (this.scene.textures.exists(FOG_RIPPLE)) {
+      for (const ripple of FOG_RIPPLES) {
+        this.ripples.push(this.scene.add.image(x + ripple.offset, y + ripple.yOffset, FOG_RIPPLE, 0)
+          .setDepth(y - 3).setName(FOG_RIPPLE).setVisible(false));
+      }
     }
   }
 
@@ -62,11 +83,18 @@ export class NightBellStage {
   update(now: number): void {
     this.now = now;
     this.drawBell(now - this.bellAt);
-    const fade = Math.min(1, Math.max(0, (now - this.dissolveAt) / DISSOLVE_MS));
-    const t = now / 1000;
-    for (const p of this.fog) {
-      p.image.setPosition(p.x + Math.sin(t * 0.8 + p.phase) * 10, FERRY_FOG_PATH.y + fade * 26)
-        .setAlpha(p.alpha * (1 - fade) * (0.86 + 0.14 * Math.sin(t * 1.3 + p.phase)));
+    const elapsed = now - this.dissolveAt;
+    const fade = Phaser.Math.Clamp(elapsed / DISSOLVE_MS, 0, 1);
+    this.fog?.setPosition(FERRY_FOG_PATH.x, FERRY_FOG_PATH.y + Math.sin(now / 1150) * 2 + fade * 14)
+      .setAlpha(0.88 * (1 - fade)).setVisible(fade < 1);
+    for (const [i, image] of this.ripples.entries()) {
+      const progress = (elapsed - 80 - i * RIPPLE_INTERVAL_MS) / RIPPLE_MS;
+      const visible = progress > 0 && progress < 1;
+      image.setVisible(visible);
+      if (!visible) continue;
+      const width = FOG_RIPPLES[i].width * (0.75 + 0.4 * progress);
+      image.setFrame(Math.floor(progress * RIPPLE_FRAMES)).setDisplaySize(width, width * RIPPLE_HEIGHT / RIPPLE_WIDTH)
+        .setAlpha(Math.sin(progress * Math.PI) * (0.62 - i * 0.06));
     }
   }
 

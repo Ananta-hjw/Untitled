@@ -16,6 +16,8 @@ import clerkRunFirst from '../../assets/chapter16/props/clerk-run-a.webp?url';
 import clerkRunSecond from '../../assets/chapter16/props/clerk-run-b.webp?url';
 import deliveryMap from '../../assets/chapter16/props/delivery-map.webp?url';
 import heroYoke from '../../assets/chapter16/props/hero-yoke.webp?url';
+import heroYokeStepFirst from '../../assets/chapter16/props/hero-yoke-step-a.webp?url';
+import heroYokeStepSecond from '../../assets/chapter16/props/hero-yoke-step-b.webp?url';
 import traceMap from '../../assets/chapter16/props/trace-map.webp?url';
 import windowFlower from '../../assets/chapter16/props/window-flower.webp?url';
 import footprintDetail from '../../assets/chapter16/scenes/footprint-detail.webp?url';
@@ -37,7 +39,8 @@ export const SPARROW_ART = {
   coverShadow: art('cover-shadow', coverShadow), footprints: art('footprints', footprints), wallDust: art('wall-dust', wallDust),
   clerkRunFirst: art('clerk-run-1', clerkRunFirst), clerkRunSecond: art('clerk-run-2', clerkRunSecond),
   deliveryMap: art('delivery-map', deliveryMap), traceMap: art('trace-map', traceMap),
-  heroYoke: art('hero-yoke', heroYoke), windowFlower: art('window-flower', windowFlower),
+  heroYoke: art('hero-yoke', heroYoke), heroYokeStepFirst: art('hero-yoke-step-1', heroYokeStepFirst), heroYokeStepSecond: art('hero-yoke-step-2', heroYokeStepSecond),
+  windowFlower: art('window-flower', windowFlower),
   footprintDetail: art('footprint', footprintDetail), journalFound: art('journal-found', journalFound), journalOpen: art('journal-open', journalOpen), notebook: art('notebook', notebook),
   brokenStairs: art('broken-stairs', brokenStairs), entranceClosed: art('entrance-closed', entranceClosed), entranceOpen: art('entrance-open', entranceOpen), ledge: art('ledge', ledge),
 } as const;

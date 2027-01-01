@@ -4,7 +4,7 @@ import type { GameMap, MapEnemySpawn, MapId, Point } from './maps.ts';
 
 /**
  * 여섯 탐색 능력으로 여는 숨은 굴·석실 22곳 (docs/metroidvania-design.md).
- * 곳간과 서리 바위 굴에는 전용 바닥이 있고 나머지는 공용 바닥을 쓴다. 안쪽 끝의 상자는 world/hiddenCaches.ts,
+ * 이끼 굴, 가마 뒤 곳간, 서리 바위 굴, 뜨거운 잿굴에는 전용 바닥이 있다. 안쪽 끝의 상자는 world/hiddenCaches.ts,
  * 정예 수호자가 지키는 굴은 scenes/game/encounters/HiddenCaveGuardian.ts가 맡는다.
  */
 export type HiddenCaveId =
@@ -63,7 +63,7 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
   {
     id: 'forest-cave', wall: 'forest-cracked-wall', name: '이끼 굴',
     hint: '이끼 굴 · 젖은 이끼 냄새가 고여 있다',
-    outside: { map: 'west-forest', at: { x: 270, y: 1090 } }, tint: 0xbcd3b0,
+    outside: { map: 'west-forest', at: { x: 270, y: 1090 } },
     enemies: [{ key: 'moss-statue', x: 400, y: 360 }, { key: 'moss-statue', x: 1100, y: 360 }],
   },
   {
@@ -96,7 +96,7 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
   {
     id: 'gorge-cave', wall: 'gorge-cracked-wall', name: '뜨거운 잿굴',
     hint: '뜨거운 잿굴 · 식지 않은 화산재 냄새가 감돈다',
-    outside: { map: 'pilgrim-gorge', at: { x: 2650, y: 520 } }, tint: 0xd8a88c,
+    outside: { map: 'pilgrim-gorge', at: { x: 2650, y: 520 } },
     enemies: [{ key: 'ash-roller', x: 400, y: 360 }, { key: 'cliff-hawk', x: 1100, y: 360 }],
   },
 
@@ -130,7 +130,7 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
     enemies: [{ key: 'water-magpie', x: 400, y: 360 }, { key: 'drifting-weight', x: 1100, y: 360 }],
   },
 
-  // ③ 희미한 빛 (23장 해금 · 3곳)
+  // ③ 희미한 빛 (23장 해금 · 4곳)
   {
     id: 'field-vault', wall: 'field-light-monolith', name: '고대 비석 석실',
     hint: '고대 비석 석실 · 오래된 돌벽에 희미한 글귀가 새겨져 있다',

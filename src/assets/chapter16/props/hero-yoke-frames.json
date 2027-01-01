@@ -1,0 +1,23 @@
+{
+  "yoke": {
+    "bodyHeight": 421,
+    "footX": 212,
+    "footY": 425,
+    "waterX": 337,
+    "waterY": 270
+  },
+  "yokeWalkA": {
+    "bodyHeight": 441,
+    "footX": 209,
+    "footY": 445,
+    "waterX": 339,
+    "waterY": 276
+  },
+  "yokeWalkB": {
+    "bodyHeight": 441,
+    "footX": 204,
+    "footY": 445,
+    "waterX": 338,
+    "waterY": 276
+  }
+}

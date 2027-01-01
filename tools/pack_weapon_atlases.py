@@ -45,6 +45,19 @@ def from_icon(name, guard, tip):
     return row
 
 
+def tempered_row():
+    """Align the illustrated guard and blade point to the shared weapon anchors."""
+    sword = Image.open(WEAPONS / 'tempered-sword-source.png').convert('RGBA')
+    guard, axis, tip = 340, 138, 1466
+    # Keep a little padding beyond the pointed tip and the tips of the crossguard.
+    top, bottom = axis - 137, axis + 137
+    row = Image.new('RGBA', (512, 96))
+    row.paste(sword.crop((0, top, guard, bottom)).resize((GUARD_X, 96), RESAMPLE))
+    blade_end = GUARD_X + BLADE_LENGTH
+    row.paste(sword.crop((guard, top, tip, bottom)).resize((BLADE_LENGTH, 96), RESAMPLE), (GUARD_X, 0))
+    row.paste(sword.crop((tip, top, sword.width, bottom)).resize((512 - blade_end, 96), RESAMPLE), (blade_end, 0))
+    return row
+
 def save_metadata(name, data):
     (WEAPONS / name).write_text(json.dumps(data, indent=2) + '\n')
 
@@ -98,5 +111,6 @@ if __name__ == '__main__':
         rows = [('iron-sword', base.crop((0, 0, 512, 96)), 48),
                 ('wooden-sword', base.crop((0, 96, 512, 192)), 50)]
     variants = {name: from_icon(name, *points) for name, points in ICON_POINTS.items()}
+    variants['tempered-sword'] = tempered_row()
     pack_straight(rows + [(name, row, 48) for name, row in variants.items()])
     pack_perspective(variants)

@@ -1,9 +1,10 @@
+import { paintTemperedScabbard } from '../src/entities/temperedScabbard.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { ACTION_DURATION, attackVector, dodgeFacingFor, guardFrame, heroFrame, insideAttackLane, movementFacing, parryDeflectFrame, runFrame } from '../src/entities/heroFrames.ts';
 import { PLAYER } from '../src/config.ts';
-import { paintArmorMaterials, paintBakedWeapon } from '../src/entities/armorMaterials.ts';
+import { heroArmorPalette, paintArmorMaterials, paintBakedWeapon } from '../src/entities/armorMaterials.ts';
 import { paintArmorFrame } from '../src/entities/armorPaint.ts';
 import { attackPoseTime, isAttackFollowPause } from '../src/entities/attackTiming.ts';
 
@@ -345,6 +346,12 @@ test('경갑 코트는 가드·대기 원화의 색 차이를 맞추고 주름�
   assert.ok(guard.shadow[0] < guard.coat[0]);
   assert.deepEqual(guard.skin, [248, 209, 180, 254]);
   assert.deepEqual(guard.clear, [0, 0, 0, 0]);
+  const scaleSteel = base([143, 57, 57], 'scale-steel');
+  assert.deepEqual(base([114, 60, 53], 'scale-steel').coat, scaleSteel.coat);
+  assert.ok(scaleSteel.coat[1] > scaleSteel.coat[2] && scaleSteel.coat[1] - scaleSteel.coat[0] >= 30);
+  assert.deepEqual(scaleSteel.skin, idle.skin);
+  assert.deepEqual(scaleSteel.clear, idle.clear);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(heroArmorPalette), [undefined, 'bronze', 'bronze', 'scale-steel', 'scale-steel', 'scale-steel']);
 });
 
 test('무기 일체형 시트의 칼날 재채색은 강철 칼날만 나무검·장검 색으로 바꾸고 피부·코트는 보존한다', () => {
@@ -368,6 +375,25 @@ test('무기 일체형 시트의 칼날 재채색은 강철 칼날만 나무검�
   assert.deepEqual(iron.blade, [195, 200, 208, 255], '철검은 원본 유지');
   const longS = make('long-sword');
   assert.ok(longS.blade[2] > longS.blade[0] + 15, '장검은 청은빛 광택 강조');
+  const tempered = make('tempered-sword');
+  assert.ok(tempered.blade[2] - tempered.blade[0] >= 24, '벼린 강철검의 푸른 홈');
+  assert.deepEqual(tempered.skin, iron.skin);
+  assert.deepEqual(tempered.coat, iron.coat);
+});
+
+test('벼린 강철검의 칼집은 뒷모습 원화의 드러난 가죽만 청록빛으로 칠한다', () => {
+  const width = 180, height = 170, pixels = new Uint8ClampedArray(width * height * 4);
+  const put = (x, y, color) => pixels.set(color, (y * width + x) * 4);
+  const read = (x, y) => [...pixels.subarray((y * width + x) * 4, (y * width + x + 1) * 4)];
+  put(75, 102, [73, 60, 54, 240]);
+  put(75, 103, [163, 50, 42, 255]);
+  put(60, 75, [73, 60, 54, 240]);
+  paintTemperedScabbard(pixels, width, height, 'guard-baked-back');
+  const [r, g, , alpha] = read(75, 102);
+  assert.ok(g - r > 20);
+  assert.equal(alpha, 240);
+  assert.deepEqual(read(75, 103), [163, 50, 42, 255]);
+  assert.deepEqual(read(60, 75), [73, 60, 54, 240]);
 });
 
 test('7단 뇌광 발도 전용 6컷 시트(측면·정면·뒷면 각 웅크림·잔심)는 무기 일체형 기준점과 검선을 갖춘다', () => {

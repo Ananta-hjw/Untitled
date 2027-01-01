@@ -109,6 +109,33 @@
       "h": 96,
       "originX": 0.8805970149253731,
       "originY": 0.5
+    },
+    {
+      "name": "tempered-sword-blade",
+      "x": 108,
+      "y": 384,
+      "w": 404,
+      "h": 96,
+      "originX": 0.024752475247524754,
+      "originY": 0.5
+    },
+    {
+      "name": "tempered-sword-grip",
+      "x": 0,
+      "y": 384,
+      "w": 108,
+      "h": 96,
+      "originX": 1.0925925925925926,
+      "originY": 0.5
+    },
+    {
+      "name": "tempered-sword-hilt",
+      "x": 0,
+      "y": 384,
+      "w": 134,
+      "h": 96,
+      "originX": 0.8805970149253731,
+      "originY": 0.5
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { heroArmorPalette } from '../../../entities/armorMaterials.ts';
 import type { MonsterKind } from '../../../combat/monsterTypes.ts';
 import {
   STAT_IDS, STAT_INFO, allocate, canRespec, deriveStats, pointsLeft, pointsSpent, respecCost, totalStats,
@@ -303,11 +304,15 @@ export class EconomyUi {
     host.refreshInventory();
     host.applyCharacterChange();
     const visualStage = slot === 'weapon' ? appearanceStage(result.rank) : armorAppearanceStage(economy.character.gear);
-    panel?.flashSlot?.(slot, result.appearanceChanged, Math.max(1, visualStage));
+    const current = economy.character.gear;
+    const hasNewLook = slot === 'weapon'
+      ? weaponVisualForRank(beforeGear.rank.weapon) !== weaponVisualForRank(current.rank.weapon)
+      : heroArmorPalette(armorAppearanceStage(beforeGear)) !== heroArmorPalette(armorAppearanceStage(current));
+    panel?.flashSlot?.(slot, hasNewLook, Math.max(1, visualStage));
     this.showGearPromotion(beforeGear, [slot]);
-    const look = result.appearanceChanged ? ' · 외형 해금' : '';
+    const look = hasNewLook ? ' · 외형 해금' : '';
     const visualNote = slot === 'weapon'
-      ? (result.appearanceChanged ? ` · ${weaponAppearanceLabel(result.rank)} 외형 해금!` : '')
+      ? (hasNewLook ? ` · ${weaponAppearanceLabel(result.rank)} 외형 해금!` : '')
       : result.armorStage > armorSetRank(beforeGear) ? ` · 방어구 4부위 일치 → ${rankLabel(result.armorStage)} 달성${look}!` : '';
     panel?.setStatus(`${SLOT_INFO[slot].name} ${rankLabel(result.rank)} 승급 · −${result.gold} G${visualNote}`);
   }
@@ -349,10 +354,10 @@ export class EconomyUi {
     addPercent('회피 재사용 대기', oldDerived.dodgeCooldown, newDerived.dodgeCooldown);
     const prevArmor = armorAppearanceStage(previous);
     const armor = armorAppearanceStage(gear);
-    const armorEvolved = armor > prevArmor;
-    const prevWeaponStage = appearanceStage(previous.rank.weapon);
+    const armorEvolved = heroArmorPalette(armor) !== heroArmorPalette(prevArmor);
     const weaponStage = appearanceStage(gear.rank.weapon);
-    const weaponEvolved = promoted.includes('weapon') && weaponStage > prevWeaponStage;
+    const weaponEvolved = promoted.includes('weapon')
+      && weaponVisualForRank(gear.rank.weapon) !== weaponVisualForRank(previous.rank.weapon);
     const visualStage = Math.max(weaponEvolved ? weaponStage : 0, armorEvolved ? armor : 0);
     let visual: UpgradeVisual | undefined;
     if (weaponEvolved || armorEvolved) {

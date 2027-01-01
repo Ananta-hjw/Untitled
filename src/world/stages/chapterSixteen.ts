@@ -24,6 +24,7 @@ import { LinesTable } from '../tableGames/LinesTable';
 import { RouteTable } from '../tableGames/RouteTable';
 import { SparrowTable } from '../tableGames/SparrowTable';
 import { WaterYokeStage } from '../WaterYokeStage';
+import { YOKE_ART } from '../yokeCarrier';
 import { placeFire, preloadFire } from './blizzardPass';
 import { SPARROW_ART, loadSparrowArt, placeSparrowArt, placeWaterYoke } from './chapterSixteenArt';
 import type { StageDefinition } from './MapStage';
@@ -243,7 +244,7 @@ export const GULLY_ROCKS_STAGE: StageDefinition = {
 export const WATER_YOKE_STAGE: StageDefinition = {
   id: 'water-yoke',
   active: chapterSixteenStarted,
-  preload: scene => loadSparrowArt(scene, 'heroYoke'),
+  preload: scene => loadSparrowArt(scene, ...YOKE_ART),
   create(ctx) {
     const yoke = placeWaterYoke(ctx.scene, { x: WATER_YOKE_AT.x, y: WATER_YOKE_AT.y - 34 });
     const show = () => { yoke.setVisible(waterStep(ctx.quests) === 0); };
@@ -258,7 +259,7 @@ export const WATER_YOKE_STAGE: StageDefinition = {
           ctx.callout(gold ? `${line} · 골드 +${gold}` : line);
           if (gold) ctx.grantBounty(0, gold);
           ctx.inspected('water-yoke');
-        }, visible => ctx.setHeroVisible(visible)));
+        }, { armorStage: ctx.heroArmorStage, show: visible => ctx.setHeroVisible(visible) }));
         return true;
       },
       destroy: () => yoke.destroy(),

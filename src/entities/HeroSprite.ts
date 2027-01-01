@@ -1,3 +1,4 @@
+import { heroArmorPalette } from './armorMaterials';
 import Phaser from 'phaser';
 import { HERO_BLADE_WIDTH_SCALE, HERO_HURT_FEEL } from '../config';
 import { heroHurtRecoil } from '../combat/hitFeel';
@@ -48,6 +49,7 @@ import combatSheet from '../assets/hero/academy/unarmed/player_combat.webp?url';
 import diagonalSheet from '../assets/hero/academy/unarmed/player_walk_diagonal.webp?url';
 import weaponAtlas from '../assets/hero/weapons/atlas.json';
 import weaponSheet from '../assets/hero/weapons/weapons.webp?url';
+import temperedScabbard from '../assets/hero/weapons/tempered-scabbard.webp?url';
 import perspectiveAtlas from '../assets/hero/weapons/perspective_atlas.json';
 import perspectiveSheet from '../assets/hero/weapons/perspective.png?url';
 import { weaponId, weaponLengthScale, weaponPose, type WeaponId } from './weaponPose';
@@ -55,6 +57,13 @@ import { ACTION_DURATION, attackFacingFor, cardinalPoseFacing, heroFrame, moveme
 
 export const HERO_SPRITE_HEIGHT = data.height;
 const POTION_TEXTURE = 'hero-academy-potion';
+const TEMPERED_SCABBARD = 'hero-tempered-scabbard';
+// 뒷모습 계열 원화에서 입구 기준선 끝과 기존 칼집 끝 사이의 차이(px).
+const REAR_SCABBARD_TIPS: Readonly<Record<string, readonly [number, number]>> = {
+  'walk-12': [-14, 22], 'walk-13': [-14, 24], 'walk-14': [-14, 22], 'walk-15': [-14, 24],
+  'diagonal-8': [-6, 13], 'diagonal-9': [-2, 1], 'diagonal-10': [-12, 5], 'diagonal-11': [-8, 0],
+  'diagonal-12': [7, 12], 'diagonal-13': [-13, 11], 'diagonal-14': [-9, 15], 'diagonal-15': [-12, 2],
+};
 const POTION_SIP_MS = 110;
 const POTION_LOWER_MS = 320;
 const POTION_END_MS = 510;
@@ -113,6 +122,9 @@ for (const frame of FRAMES.values()) {
 
 /** 검이 몸과 함께 그려진 자세가 있는 원화 */
 const BAKED_WEAPON_SHEETS = new Set([...ARMOR_FRAMES].filter(([, frames]) => frames.some(f => f.bakedWeapon)).map(([key]) => key));
+const REAR_SCABBARD_SHEETS = new Set([
+  'hero-academy-parry-deflect', 'hero-academy-dodge-cardinal', 'hero-academy-run',
+]);
 /** 미리 칠하는 차례: 걷고 달리고 막고 베는 그림이 먼저, 물약과 쓰러짐은 나중 */
 const PAINT_LAST = ['hero-academy-iaido', 'hero-academy-potion', 'hero-academy-death'];
 const PAINT_FIRST = [
@@ -153,8 +165,8 @@ const SHEET_URLS: Record<string, string> = {
 function heroSheet(key: string, weapon: WeaponId | null, armorStage: number): HeroSheet {
   return {
     key, frames: ARMOR_FRAMES.get(key)!, url: SHEET_URLS[key],
-    palette: armorStage >= 1 ? 'bronze' : BASE_PALETTE_SHEETS.has(key) ? 'base-match' : undefined,
-    weapon: BAKED_WEAPON_SHEETS.has(key) ? weapon : undefined,
+    palette: heroArmorPalette(armorStage) ?? (BASE_PALETTE_SHEETS.has(key) ? 'base-match' : undefined),
+    weapon: BAKED_WEAPON_SHEETS.has(key) || (weapon === 'tempered-sword' && REAR_SCABBARD_SHEETS.has(key)) ? weapon : undefined,
   };
 }
 /** 이 차림에 쓰는 그림 모두 (먼저 쓰일 것부터) */
@@ -166,7 +178,8 @@ export function heroPreviewWalkTexture(scene: Phaser.Scene, stage: number): stri
   const baseKey = 'hero-academy-walk';
   const frames = ARMOR_FRAMES.get(baseKey);
   if (!frames || !scene.textures.exists(baseKey)) return baseKey;
-  if (stage >= 1) return armorTexture(scene, { key: baseKey, frames, palette: 'bronze' });
+  const palette = heroArmorPalette(stage);
+  if (palette) return armorTexture(scene, { key: baseKey, frames, palette });
   armorTexture(scene, { key: baseKey, frames });
   const tex = scene.textures.get(baseKey);
   const f0 = FRAMES.get('walk-0');
@@ -176,7 +189,7 @@ export function heroPreviewWalkTexture(scene: Phaser.Scene, stage: number): stri
 
 /** 시온의 그림을 부르고, 입을 차림대로 칠하는 일을 맵을 불러오는 동안 먼저 시작한다. */
 export function preloadHeroSprite(scene: Phaser.Scene, weapon: string | undefined, armorStage: number): void {
-  const art = { ...SHEET_URLS, 'hero-weapons': weaponSheet, 'hero-weapons-perspective': perspectiveSheet };
+  const art = { ...SHEET_URLS, 'hero-weapons': weaponSheet, 'hero-weapons-perspective': perspectiveSheet, [TEMPERED_SCABBARD]: temperedScabbard };
   for (const [key, url] of Object.entries(art)) if (!scene.textures.exists(key)) scene.load.image(key, url);
   planArmorTextures(scene, heroSheets(weaponId(weapon), armorStage));
 }
@@ -436,7 +449,13 @@ export class HeroSprite extends Phaser.GameObjects.Container {
   private get supportHandInFront(): boolean {
     return false;
   }
+  /** 뒤쪽 이동 원화에서 칼집 몸통이 드러난 자세만 새 칼집을 겹친다. */
+  private get temperedScabbardTip(): readonly [number, number] | undefined {
+    return this.weapon === 'tempered-sword' ? REAR_SCABBARD_TIPS[this.frame?.name] : undefined;
+  }
+
   private get parts(): Phaser.GameObjects.Image[] {
+    if (this.temperedScabbardTip) return [this.image, this.weaponBack, this.supportHand, this.weaponFront];
     if ((!this.guarding || this.guardMode === 'deflect') && this.frame?.gripCover) return [this.image, this.weaponBack, this.supportHand, this.weaponFront];
     if (this.guardWeaponBehind || this.attackWeaponBehind) return [this.weaponBack, this.weaponFront, this.image, this.supportHand];
     return this.supportHandInFront ? [this.weaponBack, this.image, this.weaponFront, this.supportHand]
@@ -718,7 +737,8 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     const shatter = this.shatterPose !== undefined;
     const attacking = shatter || ((this.animation.startsWith('attack') || this.iaidoStance !== 'none') && !this.guarding);
     this.attackWeaponBehind = attacking && !shatter && this.attackFacing === 'up';
-    const order = ((!this.guarding || this.guardMode === 'deflect') && this.frame?.gripCover) ? 0
+    const sheathTip = this.temperedScabbardTip;
+    const order = sheathTip ? 4 : ((!this.guarding || this.guardMode === 'deflect') && this.frame?.gripCover) ? 0
       : (this.guardWeaponBehind || this.attackWeaponBehind) ? 1
         : this.supportHandInFront ? 2 : 3;
     if (order !== this.lastPartOrder) {
@@ -792,6 +812,15 @@ export class HeroSprite extends Phaser.GameObjects.Container {
     }
     this.weaponFront.setOrigin(frontMeta.originX, frontMeta.originY).setPosition(x, y).setRotation(rot)
       .setScale(pose.sheathed ? scale : scale * lengthScale, pose.sheathed ? scale : scale * HERO_BLADE_WIDTH_SCALE);
+    if (pose.sheathed && sheathTip) {
+      if (this.weaponBack.texture.key !== TEMPERED_SCABBARD) this.weaponBack.setTexture(TEMPERED_SCABBARD);
+      // 칼집은 코트에 붙어 움직이므로 주먹 대신 몸통의 신축 값을 따라간다.
+      const sheathX = (tip.x - base.x + sheathTip[0]) * this.image.scaleX;
+      const sheathY = (tip.y - base.y + sheathTip[1]) * this.image.scaleY;
+      this.weaponBack.setOrigin(.024, .5).setPosition(x, y).setRotation(Math.atan2(sheathY, sheathX))
+        .setDisplaySize(Math.hypot(sheathX, sheathY) * 1.01, 20 * Math.abs(this.image.scaleY)).setVisible(true);
+      return;
+    }
     const gripName = `${this.weapon}-grip`;
     const gripMeta = WEAPON_META.get(gripName)!;
     if (this.weaponBack.texture.key !== 'hero-weapons' || this.weaponBack.frame.name !== gripName) {

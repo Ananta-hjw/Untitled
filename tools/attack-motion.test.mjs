@@ -109,7 +109,7 @@ test('위쪽 콤보는 다음 공격 입력 전에 복귀 자세(5번)에 도달
 });
 
 test('원근 검은 장착 무기마다 칼날과 손잡이의 기준점이 같다', () => {
-  for (const id of ['wooden-sword', 'iron-sword', 'short-sword', 'long-sword']) {
+  for (const id of ['wooden-sword', 'iron-sword', 'short-sword', 'long-sword', 'tempered-sword']) {
     for (const angle of ['down', 'up']) {
       const name = `${id}-${angle}`;
       const blade = perspData.frames.find(f => f.name === name);

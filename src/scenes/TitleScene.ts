@@ -243,9 +243,10 @@ export class TitleScene extends Phaser.Scene {
           if (this.starting || this.confirmOpen || this.menu.isOpen || !this.scene.isActive() || !this.slotToast.active) return;
           const text = typeof reader.result === 'string' ? reader.result : '';
           const store = browserSlotStorage(targetSlot);
-          new BorrowedSave(practiceStorage(store)).end();
+          const restored = new BorrowedSave(practiceStorage(store)).end();
           const result = importGameSaveJson(store, text);
           if (!result.ok) {
+            if (restored) this.refreshSlots();
             this.showSlotToast(result.error, true);
             return;
           }

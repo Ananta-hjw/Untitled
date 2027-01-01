@@ -1,5 +1,5 @@
 /**
- * 숨은 굴 21곳과 옛 갱도의 오래된 상자. 한 번 열면 다시 채워지지 않는다. 그림과 여는 일은 world/stages/hiddenCaches.ts.
+ * 숨은 굴 22곳과 옛 갱도의 오래된 상자. 한 번 열면 다시 채워지지 않는다. 그림과 여는 일은 world/stages/hiddenCaches.ts.
  * 능력으로 여는 굴의 보상에는 골드·고유 장신구·무기/방어구 승급 재료가 포함된다(docs/metroidvania-design.md).
  * Phaser를 쓰지 않아 tools/hidden-caves.test.mjs가 직접 불러 검사한다.
  */
@@ -67,7 +67,7 @@ export const HIDDEN_CACHES: readonly HiddenCache[] = [
     line: '(끊어진 다리 너머 낡은 나루터 인장과 단단한 철광석 조각이 남아 있다.)',
   },
 
-  // ③ 희미한 빛 숨은 구역 3곳 (23장 해금)
+  // ③ 희미한 빛 숨은 구역 4곳 (23장 해금)
   {
     map: 'field-vault', at: CAVE_CACHE_AT, gold: 1200,
     items: [{ id: 'resonance-ore', count: 1 }],

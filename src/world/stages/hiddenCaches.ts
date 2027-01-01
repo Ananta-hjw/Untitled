@@ -1,4 +1,4 @@
-// 숨은 굴 21곳과 옛 갱도의 오래된 상자: 한 번 열면 내용물을 주고 열린 채로 남는다. 무엇이 들었는지는 world/hiddenCaches.ts.
+// 숨은 굴 22곳과 옛 갱도의 오래된 상자: 한 번 열면 내용물을 주고 열린 채로 남는다. 무엇이 들었는지는 world/hiddenCaches.ts.
 // 정예가 지키는 굴은 수호자를 쓰러뜨려야 상자의 봉인이 풀린다.
 import type Phaser from 'phaser';
 import closedUrl from '../../assets/chapter6/lantern-box/chest-closed.webp?url';
