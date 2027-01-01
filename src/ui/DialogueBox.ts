@@ -1,3 +1,4 @@
+import { SPARROW_ILLUSTRATIONS } from '../world/stages/chapterSixteenArt';
 import jornPortrait from '../assets/characters/jorn/dialogue-768.webp?url';
 import noraPortrait from '../assets/characters/nora/dialogue-768.webp?url';
 import sealedParcelUrl from '../assets/chapter14/parcel-sealed.webp?url';
@@ -263,6 +264,7 @@ const CHAPTER_FOURTEEN_DOCUMENTS = {
 const STORY_PANORAMA_MARGIN = 24;
 const CLAD_CLAW_ART = { key: 'stone-clad-claw-marks', url: clawMarksUrl } as const;
 const QUEST_ILLUSTRATIONS = {
+  ...SPARROW_ILLUSTRATIONS,
   'stone-clad-claw-marks': CLAD_CLAW_ART,
   'linea-symptom-journal': LINEA_SYMPTOM_JOURNAL_ART,
   'ancient-letter-copy': ANCIENT_LETTER_COPY_ART,
@@ -671,7 +673,7 @@ export class DialogueBox {
   private drawPanel(): void {
     const width = this.width || this.scene.scale.gameSize.width;
     const illustration = this.lines[this.index]?.illustration;
-    const panorama = illustration === 'rowen-homecoming' || illustration === 'graben-overlook' || illustration === 'graben-tower-view';
+    const panorama = illustration?.startsWith('chapter16-') || illustration === 'rowen-homecoming' || illustration === 'graben-overlook' || illustration === 'graben-tower-view';
     // 대화 안에 초상화 화자가 있으면 초상화 없는 화자·지문 줄에서도 창 폭을 고정해 좌우 220px 튐을 없앤다.
     const reservePortrait = this.portrait.visible || (this.hasAnyPortrait && !panorama);
     const left = MARGIN + (reservePortrait ? PORTRAIT_WIDTH : 0);
@@ -697,7 +699,7 @@ export class DialogueBox {
         || illustration === 'chapter15-stamped-order' || illustration === 'chapter15-signed-rules'
         || (illustration !== undefined && Object.hasOwn(CHAPTER_FOURTEEN_DOCUMENTS, illustration));
       const rulesBoard = illustration === 'graben-rules';
-      const panorama = illustration === 'rowen-homecoming' || illustration === 'graben-overlook' || illustration === 'graben-tower-view';
+      const panorama = illustration?.startsWith('chapter16-') || illustration === 'rowen-homecoming' || illustration === 'graben-overlook' || illustration === 'graben-tower-view';
       const gap = panorama ? STORY_PANORAMA_MARGIN : 32;
       const hasGrabenPortrait = illustration?.startsWith('graben-') && this.portrait.visible;
       const artLeft = hasGrabenPortrait ? Math.max(left, MARGIN + PORTRAIT_WIDTH + 24) : left;

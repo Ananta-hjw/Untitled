@@ -42,7 +42,7 @@ export function chapterTwoFinished(state: QuestState): boolean {
 }
 
 /** 지금 만든 마지막 메인 퀘스트(12장 메인 3 「종이 열 번 울리면」)를 마친 뒤 이어지는 메인 퀘스트가 없을 때 퀘스트 목록에 남기는 안내 */
-export const CHAPTER_END_NOTE = '◆ 15장 「반나절」 끝 · 다음 이야기는 준비 중입니다';
+export const CHAPTER_END_NOTE = '◆ 16장 「참새 세 마리」 끝 · 다음 이야기는 준비 중입니다';
 
 /** 페른의 수레: 광장의 남문 안쪽, 남문 오른쪽 기둥 위(북동쪽)의 빈 풀밭. 발 위치(아래 가운데)와 화면 너비. */
 export const FERN_CART = { ...mapPoint({ x: 1470, y: 1420 }), width: mapLength(220) };

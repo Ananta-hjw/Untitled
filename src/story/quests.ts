@@ -79,7 +79,8 @@ export type QuestId = 'ruan-training' | 'ruan-dodge' | 'ruan-parry' | 'ruan-fiel
   // 14장 메인 1·2·3과 서브 둘 (docs/story-part3.md 제14장, story/chapterFourteen.ts)
   | 'leaning-guest' | 'sun-village' | 'half-read-letter' | 'sealed-parcel' | 'ladle-and-half'
   // 15장 메인 1·2·3과 서브 둘 (docs/story-part3.md 제15장, story/chapterFifteen.ts)
-  | 'dark-beacon' | 'cellar-people' | 'three-days' | 'bent-mirror' | 'little-signaler';
+  | 'dark-beacon' | 'cellar-people' | 'three-days' | 'bent-mirror' | 'little-signaler'
+  | 'three-sparrows' | 'three-traces' | 'blocked-gully' | 'fast-letter-route' | 'water-yoke';
 
 /** 게임에서 일어나서 퀘스트 목표를 채우는 일 */
 export type QuestEvent =
@@ -122,10 +123,13 @@ export type QuestEncounter = 'village-raid' | 'mist-holdout' | 'undying-gardener
   // 12장: 현상금 게시판 첫 의뢰, 성벽 밖 야영지 두 군데의 틈, 피오와의 겨루기
   | 'bounty-hunt' | 'two-gaps' | 'pio-spar'
   // 6장 서브: 루안과의 친선 대련 (이기면 센다. 쓰러뜨리지 않는다)
-  | 'ruan-duel';
+  | 'ruan-duel' | 'rolling-slope';
 
 /** 살펴보기 지점 (story/chapterOne.ts의 SPOTS) */
 export type InspectSpot =
+  | 'sparrow-memos' | 'gully-traces' | 'gully-supper' | 'gully-follow' | 'gully-print' | 'gully-stair'
+  | 'fast-letter-route' | 'water-yoke-route'
+
   // 15장 (story/chapterFifteen.ts): cellar-knock·supper-again 말고는 퍼즐이나 놀이를 풀면 센다
   | 'dark-signal' | 'cellar-knock' | 'eye-turn' | 'supper-again' | 'three-days-road' | 'mirror-mend' | 'signal-echo'
   // 14장 (story/chapterFourteen.ts): gate-vouch·light-words·old-letters·parcel-stranger·camp-soup은 고르기 창에서 풀면 센다
@@ -4686,6 +4690,81 @@ export const QUESTS: QuestDef[] = [
       { ...line2('iris', '이리스', '같은 조잖아.'), illustration: 'chapter15-signed-rules' },
       narrate('그라벤 종탑', '멀리 종탑의 등불이 깜빡인다. 벽 그늘 너머에서 작은 불이 답한다. 짧게, 길게, 짧게. 「별일 없다」.'),
     ],
+  },
+  {
+    id: 'three-sparrows', title: '참새 세 마리', giver: 'graben-clerk', main: true, requires: 'three-days',
+    turnIn: 'iris', completeOnTarget: true,
+    objective: { label: '종탑 거리에서 하얀 샘의 편지 받기', need: 1, event: 'talk', npc: 'graben-clerk', map: 'graben-street' },
+    sections: [{ title: '하얀 샘에서 온 편지', steps: 2 }, { title: '우리만 아는 이야기', steps: 1 }],
+    steps: [
+      { label: '종탑 거리에서 하얀 샘의 편지 받기', need: 1, event: 'talk', npc: 'graben-clerk', map: 'graben-street', lines: [
+        line2('graben-clerk', '서기관', '시온 님! 하얀 샘에서 편지가 왔습니다. 종이 울리기 전에 주려고 뛰었습니다.'),
+        line2('graben-clerk', '서기관', '검사 책상에 나흘 있었습니다. 날씨와 참새 이야기뿐이라고 적혀 있습니다.'),
+      ] },
+      { label: '숙소 책상에서 참새 메모를 겹쳐 읽기', need: 1, event: 'inspect', spot: 'sparrow-memos', map: 'in-graben-barracks', reward: { xp: 4800, gold: 460 } },
+      { label: '숙소의 이리스와 이야기하기', need: 1, event: 'talk', npc: 'iris', map: 'in-graben-barracks' },
+    ],
+    offer: [], reminder: [], done: [
+      hero('살아 있어. 리네아를 보러 왔었어. 이 얘기는 우리만 알고 있자.'),
+      line2('iris', '이리스', '무슨 얘기? 난 참새밖에 못 봤는데. 일단 밥부터 먹어.'),
+    ],
+    rewardXp: 8200, rewardGold: 720, rewardItems: [{ id: 'overlaid-letter', count: 1 }],
+  },
+  {
+    id: 'three-traces', title: '세 줄이 만나는 곳', giver: 'razen', main: true, requires: 'three-sparrows',
+    turnIn: 'kairen', completeOnTarget: true,
+    objective: { label: '종탑 거리에서 라젠을 만나기', need: 1, event: 'talk', npc: 'razen', map: 'graben-street' },
+    sections: [{ title: '벽을 보는 사람', steps: 2 }, { title: '순찰 지도', steps: 2 }],
+    steps: [
+      { label: '종탑 거리에서 라젠을 만나기', need: 1, event: 'talk', npc: 'razen', map: 'graben-street', lines: [
+        line2('razen', '라젠', '새 소식은 어제 들었어. 검은 무리는 고원 가장자리에 눌러산대. 어디 있는지는 몰라.'),
+        line2('razen', '라젠', '그 벽을 밤마다 보는 사람이 있잖아. 이십 년 동안 하루도 안 빼먹고.'),
+      ] },
+      { label: '해받이 마을에서 요른의 관찰을 듣기', need: 1, event: 'talk', npc: 'jorn', map: 'sunlit-village', lines: [
+        line2('jorn', '요른', '검은 게 줄지어 벽을 탄다. 신호가 아닌 건 공책 뒷장에 적는다. 거울 밭 옆에서 펴 봐라.'),
+      ] },
+      { label: '거울 밭에서 세 흔적의 방향 맞추기', need: 1, event: 'inspect', spot: 'gully-traces', map: 'sunlit-village', reward: { xp: 5000, gold: 480 } },
+      { label: '숙소의 카이렌에게 밤 순찰 허락 받기', need: 1, event: 'talk', npc: 'kairen', map: 'in-graben-barracks' },
+    ],
+    offer: [], reminder: [], done: [
+      hero('밤에 벽 밑으로 나가야 해요. 이유는 다 말씀드리기 어려워요.'),
+      line2('kairen', '카이렌', '거짓이 아니라면 묻지 않겠습니다. 해가 뜰 때까지 밤 순찰조 하나를 비워 두겠습니다.'),
+    ],
+    rewardXp: 8600, rewardGold: 750,
+  },
+  {
+    id: 'blocked-gully', title: '막힘', giver: 'iris', main: true, requires: 'three-traces',
+    turnIn: 'kairen', completeOnTarget: true,
+    objective: { label: '벽 밑 길 모닥불에서 이리스 만나기', need: 1, event: 'inspect', spot: 'gully-supper', map: 'plateau-foot' },
+    sections: [{ title: '그늘에서 그늘로', steps: 3 }, { title: '끊긴 계단', steps: 3 }],
+    steps: [
+      { label: '벽 밑 길 모닥불에서 이리스 만나기', need: 1, event: 'inspect', spot: 'gully-supper', map: 'plateau-foot' },
+      { label: '돌 더미를 파쇄하고 마른 물골에서 검은 떼 뒤따르기', need: 1, event: 'inspect', spot: 'gully-follow', map: 'dry-gully', reward: { xp: 5200, gold: 500 } },
+      { label: '골 끝의 오래된 발자국 살피기', need: 1, event: 'inspect', spot: 'gully-print', map: 'dry-gully' },
+      { label: '구르는 비탈의 마물 물리치기', need: 1, event: 'kill', encounter: 'rolling-slope', map: 'dry-gully' },
+      { label: '끊긴 계단 첫 단의 도장 확인하기', need: 1, event: 'inspect', spot: 'gully-stair', map: 'dry-gully' },
+      { label: '이튿날 숙소에서 카이렌과 이야기하기', need: 1, event: 'talk', npc: 'kairen', map: 'in-graben-barracks' },
+    ],
+    offer: [], reminder: [], done: [
+      hero('벽에 계단이 있어요. 그라벤 도장이 찍혀 있었어요. 어디로 가는 길이에요?'),
+      line2('kairen', '카이렌', '노역장입니다. 옛길입니다. 지도에는 적지 못하게 되어 있습니다.'),
+      line2('kairen', '카이렌', '물으셨다면 답했을 겁니다. 묻지 않으신 걸 알면서도 말씀드리지 않았습니다. 이번에는 묻겠습니다.'),
+    ],
+    rewardXp: 9400, rewardGold: 800,
+  },
+  {
+    id: 'fast-letter-route', title: '반나절보다 빠른 길', giver: 'graben-clerk', requires: 'three-sparrows', completeOnTarget: true,
+    objective: { label: '종탑 거리에서 편지 여섯 통 돌리기', need: 1, event: 'inspect', spot: 'fast-letter-route', map: 'graben-street' },
+    offer: [line2('graben-clerk', '서기관', '여섯 통입니다. 같은 길목을 두 번 지나지 않으면 종이 울리기 전에 돌릴 수 있습니다.')],
+    reminder: [], done: [line2('graben-clerk', '서기관', '종이 아직 안 울렸습니다. 이 시간에 뭘 해야 하는지는 적힌 데가 없군요.')],
+    rewardXp: 3700, rewardGold: 420, rewardItems: [{ id: 'antidote-herb', count: 3 }],
+  },
+  {
+    id: 'water-yoke', title: '물 한 통 반', giver: 'hanna', requires: 'three-traces', completeOnTarget: true,
+    objective: { label: '야영지 비탈에서 두 물통 나르기', need: 1, event: 'inspect', spot: 'water-yoke-route', map: 'graben-camp' },
+    offer: [line2('hanna', '한나', '비탈에서는 박자에 맞춰 걸어 보세요. 두 통을 떠도 대개 한 통 반만 남거든요.')],
+    reminder: [], done: [line2('hanna', '한나', '어머, 그럼 풀은 오늘 굶네요.')],
+    rewardXp: 3700, rewardGold: 420, rewardGear: ['water-yoke-ring'],
   },
   {
     // 서브. 휜 거울 펴기 (닫히지 않음): 셋째 거울의 뒤판을 두드려 빛 점을 한곳에 모은다(story/mirrorMend.ts).

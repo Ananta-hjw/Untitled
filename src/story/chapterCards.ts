@@ -7,7 +7,7 @@ import type { QuestId, QuestState } from './quests.ts';
 
 export const CHAPTER_CARD_SAVE_KEY = 'untitled-rpg.chapter-cards';
 
-export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
+export type ChapterNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
 export type ChapterCardId = `start-${ChapterNumber}` | `end-${ChapterNumber}`;
 
 /** 장 끝 정리의 한 줄 */
@@ -275,6 +275,17 @@ export const CHAPTERS: readonly ChapterDef[] = [
       row('쓰러뜨린 적', '돌을 껴입는 자 · 벽을 내려온 자'),
       row('읽은 것', '반만 읽힌 편지 · 이름 없는 지침'),
       row('새로 적은 줄', '불이 꺼진 마을에는 먼저 간다'),
+    ],
+  },
+  {
+    n: 16, title: '참새 세 마리',
+    opening: ['종이 울리기 전에 편지가 왔다.', '날씨와 참새 이야기만 적힌 종이 석 장이었다.'],
+    endTitle: '막힘', closing: '지도에 막혔다고 적힌 곳에 계단이 있었다. 카이렌은 이번에는 묻기로 했다.',
+    endsWith: 'blocked-gully',
+    recap: () => [
+      row('겹쳐 읽은 말', '시아가 왔었다'),
+      row('함께 걸은 사람', '이리스'),
+      row('찾은 길', '마른 물골 · 그라벤 도장이 찍힌 끊긴 계단'),
     ],
   },
 ];

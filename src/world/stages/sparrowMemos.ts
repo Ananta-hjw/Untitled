@@ -5,7 +5,9 @@ import firstUrl from '../../assets/chapter16/sparrow-memos/memo-1.webp?url';
 import secondUrl from '../../assets/chapter16/sparrow-memos/memo-2.webp?url';
 import thirdUrl from '../../assets/chapter16/sparrow-memos/memo-3.webp?url';
 import completeUrl from '../../assets/chapter16/sparrow-memos/overlaid.webp?url';
-import { chapterFifteenDone } from '../../story/chapterFifteenSteps';
+import { chapterSixteenArtActive, chapterSixteenArtPreview, sparrowStep } from '../../story/chapterSixteenSteps';
+import { hero, say, scene as narration } from '../../story/chapterSixParts';
+import { loadSparrowArt } from './chapterSixteenArt';
 import { MEMO_ORDINALS, SparrowMemos } from '../../story/sparrowMemos';
 import { BARRACKS_DESK } from '../graben';
 import type { Interactable } from '../interactables';
@@ -23,8 +25,9 @@ const SPOT: Interactable = { id: 'story-sparrow-memos', ...BARRACKS_DESK, y: BAR
 
 export const SPARROW_MEMOS_STAGE: StageDefinition = {
   id: 'sparrow-memos',
-  active: quests => chapterFifteenDone(quests) || (import.meta.env.DEV && new URLSearchParams(location.search).has('chapter16-art')),
+  active: chapterSixteenArtActive,
   preload(scene) {
+    loadSparrowArt(scene, 'journalOpen', 'journalFound');
     loadStageImage(scene, PAPER, paperUrl);
     loadStageImage(scene, INK, inkUrl);
     PAGES.forEach((key, i) => loadStageImage(scene, key, [firstUrl, secondUrl, thirdUrl][i]!));
@@ -86,6 +89,19 @@ export const SPARROW_MEMOS_STAGE: StageDefinition = {
       options: [{ label: '편지 내려놓기', choose: () => ({ lines: [{ speaker: '시온', portrait: 'hero-neutral', text: '살아 있어. 리네아를 보러 왔었어.' }] }) }],
     });
 
+    const revelation = () => ({
+      records: 'sparrow-memos' as const,
+      lines: [
+        { ...narration('며칠 전, 하얀 샘', '창틀에 미렐이 꽂은 꽃이 이레째 시들지 않았다. 리네아가 베개 밑에서 일기장을 꺼낸다.'), illustration: 'chapter16-journal-open' as const },
+        { ...say('linea', '리네아', '꽃이 시든 날. 끈이 다시 묶인 날. 반점이 번지지 않은 날. 전부 같은 날이었어.'), illustration: 'chapter16-journal-found' as const },
+        say('linea', '리네아', '두 번 감고 끝은 안쪽으로. 그렇게 매듭을 짓는 아이는 하나밖에 없잖아.'),
+        hero('살아 있어. 리네아를 보러 왔었어.'),
+      ],
+    });
+    const solution = (): StageChoice => sparrowStep(ctx.quests) === 1 ? {
+      ...completed(), options: [{ label: '병실에서 있었던 일', choose: revelation }],
+    } : completed();
+
     const choosing = (): StageChoice => {
       drawBoard();
       return {
@@ -105,15 +121,19 @@ export const SPARROW_MEMOS_STAGE: StageDefinition = {
             done = true;
             ctx.writeSave(SAVE, 'aligned');
             desk.setTexture(COMPLETE).setDisplaySize(53, 40);
-            return { next: completed() };
+            return { next: solution() };
           } },
         ],
       };
     };
 
     return {
-      liveSpots: [SPOT],
-      choice: id => id !== SPOT.id ? undefined : done ? completed() : choosing(),
+      get liveSpots() {
+        const visible = chapterSixteenArtPreview() || (sparrowStep(ctx.quests) ?? 0) >= 1;
+        desk.setVisible(visible);
+        return visible ? [SPOT] : [];
+      },
+      choice: id => id !== SPOT.id ? undefined : done ? solution() : choosing(),
       destroy: () => { desk.destroy(); if (board) scene.textures.remove(BOARD); },
     };
   },

@@ -1,3 +1,4 @@
+import { gullyStep } from './chapterSixteenSteps.ts';
 import { forestKillCounts, forestSpawns } from './forestVoice.ts';
 import { litNightSpawns, teonFightsAlong } from './litNight.ts';
 import { chapterEightKillCounts, chapterEightSpawns } from './chapterEight.ts';
@@ -167,6 +168,7 @@ export function guestCompanion(state: QuestState, map: MapId): 'kaya' | 'bram' |
   // 6장 메인 4: 북쪽 길을 함께 지키는 테온 (story/litNight.ts)
   if (teonFightsAlong(state, map)) return 'teon';
   // 11장 메인 2: 벽 밑 길의 이리스 (story/chapterEleven.ts), 12장 메인 1·2: 이리스·브람 (story/chapterTwelve.ts)
+  if (map === 'dry-gully' && (gullyStep(state) ?? 0) >= 1 && (gullyStep(state) ?? 0) <= 4) return 'iris';
   if (irisBeside(state, map) || irisOnBounty(state, map)) return 'iris';
   if (bramInCampFight(state, map)) return 'bram';
   return undefined;

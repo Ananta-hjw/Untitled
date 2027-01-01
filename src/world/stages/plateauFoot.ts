@@ -9,6 +9,7 @@ import { SHIELD_LINE } from '../../combat/shieldLine';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import { CHAPTER_ELEVEN_FOLK, KAIREN_IN_LINE, LINE_KNIGHTS, MIRROR_SIGNAL_ID, chapterElevenNpcs, iris } from '../../story/chapterEleven';
+import { gullyStep } from '../../story/chapterSixteenSteps';
 import { patrolStep, shieldLineActive } from '../../story/chapterElevenSteps';
 import { hero } from '../../story/chapterSixParts';
 import { BOARD, FACINGS, FACING_NAMES, MIRRORS, MIRROR_ROCKS, MirrorSignal, type Cell } from '../../story/mirrorSignal';
@@ -113,7 +114,7 @@ class PlateauFoot implements PlateauFootStage {
 
   private lightFire(quests: QuestState): void {
     const step = patrolStep(quests);
-    this.fire?.setVisible(step !== undefined && step >= 2 && step <= 8);
+    this.fire?.setVisible((step !== undefined && step >= 2 && step <= 8) || (gullyStep(quests) ?? Infinity) <= 1);
   }
 
   sync(quests: QuestState): void {

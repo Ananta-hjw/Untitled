@@ -29,6 +29,7 @@ export type DialogueIllustration = GrabenIllustration | WillowQuestIllustration 
   | 'chapter14-parcel-sealed' | 'chapter14-parcel-open'
   | 'chapter14-notebook' | 'chapter14-jorn-letter' | 'chapter14-letter-desk' | 'chapter14-soup-note'
   | 'chapter15-stamped-order' | 'chapter15-signed-rules'
+  | 'chapter16-footprint' | 'chapter16-journal-open' | 'chapter16-journal-found'
   | 'linea-symptom-journal' | 'ancient-letter-copy' | 'stone-clad-claw-marks'
   | 'ruins-tablet-0' | 'ruins-tablet-1' | 'ruins-tablet-2';
 

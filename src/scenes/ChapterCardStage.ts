@@ -1,3 +1,5 @@
+import sparrowDawnUrl from '../assets/chapter16/cards/start.webp?url';
+import sparrowEndUrl from '../assets/chapter16/cards/end.webp?url';
 import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import ferryDawnUrl from '../assets/chapter2/cards/ferry-dawn.webp?url';
@@ -31,6 +33,8 @@ const CARD_ART: Partial<Record<ChapterCardId, { readonly key: string; readonly u
   'start-14': { key: 'chapter-card-graben-gate-dawn', url: gateDawnUrl },
   'end-14': { key: 'chapter-card-graben-window-dawn', url: windowDawnUrl },
   'start-15': { key: 'chapter-card-sunlit-dawn', url: villageDawnUrl },
+  'start-16': { key: 'chapter-card-sparrow-dawn', url: sparrowDawnUrl },
+  'end-16': { key: 'chapter-card-sparrow-end', url: sparrowEndUrl },
   'end-15': { key: 'chapter-card-sunlit-relief', url: villageReliefUrl },
 };
 

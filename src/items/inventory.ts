@@ -19,7 +19,7 @@ export type ItemId = 'slime-gel' | 'antidote-herb'
   | 'sia-festival-ribbon'
   | 'serena-lunch' | 'sia-pebble' | 'vernel-memo'
   // 2장 서브 퀘스트: 리네아의 편지지
-  | 'linea-letter-paper'
+  | 'linea-letter-paper' | 'overlaid-letter'
   // 2장 서브 10: 조안이 처음 깎은 작은 노
   | 'joan-oar'
   // 2장 퀘스트 13: 마르타가 되찾은 밀랍으로 빚은 귀마개 (섬에서 쓰고 기념으로 남는다)
@@ -93,6 +93,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   'sia-festival-ribbon': { id: 'sia-festival-ribbon', name: '시아의 축제 리본', description: '축제 전야에 시아가 손목에 묶어 준 하늘색 리본. "내가 묶었으니까 안 풀려."', kind: 'keepsake', sellPrice: 0 },
   'sia-pebble': { id: 'sia-pebble', name: '시아의 조약돌', description: '시아가 개울가에서 오빠 몫으로 하나 더 주워 둔 매끈한 조약돌.', kind: 'keepsake', sellPrice: 0 },
   'vernel-memo': { id: 'vernel-memo', name: '베르넬의 연구 메모', description: '들판 석판 조각에 새겨진 낯선 유적 표식을 베르넬이 옮겨 적은 쪽지. 북쪽 유적 외벽과 같은 양식이라고 한다.', kind: 'keepsake', sellPrice: 0 },
+  'overlaid-letter': { id: 'overlaid-letter', name: '겹친 편지', description: '리네아가 보낸 창가 메모 세 장. 같은 방향으로 포개면 숨은 말이 드러난다.', kind: 'keepsake', sellPrice: 0 },
   'linea-letter-paper': { id: 'linea-letter-paper', name: '리네아의 편지지', description: '리네아가 새 공책에서 떼어 준 편지지. "가는 곳마다 한 장씩 써 보내."', kind: 'keepsake', sellPrice: 0 },
   'joan-oar': { id: 'joan-oar', name: '조안의 나무 노', description: '조안이 처음 깎은 손바닥 두 뼘 길이의 노. 배는 못 젓지만, 쥐면 강이 어느 쪽으로 흐르는지 떠오른다.', kind: 'keepsake', sellPrice: 0 },
   'marta-wax-earplug': { id: 'marta-wax-earplug', name: '마르타의 밀랍 귀마개', description: '마르타가 창고에서 되찾은 노란 밀랍으로 빚은 귀마개. 안개섬에서 종소리와 그리운 목소리를 막아 주었다. 섬의 환영까지 막지는 못했다.', kind: 'keepsake', sellPrice: 0 },

@@ -270,7 +270,7 @@ export type GearId =
   // 10장 서브 「주인 잃은 짐」: 연기 속에서 길을 알려 준 방울
   | 'singed-bell'
   // 12장 「벽 안쪽의 하루」: 종탑 대장간 장신구, 피오 겨루기 유품, 현상금 게시판 완수 휘장
-  | 'graben-wall-seal' | 'pio-wood-charm' | 'graben-bounty-badge'
+  | 'graben-wall-seal' | 'pio-wood-charm' | 'graben-bounty-badge' | 'water-yoke-ring'
   // 13장: 돌탑 내기에서 받은 다림추, 고갯길 절벽 속 굴에서 찾은 목걸이
   | 'mason-plumb' | 'ice-bead-necklace'
   // 14장 서브 「봉한 꾸러미」: 라젠이 심부름 값으로 준 매듭
@@ -364,6 +364,7 @@ export const GEAR: Record<GearId, GearDef> = {
   // 10장: 불길 속에서도 소리가 맑은 방울. 팔 수 없다. 버티는 몸(방어)과 가벼운 발(민첩)을 준다.
   'singed-bell': { id: 'singed-bell', name: '그을린 방울', description: '연기 속에서 할머니가 흔들던 작은 방울. 겉은 까맣게 그을렸는데 소리는 맑다. 길을 잃은 쪽도, 찾는 쪽도 듣는다.', kind: 'accessory', stats: { def: 7, dex: 5 }, passive: { label: '정밀 패링 여유 +15ms', parryWindowBonusMs: 15 }, sellPrice: 0 },
   // 12장: 그라벤 종탑 대장간 장신구, 피오의 목검 부적, 현상금 게시판 완수 휘장
+  'water-yoke-ring': { id: 'water-yoke-ring', name: '물지게 고리', description: '물통 두 개를 버텨 낸 황동 고리. 밧줄이 닿은 자리에 홈이 패었다.', kind: 'accessory', stats: { vit: 6, def: 4 }, passive: { label: '내상 회복량 +8%', rallyRecoverBonus: 0.08 }, sellPrice: 0 },
   'graben-wall-seal': { id: 'graben-wall-seal', name: '그라벤 성벽 인장', description: '그라벤 대장장이가 성벽 문양을 작게 본떠 두드린 쇠 인장. 몸이 흔들리지 않게 받쳐 준다.', kind: 'accessory', stats: { def: 6, vit: 5 }, passive: { label: '물약 회복량 +18 HP', flaskHealBonus: 18 }, price: 720, sellPrice: 260, shop: 'graben' },
   'pio-wood-charm': { id: 'pio-wood-charm', name: '피오의 목검 부적', description: '겨루기 뒤 피오가 깎아 건넨 손가락만 한 작은 목검 부적. 받아 내는 손목이 가벼워진다.', kind: 'accessory', stats: { dex: 6, def: 4 }, passive: { label: '정밀 패링 여유 +18ms', parryWindowBonusMs: 18 }, sellPrice: 0 },
   'graben-bounty-badge': { id: 'graben-bounty-badge', name: '그라벤 현상금 휘장', description: '여섯 현상금 의뢰를 모두 끝낸 이에게 시민들이 모아 준 놋쇠 휘장. 어떤 길에서도 흔들리지 않는다.', kind: 'accessory', stats: { str: 7, dex: 7, vit: 5 }, passive: { label: '태세 붕괴 피해 +20%', staggerDamageBonus: 0.2 }, sellPrice: 0 },

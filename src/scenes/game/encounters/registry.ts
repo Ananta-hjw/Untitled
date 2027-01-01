@@ -1,3 +1,4 @@
+import { ROLLING_SLOPE } from './RollingSlope.ts';
 // 맵 id → 그 맵에서 일어나는 전투 사건 (docs/refactor-plan.md 8단계). 등록 순서대로 불린다.
 // 새 보스·버티기·습격은 GameScene을 고치지 않고 여기에 등록한다.
 import type { Enemy } from '../../../combat/Enemy';
@@ -54,6 +55,7 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'pilgrim-gorge': [WAGON_ESCORT_ENCOUNTER, KARGAS_ENCOUNTER, BOUNTY_HUNT_ENCOUNTER],
   // 11장 메인 1: 병실의 손님, 메인 2: 카이렌의 방패선, 12장 현상금
   'in-white-spring-hospice-ward': [WARD_VISITOR_ENCOUNTER],
+  'dry-gully': [ROLLING_SLOPE],
   'plateau-foot': [SHIELD_LINE_ENCOUNTER, BOUNTY_HUNT_ENCOUNTER],
   // 12장 메인 2 「두 군데의 틈」, 서브 「피오와의 겨루기」, 현상금, 브람 재대결
   'graben-camp': [TWO_GAPS_ENCOUNTER, PIO_SPAR_ENCOUNTER, BOUNTY_HUNT_ENCOUNTER, BRAM_DUEL_ENCOUNTER],

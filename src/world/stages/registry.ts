@@ -1,3 +1,6 @@
+import { SPARROW_BARRACKS_ART, SPARROW_SUPPER_STAGE, SPARROW_TRACE_STAGE, SPARROW_WARD_ART } from './sparrowTrailClues';
+import { SPARROW_GULLY_TRAIL } from './sparrowGullyTrail';
+import { SPARROW_STREET_ART, SPARROW_WATER_ART } from './sparrowSideArt';
 // 맵 id → 그 맵에서 쓰는 연출 (docs/refactor-plan.md 3-2).
 // 새 맵이나 새 장의 맵 연출은 GameScene을 고치지 않고 여기에 등록한다. 등록 순서대로 불린다.
 // 2단계부터 GameScene의 맵 분기를 하나씩 옮겨 온다. 옮긴 연출은 tools/map-smoke-browser.mjs의 MOVED_STAGES에도 적는다.
@@ -79,16 +82,16 @@ export const MAP_STAGES: StageRegistry = {
   // 9장 메인 2 「순례자 아랫길」
   'pilgrim-gorge': [GORGE_EMBERS_STAGE, PILGRIM_GORGE_STAGE, IRIS_SCOUT_ART],
   // 11장 「법이 새겨진 도시」 · 12장 「벽 안쪽의 하루」
-  'plateau-foot': [PLATEAU_FOOT_STAGE, DRY_GULLY_ENTRY_STAGE],
-  'dry-gully': [DRY_GULLY_STAGE],
+  'plateau-foot': [PLATEAU_FOOT_STAGE, DRY_GULLY_ENTRY_STAGE, SPARROW_SUPPER_STAGE],
+  'dry-gully': [DRY_GULLY_STAGE, SPARROW_GULLY_TRAIL],
   graben: [GRABEN_STAGE],
-  'in-graben-barracks': [GRABEN_BARRACKS_STAGE, SPARROW_MEMOS_STAGE],
-  'graben-street': [GRABEN_STREET_STAGE],
-  'graben-camp': [GRABEN_CAMP_STAGE],
+  'in-graben-barracks': [GRABEN_BARRACKS_STAGE, SPARROW_MEMOS_STAGE, SPARROW_BARRACKS_ART],
+  'graben-street': [GRABEN_STREET_STAGE, SPARROW_STREET_ART],
+  'graben-camp': [GRABEN_CAMP_STAGE, SPARROW_WATER_ART],
   // 13장 「받침돌 하나」와, 예전 맵의 금 간 벽 너머
   'stone-gorge': [STONE_GORGE_STAGE],
   // 14장 「반만 읽은 편지」
-  'sunlit-village': [SUNLIT_VILLAGE_STAGE, SUNLIT_RESCUE_STAGE],
+  'sunlit-village': [SUNLIT_VILLAGE_STAGE, SUNLIT_RESCUE_STAGE, SPARROW_TRACE_STAGE],
   'in-sunlit-cellar': [JORN_CELLAR_STAGE],
   'old-mine': [OLD_MINE_STAGE, HIDDEN_CACHE_STAGE],
   'forest-cave': [HIDDEN_CACHE_STAGE],
@@ -138,7 +141,7 @@ export const MAP_STAGES: StageRegistry = {
   'in-white-spring-inn': [WHITE_SPRING_INN_STAGE],
   'in-white-spring-town-hall': [WHITE_SPRING_HALL_STAGE],
   'white-spring-hospice': [WHITE_SPRING_HOSPICE_STAGE, LINEA_IN_YARD_STAGE],
-  [HOSPICE_WARD]: [HOSPICE_WARD_STAGE, LINEA_WARD_STAGE, WARD_VISITOR_STAGE, LUMIERA_WARD_ART],
+  [HOSPICE_WARD]: [HOSPICE_WARD_STAGE, LINEA_WARD_STAGE, WARD_VISITOR_STAGE, LUMIERA_WARD_ART, SPARROW_WARD_ART],
   [HOSPICE_HERB_ROOM]: [HOSPICE_HERB_ROOM_STAGE],
   [HOSPICE_PRAYER_ROOM]: [HOSPICE_PRAYER_ROOM_STAGE, PRAYER_VISITOR_STAGE],
   'spring-source': [SPRING_SOURCE_STAGE],
