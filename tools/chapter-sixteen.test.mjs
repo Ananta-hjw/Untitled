@@ -232,3 +232,9 @@ test('시온은 가는 곳마다 리네아에게 편지를 한 장씩 쓴다 (11
   }
   assert.equal(quest('three-days').done.at(-1).speaker, '그라벤 종탑', '3부는 종탑의 불로 끝난다');
 });
+
+test('카이렌은 라젠에게 값을 치르기 전까지만 라젠을 만나 보라고 한다', () => {
+  const said = step => chapterTwoDialogue('kairen', at(LINES, step)).map(l => l.text).join(' ');
+  for (const step of [0, 1]) assert.match(said(step), /라젠을 만나고/, `${step}`);
+  for (const step of [2, 3]) { assert.doesNotMatch(said(step), /라젠/, `${step}`); assert.match(said(step), /해받이 마을/, `${step}`); }
+});

@@ -198,8 +198,10 @@ export interface EncounterHost<E> {
   turnTo(at: Point, map: MapId, caption: MorningCaption): void;
   /** 적이 아닌 것(눈사태, 하겔의 기술, 진흙 아가리)이 주인공을 친다. 무적·대화 중이면 맞지 않는다. 맞았으면 true */
   groundHit(hit: GroundHit): boolean;
-  /** 주인공을 그 자리에 놓는다 (솟은 땅이 막을 때) */
+  /** 주인공을 다른 자리로 옮긴다 (다시 시작할 때). 하던 회피는 멈춘다 */
   placeHero(at: Point): void;
+  /** 기둥·불벽·솟은 땅이 주인공을 그 앞으로 밀어낸다. 하던 회피와 그 무적은 그대로 이어진다 */
+  nudgeHero(at: Point): void;
 
   // ---- 1장 마음속 수련 (encounters/MindTrial.ts)
   /** 지금 하는 도전 (마음속 수련 중이 아니면 undefined) */

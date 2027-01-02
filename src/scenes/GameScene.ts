@@ -1780,6 +1780,7 @@ export class GameScene extends Phaser.Scene {
         this.player.setDodging(false);
         this.player.placeAt(at.x, at.y);
       },
+      nudgeHero: at => this.player.placeAt(at.x, at.y),
       sound: cue => {
         if (cue === 'heavy') this.combatAudio.playHeavyImpact(true);
         else if (cue === 'frost-crack') this.combatAudio.playFrostCrack();

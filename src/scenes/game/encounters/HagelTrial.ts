@@ -131,7 +131,7 @@ export class HagelTrial implements Encounter<Enemy> {
     // 솟은 땅은 시온을 처음 있던 쪽에 붙잡아 둔다(끝을 돌아가는 것은 된다).
     if (run.wall) {
       const back = keepWallSide(run.wall, hero);
-      if (back && host.walkable(back.x, back.y)) host.placeHero(back);
+      if (back && host.walkable(back.x, back.y)) host.nudgeHero(back);
     }
     const elapsed = run.castElapsed(now);
     const spawnedWall = run.wall && run.wall.until - now > HAGEL.rise.holdMs - 230;

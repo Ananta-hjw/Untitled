@@ -364,7 +364,7 @@ test('싸움: 돌기둥을 살펴본 뒤 다가서면 깨어나고, 마지막 �
   const host = {
     mapId: NORTH_SANCTUM, quests: () => quests, hero: () => hero, heroAlive: () => true, bossWarning: () => !!warned && !present, bossPresent: () => present,
     cutscene: () => false, talking: () => false, warnBoss: (_s, _n, options) => { warned = options; }, callout() {}, shake() {}, dust() {}, walkable: () => true,
-    placeHero: at => log.push(['place', at.y]), sanctum: () => ({ wardenAsleep: on => log.push(['asleep', on]), wardenRetires: at => log.push(['retires', at.x]) }),
+    nudgeHero: at => log.push(['place', at.y]), sanctum: () => ({ wardenAsleep: on => log.push(['asleep', on]), wardenRetires: at => log.push(['retires', at.x]) }),
     vanish: () => log.push('vanish'), endBoss: () => log.push('endBoss'), record: e => log.push(['record', e.encounter]), fightOver: won => log.push(['over', won]),
   };
   const fight = PILLAR_WARDEN_ENCOUNTER.create(host);

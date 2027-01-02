@@ -49,7 +49,7 @@ export class Kargas implements Encounter<Enemy> {
     const { host } = this, hero = host.hero(), wall = this.kargas?.skillsOf('kargas')?.wall;
     if (!hero || !wall) return;
     const back = heldByWall(wall, hero);
-    if (back && host.walkable(back.x, back.y)) host.placeHero(back);
+    if (back && host.walkable(back.x, back.y)) host.nudgeHero(back);
   }
 
   hazard(enemy: Enemy, kind: HazardKind, _hit: boolean, now: number): boolean {

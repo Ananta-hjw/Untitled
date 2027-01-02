@@ -48,7 +48,7 @@ export class PillarWarden implements Encounter<Enemy> {
     const { host } = this, hero = host.hero(), pillars = this.warden?.skillsOf('pillar-warden')?.pillars;
     if (!hero || !pillars?.length) return;
     const to = pushedOut(hero, pillars);
-    if (to && host.walkable(to.x, to.y)) host.placeHero(to);
+    if (to && host.walkable(to.x, to.y)) host.nudgeHero(to);
   }
 
   hazard(enemy: Enemy, kind: HazardKind, hit: boolean, now: number): boolean {

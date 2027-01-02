@@ -32,6 +32,8 @@ export class RollingSlope implements Encounter<Enemy> {
   quietMap(): boolean { return gullyNight(this.host.quests()); }
   owns(enemy: Enemy): boolean { return this.foes.includes(enemy); }
   busy(): boolean { return !!this.run; }
+  /** 떼가 몰려오는 동안만 막는다. 무릎을 꿇고 비탈 아래로 내려오면 나가서 채비할 수 있다 */
+  exitBlock(): string | undefined { return this.run ? '비탈 위에서 짐승들이 몰려온다. 끝까지 버티자.' : undefined; }
 
   update(now: number): void {
     const { host } = this, hero = host.hero();

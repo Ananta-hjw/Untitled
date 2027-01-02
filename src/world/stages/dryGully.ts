@@ -71,10 +71,6 @@ class DryGully implements DryGullyStage {
 
   sync(quests: QuestState): void { this.show(quests); }
 
-  exitBlock(_exit: unknown, quests: QuestState): string | undefined {
-    return slopeActive(quests) ? '비탈 위에서 짐승들이 몰려온다. 끝까지 버티자.' : undefined;
-  }
-
   update(now: number, dt: number): void { this.follow?.update(now, dt * 1000); }
 
   /** 파쇄 일격이 바위 뿌리를 깎아 턱을 세운다: 구르미가 부딪힌다 */

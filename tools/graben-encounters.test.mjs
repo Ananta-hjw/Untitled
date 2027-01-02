@@ -7,6 +7,9 @@ import { TWO_GAPS_ENCOUNTER } from '../src/scenes/game/encounters/TwoGaps.ts';
 import { BOUNTY_BY_ID, BOUNTY_SAVE_KEY, parseBountySave } from '../src/story/bounties.ts';
 import { ROSTER_QUEST, TOKEN_QUEST } from '../src/story/chapterTwelveSteps.ts';
 import { GRABEN_CAMP, GRABEN_CAMP_REST_AT, TWO_GAPS_ARENA } from '../src/world/grabenCamp.ts';
+import { ROLLING_SLOPE_ENCOUNTER } from '../src/scenes/game/encounters/RollingSlope.ts';
+import { GULLY_QUEST } from '../src/story/chapterSixteenSteps.ts';
+import { DRY_GULLY, SLOPE_FIELD, SLOPE_RETRY } from '../src/world/dryGully.ts';
 import { PLATEAU_FOOT } from '../src/world/plateauFoot.ts';
 
 function fakeHost(mapId, quests) {
@@ -29,7 +32,7 @@ function fakeHost(mapId, quests) {
     fighting: enemy => enemy.character.alive,
     spawnStory: (key, x, y, level) => {
       const enemy = {
-        key, level, lastStrikeAt: undefined, wake() {},
+        key, level, lastStrikeAt: undefined, wake() {}, setContactRule() {},
         character: { x, y, alive: true, hp: 100, maxHp: 100, setScale() {}, sprite: { useBountyArt(id) { this.bountyArt = id; } } },
       };
       host.foes.push(enemy);
@@ -112,4 +115,18 @@ test('현상금: 그 마물의 공격을 받아 낸 패링만 조건으로 센�
   own.foe.character.alive = false;
   own.encounter.update(1000);
   assert.equal(own.status(), 'ready');
+});
+
+test('구르는 비탈: 떼가 몰려오는 동안만 출구가 막히고, 무릎을 꿇고 내려오면 나갈 수 있다', () => {
+  const host = fakeHost(DRY_GULLY, { [GULLY_QUEST]: { status: 'active', count: 0, step: 4 } });
+  const slope = ROLLING_SLOPE_ENCOUNTER.create(host);
+  host.at = { ...SLOPE_RETRY };
+  slope.update(0);
+  assert.equal(slope.exitBlock(), undefined, '비탈에 오르기 전');
+  host.at = { x: SLOPE_FIELD.x, y: SLOPE_FIELD.y };
+  slope.update(100);
+  assert.match(slope.exitBlock(), /끝까지 버티자/);
+  host.hp = 1;
+  slope.update(200);
+  assert.deepEqual([host.at, host.hp, slope.exitBlock()], [{ ...SLOPE_RETRY }, 300, undefined]);
 });
