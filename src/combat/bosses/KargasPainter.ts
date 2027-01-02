@@ -6,6 +6,7 @@ import { FlamePool } from '../flameArt';
 import { KARGAS, fissureLine, ringOrder, wallEnds, type FireTrail, type FireWall, type HornFire } from '../kargas';
 import type { MonsterSprite } from '../MonsterSprite';
 import { bakeTexture } from '../../world/bakedTexture';
+import { fillPoly, setQuad, strokePoly } from './paintKit';
 import type { Vec } from './BossSkills';
 import type { FireRock, KargasCast, SiphonEmber } from './KargasSkills';
 
@@ -296,12 +297,14 @@ export class KargasPainter {
     if (cast.skill === 'flurry' && cast.step === 'windup' && cast.branch === 'gore') {
       const t = Math.min(1, elapsed / K.flurry.gore.windupMs), len = 210, wide = 72;
       this.groundDirty = true;
-      const pts = this.quadPts;
-      pts[0]!.x = body.x - aim.y * wide * 0.5; pts[0]!.y = body.y + aim.x * wide * 0.5 * SQUASH;
-      pts[1]!.x = body.x + aim.y * wide * 0.5; pts[1]!.y = body.y - aim.x * wide * 0.5 * SQUASH;
-      pts[2]!.x = body.x + aim.x * len + aim.y * wide; pts[2]!.y = body.y + aim.y * len - aim.x * wide * SQUASH;
-      pts[3]!.x = body.x + aim.x * len - aim.y * wide; pts[3]!.y = body.y + aim.y * len + aim.x * wide * SQUASH;
-      g.fillStyle(0xff4030, 0.16 + 0.2 * t).fillPoints(pts as unknown as Phaser.Math.Vector2[], true);
+      const pts = setQuad(
+        this.quadPts,
+        body.x - aim.y * wide * 0.5, body.y + aim.x * wide * 0.5 * SQUASH,
+        body.x + aim.y * wide * 0.5, body.y - aim.x * wide * 0.5 * SQUASH,
+        body.x + aim.x * len + aim.y * wide, body.y + aim.y * len - aim.x * wide * SQUASH,
+        body.x + aim.x * len - aim.y * wide, body.y + aim.y * len + aim.x * wide * SQUASH,
+      );
+      fillPoly(g.fillStyle(0xff4030, 0.16 + 0.2 * t), pts, true);
       g.lineStyle(4, 0xff7050, 0.55 + 0.35 * Math.sin(now / 55)).lineBetween(body.x, body.y, body.x + aim.x * len, body.y + aim.y * len);
     }
     if (cast.skill === 'flurry' && cast.step === 'windup' && cast.branch === 'leap' && cast.leapTo) {
@@ -312,13 +315,15 @@ export class KargasPainter {
     if (cast.skill === 'charge' && (cast.step === 'windup' || cast.step === 'turn' || cast.step === 'feint')) {
       const feint = cast.step === 'feint', length = feint ? 680 : 560, wide = K.charge.ry * (feint ? 1.05 : 0.9);
       this.groundDirty = true;
-      const pts = this.quadPts;
-      pts[0]!.x = body.x - aim.y * wide; pts[0]!.y = body.y + aim.x * wide * SQUASH;
-      pts[1]!.x = body.x + aim.y * wide; pts[1]!.y = body.y - aim.x * wide * SQUASH;
-      pts[2]!.x = body.x + aim.x * length + aim.y * wide * 0.7; pts[2]!.y = body.y + aim.y * length - aim.x * wide * 0.7 * SQUASH;
-      pts[3]!.x = body.x + aim.x * length - aim.y * wide * 0.7; pts[3]!.y = body.y + aim.y * length + aim.x * wide * 0.7 * SQUASH;
+      const pts = setQuad(
+        this.quadPts,
+        body.x - aim.y * wide, body.y + aim.x * wide * SQUASH,
+        body.x + aim.y * wide, body.y - aim.x * wide * SQUASH,
+        body.x + aim.x * length + aim.y * wide * 0.7, body.y + aim.y * length - aim.x * wide * 0.7 * SQUASH,
+        body.x + aim.x * length - aim.y * wide * 0.7, body.y + aim.y * length + aim.x * wide * 0.7 * SQUASH,
+      );
       g.fillStyle(feint ? 0xffc850 : GLOW, feint ? 0.28 + 0.14 * Math.sin(now / 45) : 0.22);
-      g.fillPoints(pts as unknown as Phaser.Math.Vector2[], true);
+      fillPoly(g, pts, true);
       if (feint) this.putRing(body.x, body.y, 170, 102, GLOW, 0.7 + 0.3 * Math.sin(now / 40));
     }
     if (cast.skill === 'clash' && cast.step === 'windup') {
@@ -375,18 +380,17 @@ export class KargasPainter {
     this.groundDirty = true;
     const { from, to } = fissureLine(body, aim, arena), dx = to.x - from.x, dy = (to.y - from.y) / SQUASH, length = Math.hypot(dx, dy) || 1;
     const wide = K.fissure.halfWidth, nx = -dy / length * wide, ny = dx / length * wide * SQUASH;
-    const pts = this.quadPts;
-    const fillBand = (reach: number) => {
-      pts[0]!.x = from.x + nx; pts[0]!.y = from.y + ny;
-      pts[1]!.x = from.x + (to.x - from.x) * reach + nx; pts[1]!.y = from.y + (to.y - from.y) * reach + ny;
-      pts[2]!.x = from.x + (to.x - from.x) * reach - nx; pts[2]!.y = from.y + (to.y - from.y) * reach - ny;
-      pts[3]!.x = from.x - nx; pts[3]!.y = from.y - ny;
-      return pts as unknown as Phaser.Math.Vector2[];
-    };
+    const fillBand = (reach: number) => setQuad(
+      this.quadPts,
+      from.x + nx, from.y + ny,
+      from.x + (to.x - from.x) * reach + nx, from.y + (to.y - from.y) * reach + ny,
+      from.x + (to.x - from.x) * reach - nx, from.y + (to.y - from.y) * reach - ny,
+      from.x - nx, from.y - ny,
+    );
     const full = fillBand(1);
-    g.fillStyle(WARN, 0.16).fillPoints(full, true);
-    g.lineStyle(4, WARN, 0.6 + 0.3 * Math.sin(now / 70)).strokePoints(full, true, true);
-    g.fillStyle(HOT, 0.3).fillPoints(fillBand(t), true);
+    fillPoly(g.fillStyle(WARN, 0.16), full, true);
+    strokePoly(g.lineStyle(4, WARN, 0.6 + 0.3 * Math.sin(now / 70)), full, true, true);
+    fillPoly(g.fillStyle(HOT, 0.3), fillBand(t), true);
   }
 
   /** 바닥에 남은 불. 꺼질 때가 가까우면 사그라든다 */

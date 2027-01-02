@@ -7,7 +7,8 @@ import { interceptSpot } from '../../../entities/companion';
 import type { ArtCue } from '../../../combat/guildArts';
 import { Npc, type NpcCombatActs } from '../../../entities/Npc';
 import { isPacifist, type NpcCombatAlly } from '../../../entities/npcCombat';
-import type { SaveStorage } from '../../../entities/saveData';
+import { readSafe, writeSafe, type SaveStorage } from '../../../entities/saveData';
+import { PACIFIST_STAY_DISTANCE, fillEnemyTargets, hasAliveWithin, type CombatTargetSlot } from './fighterTargets';
 import type { GearId } from '../../../items/equipment';
 import {
   GUILD_HUNT_ID,
@@ -54,14 +55,14 @@ import {
 } from '../../../story/guild';
 import type { YardTaleId } from '../../../story/guildTales';
 import type { QuestState } from '../../../story/quests';
-import { BorrowedSave, practiceStorage } from '../../../story/borrowedSave.ts';
+import { hasBorrowedSave } from '../../../story/borrowedSave.ts';
 import { isMapId, type MapId, type Point } from '../../../world/maps.ts';
 import type { NpcDef } from '../../../world/npcs';
 import type { WalkArea } from '../../../world/walkArea';
 import type { AllySystem } from './AllySystem';
 import { GuildArts } from './GuildArts';
 
-const PACIFIST_STAY = 300;
+const PACIFIST_STAY = PACIFIST_STAY_DISTANCE;
 /** 동행이 시온의 위, 아래, 바로 뒤에 선다 */
 const PARTY_ROWS = [-1, 1, 0] as const;
 
@@ -122,7 +123,8 @@ export class GuildSystem {
   private frame?: GuildHuntFrame;
   private now = 0;
   private listeners = new Set<() => void>();
-  private readonly targetsBuf: Array<{ id: number; x: number; y: number; alive: boolean; attacking: boolean }> = [];
+  private readonly targetsBuf: CombatTargetSlot[] = [];
+  private readonly boundCanStand = (x: number, y: number): boolean => this.host.canStand(x, y);
 
   constructor(host: GuildSystemHost, devOverride = false) {
     this.host = host;
@@ -166,7 +168,7 @@ export class GuildSystem {
   }
 
   private get borrowedActive(): boolean {
-    return !!new BorrowedSave(practiceStorage(this.host.storage)).file;
+    return hasBorrowedSave(this.host.storage);
   }
 
   canOpenFromMenu(quests: QuestState = this.host.quests): boolean {
@@ -471,25 +473,8 @@ export class GuildSystem {
     if (!frame.cutscene) this.arts?.update(time, this.artists);
     const { hero, walkArea } = this.host;
     const targets = this.targetsBuf;
-    const enemies = frame.enemies;
-    targets.length = enemies.length;
-    for (let id = 0; id < enemies.length; id++) {
-      const e = enemies[id];
-      const ec = e.character;
-      const alive = ec.alive && e.state !== 'dead' && !e.untouchable;
-      const attacking = e.state === 'windup';
-      let entry = targets[id];
-      if (!entry) {
-        entry = { id, x: ec.x, y: ec.y, alive, attacking };
-        targets[id] = entry;
-      } else {
-        entry.id = id;
-        entry.x = ec.x;
-        entry.y = ec.y;
-        entry.alive = alive;
-        entry.attacking = attacking;
-      }
-    }
+    fillEnemyTargets(targets, frame.enemies);
+    const anyAlive = hasAliveWithin(targets, hero.x, hero.y, COMPANION.leash * 1.4);
 
     this.partyFighters.forEach((pf, idx) => {
       const c = pf.npc;
@@ -504,17 +489,16 @@ export class GuildSystem {
       }
       const m = GUILD_MEMBERS[pf.id];
       const pacifist = isPacifist(m.skin);
-      const anyAlive = targets.some(t => t.alive && Math.hypot(t.x - hero.x, t.y - hero.y) <= COMPANION.leash * 1.4);
       const near = pacifist
         ? anyAlive && Math.hypot(hero.x - c.x, hero.y - c.y) <= PACIFIST_STAY
-        : targets.some(t => t.alive && Math.hypot(t.x - c.x, t.y - c.y) <= NPC_COMBAT.engageRadius);
+        : hasAliveWithin(targets, c.x, c.y, NPC_COMBAT.engageRadius);
       if (near || c.fighting || c.exhausted(time)) {
         c.updateCombat(
           time,
           dt,
           targets,
           walkArea,
-          (x, y) => this.host.canStand(x, y),
+          this.boundCanStand,
           frame.acts(c, pf.damageScale),
           frame.allies(),
         );
@@ -549,10 +533,10 @@ export class GuildSystem {
   }
 
   private readRaw(): string | null {
-    try { return this.host.storage?.getItem(GUILD_SAVE_KEY) ?? null; } catch { return null; }
+    return readSafe(this.host.storage, GUILD_SAVE_KEY);
   }
 
   private persist(): void {
-    try { this.host.storage?.setItem(GUILD_SAVE_KEY, serializeGuild(this.state)); } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
+    writeSafe(this.host.storage, GUILD_SAVE_KEY, serializeGuild(this.state));
   }
 }

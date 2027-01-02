@@ -35,7 +35,7 @@ export class CeilingHold implements Encounter<Enemy> {
     const { host } = this;
     if (this.over || !ceilingHeld(host.quests()) || !host.heroAlive() || host.talking() || host.cutscene() || host.traveling()) return;
     if (this.rescueCount !== undefined) {
-      if (!host.mine()?.evacuating) this.finish(this.rescueCount);
+      if (!host.stage('mine')?.evacuating) this.finish(this.rescueCount);
       return;
     }
     if (!this.run) {
@@ -68,7 +68,7 @@ export class CeilingHold implements Encounter<Enemy> {
 
   private show(run: CeilingHoldRun, count: number): void {
     this.view = { opened: run.opened, strain: count / CEILING_HOLD.limit, strike: stone => this.strike(stone) };
-    this.host.mine()?.ceiling(this.view);
+    this.host.stage('mine')?.ceiling(this.view);
   }
 
   private play(event: CeilingEvent, now: number): void {
@@ -103,12 +103,12 @@ export class CeilingHold implements Encounter<Enemy> {
       host.callout(`결이 끊긴 돌이었다! 천장이 흔들린다 (셈 +${CEILING_HOLD.wrongBeats})`);
       return;
     }
-    host.mine()?.collapse(index, now);
+    host.stage('mine')?.collapse(index, now);
     host.shake(360, 0.009);
     host.flash(0xfff0c8, 0.25, 220);
     if (result === 'out') {
       this.rescueCount = count;
-      host.mine()?.evacuate(now);
+      host.stage('mine')?.evacuate(now);
       this.cleanup();
       host.callout('이리스: 뚫렸다! 다친 분부터!');
       return;
@@ -150,7 +150,7 @@ export class CeilingHold implements Encounter<Enemy> {
     this.clearFoes();
     this.host.setHeroFloor(0);
     this.host.hideBossBar();
-    this.host.mine()?.ceiling(undefined);
+    this.host.stage('mine')?.ceiling(undefined);
   }
 }
 

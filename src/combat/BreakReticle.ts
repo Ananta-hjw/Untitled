@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { strokePoly } from './bosses/paintKit';
 
 /** 조준 표식을 띄울, 태세가 무너진 적 */
 export interface ReticleTarget {
@@ -59,7 +60,7 @@ export class BreakReticle {
       corners[i]!.x = x + Math.cos(a) * size;
       corners[i]!.y = y + Math.sin(a) * size;
     }
-    g.lineStyle(2.4, inner, 0.95).strokePoints(corners as unknown as Phaser.Math.Vector2[], true);
+    strokePoly(g.lineStyle(2.4, inner, 0.95), corners, true);
     if (!inRange) return;
     // 닿는 거리 안이면 네 방향 잠금 눈금
     g.fillStyle(color, 0.85).fillCircle(x, y, 4.2);

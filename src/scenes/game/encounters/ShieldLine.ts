@@ -41,7 +41,7 @@ export class ShieldLine implements Encounter<Enemy> {
     for (const event of run.step(now, hero, left)) this.play(event, now, hero);
     if (!this.run) return;
     const elapsed = now - run.phaseAt;
-    host.shields()?.line({
+    host.stage('shields')?.line({
       mark: run.mark, order: run.mark ? run.round.order : undefined, urgency: run.phase === 'call' ? Math.min(1, elapsed / run.round.callMs) : run.phase === 'rush' ? 1 : 0,
       rush: run.phase === 'rush' ? Math.min(1, elapsed / run.rushMs) : undefined,
     }, now);
@@ -50,7 +50,7 @@ export class ShieldLine implements Encounter<Enemy> {
 
   heroDown(): void {
     this.host.hideBossBar();
-    this.host.shields()?.line(undefined, this.host.now());
+    this.host.stage('shields')?.line(undefined, this.host.now());
     this.run = undefined;
   }
 
@@ -87,7 +87,7 @@ export class ShieldLine implements Encounter<Enemy> {
       if (host.fighting(foe) && distance <= best) { nearest = foe; best = distance; }
     }
     if (nearest) {
-      host.shields()?.cut?.(now);
+      host.stage('shields')?.cut?.(now);
       host.allyBlow('kairen', nearest, SHIELD_LINE.scales.damage, '저울 베기');
     }
   }
@@ -96,7 +96,7 @@ export class ShieldLine implements Encounter<Enemy> {
     const { host } = this;
     this.run = undefined;
     host.hideBossBar();
-    host.shields()?.line(undefined, host.now());
+    host.stage('shields')?.line(undefined, host.now());
     host.liftArena();
     host.record({ type: 'kill', map: host.mapId, encounter: 'shield-line' });
     host.callout('먼지가 가라앉는다 · 방패선이 버텼다');

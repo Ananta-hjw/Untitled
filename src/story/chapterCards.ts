@@ -3,6 +3,7 @@
 // 어느 카드를 언제 보일지, 무엇을 적을지는 여기서만 정한다. 장면(scenes/ChapterCardStage.ts)은 받은 글을 그리기만 한다.
 // 정리 줄은 이미 저장된 값(퀘스트, 렌의 외상값, 브람과의 결투, 모닥불 대답)만 읽는다.
 // Phaser 없이 tools/chapter-cards.test.mjs로 확인한다. 글에는 이오르하·균열·공허·태초와 아직 드러나지 않은 이름을 쓰지 않는다.
+import { parseIdSet, serializeIdSet } from '../save/safeJson.ts';
 import type { QuestId, QuestState } from './quests.ts';
 
 export const CHAPTER_CARD_SAVE_KEY = 'untitled-rpg.chapter-cards';
@@ -357,17 +358,12 @@ export function loadChapterSeen(raw: string | null, quests: QuestState, hasProgr
   return { seen: parseChapterSeen(raw), write: false };
 }
 
+const CHAPTER_CARD_ID_SET = new Set<string>(CHAPTER_CARD_IDS);
+
 export function parseChapterSeen(raw: string | null): Set<ChapterCardId> {
-  if (!raw) return new Set();
-  try {
-    const data = JSON.parse(raw) as { seen?: unknown };
-    const ids = new Set<string>(CHAPTER_CARD_IDS);
-    return new Set(Array.isArray(data.seen) ? data.seen.filter((id): id is ChapterCardId => typeof id === 'string' && ids.has(id)) : []);
-  } catch {
-    return new Set();
-  }
+  return parseIdSet<ChapterCardId>(raw, CHAPTER_CARD_ID_SET, 'seen');
 }
 
 export function serializeChapterSeen(seen: ReadonlySet<ChapterCardId>): string {
-  return JSON.stringify({ seen: CHAPTER_CARD_IDS.filter(id => seen.has(id)) });
+  return serializeIdSet(seen, CHAPTER_CARD_IDS, 'seen');
 }

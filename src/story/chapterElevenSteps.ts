@@ -1,4 +1,4 @@
-import { questStep } from './chapterSixParts.ts';
+import { questStep, stepBetween as between } from './chapterSixParts.ts';
 import type { QuestState } from './quests.ts';
 
 /**
@@ -18,8 +18,6 @@ export const patrolStep = (state: QuestState): number | undefined => questStep(s
 export const gateStep = (state: QuestState): number | undefined => questStep(state, GATE_QUEST);
 /** 서브 「할머니의 답장」: 0 석공 · 1 돌 글자 맞추기 · 2 석공 */
 export const replyStep = (state: QuestState): number | undefined => questStep(state, REPLY_QUEST);
-
-const between = (step: number | undefined, from: number, to = from): boolean => step !== undefined && step >= from && step <= to;
 
 export const chapterElevenDone = (state: QuestState): boolean => gateStep(state) === Infinity;
 /** 모두 잠든 병실의 밤 (물병을 채우러 간 때부터 낯선 이가 물러날 때까지) */

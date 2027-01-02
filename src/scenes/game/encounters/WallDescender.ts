@@ -89,7 +89,7 @@ export class WallDescender implements Encounter<Enemy> {
     const { host } = this, skills = boss.skillsOf('wall-descender');
     if (!skills) return;
     if (skills.lampLit !== this.lit) {
-      host.shutter()?.beacon(this.lit = skills.lampLit);
+      host.stage('shutter')?.beacon(this.lit = skills.lampLit);
       if (this.lit) host.callout('요른: 불 켠다!');
     }
     const cast = skills.casting as WallCast | undefined;
@@ -115,7 +115,7 @@ export class WallDescender implements Encounter<Enemy> {
   private release(): void {
     this.boss = undefined;
     this.plungeDodgedAt = -Infinity;
-    if (this.lit) this.host.shutter()?.beacon(this.lit = false);
+    if (this.lit) this.host.stage('shutter')?.beacon(this.lit = false);
     this.gravityPose.ready();
   }
 }

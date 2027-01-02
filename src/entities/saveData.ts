@@ -22,6 +22,31 @@ export interface SaveStorage {
   removeItem(key: string): void;
 }
 
+/** 저장소가 막혀 있거나 용량이 찼을 때도 예외를 던지지 않는 읽기·쓰기·지우기 */
+export function readSafe(storage: SaveStorage | undefined, key: string): string | null {
+  try { return storage?.getItem(key) ?? null; } catch { return null; }
+}
+
+export function writeSafe(storage: SaveStorage | undefined, key: string, value: string): boolean {
+  try {
+    if (!storage) return false;
+    storage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function removeSafe(storage: SaveStorage | undefined, key: string): boolean {
+  try {
+    if (!storage) return false;
+    storage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 interface SaveFile {
   version: number;
   level: number;

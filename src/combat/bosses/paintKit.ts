@@ -6,6 +6,29 @@ export const WARN_RING = 'clad-ring-tex';
 export const WARN_DISC = 'clad-disc-tex';
 const SIZE = 160;
 
+export function fillPoly(g: Phaser.GameObjects.Graphics, pts: ReadonlyArray<{ readonly x: number; readonly y: number }>, close = false): Phaser.GameObjects.Graphics {
+  return g.fillPoints(pts as unknown as Phaser.Math.Vector2[], close);
+}
+
+export function strokePoly(g: Phaser.GameObjects.Graphics, pts: ReadonlyArray<{ readonly x: number; readonly y: number }>, close = false, closePath = false): Phaser.GameObjects.Graphics {
+  return g.strokePoints(pts as unknown as Phaser.Math.Vector2[], close, closePath);
+}
+
+/** 4개 꼭짓점 버퍼에 방향성 사다리꼴/직사각형 좌표를 채워 돌려준다. */
+export function setQuad(
+  pts: Array<{ x: number; y: number }>,
+  x0: number, y0: number,
+  x1: number, y1: number,
+  x2: number, y2: number,
+  x3: number, y3: number,
+): Array<{ x: number; y: number }> {
+  pts[0]!.x = x0; pts[0]!.y = y0;
+  pts[1]!.x = x1; pts[1]!.y = y1;
+  pts[2]!.x = x2; pts[2]!.y = y2;
+  pts[3]!.x = x3; pts[3]!.y = y3;
+  return pts;
+}
+
 /** 예고 고리와 그림자 원반을 굽는 걸음 (한 걸음에 한 장) */
 export const warnArt = (textures: Phaser.Textures.TextureManager): Array<() => void> => [
   () => bakeTexture(textures, WARN_RING, SIZE, SIZE, pen => {

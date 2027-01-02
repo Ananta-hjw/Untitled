@@ -50,12 +50,19 @@ export const GUILD_MEMBER_SPOTS: readonly Point[] = [
 /** 본편으로 돌아가는 출입문(마당 남쪽 오른편) */
 export const GUILD_EXIT_SPOT: Point = { x: 1220, y: 1490 };
 
+/** 건물 그리기 기준 좌표 (무대 그림과 충돌 상자가 같은 좌표를 공유한다) */
+export const GUILD_BUILDING_POS = {
+  hall: { x: GUILD_STATION_POS.hall.x, y: 890 },
+  smithy: { x: 1070, y: 1080 },
+  quarters: { x: 1970, y: 1080 },
+} as const;
+
 /** 시설 부스·중앙 조형물의 최소 충돌 (시온이 겹쳐 서지 않게) */
 export const GUILD_TOWN_OBSTACLES = [
-  { x: 1520, y: 1185, rx: 56, ry: 32 },
-  { x: 1520, y: 900, rx: 140, ry: 42 },
-  { x: 1070, y: 1080, rx: 76, ry: 40 },
-  { x: 1970, y: 1080, rx: 76, ry: 40 },
+  { x: GUILD_DECOR_POS.center[0].x, y: GUILD_DECOR_POS.center[0].y - 15, rx: 56, ry: 32 },
+  { x: GUILD_BUILDING_POS.hall.x, y: GUILD_BUILDING_POS.hall.y + 10, rx: 140, ry: 42 },
+  { x: GUILD_BUILDING_POS.smithy.x, y: GUILD_BUILDING_POS.smithy.y, rx: 76, ry: 40 },
+  { x: GUILD_BUILDING_POS.quarters.x, y: GUILD_BUILDING_POS.quarters.y, rx: 76, ry: 40 },
 ] as const;
 
 export const GUILD_TOWN_MAP: GameMap = {

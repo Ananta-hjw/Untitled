@@ -1,6 +1,6 @@
 // 별채 길드 터의 마당 그림: 바닥, 시설 네 채, 꾸미기 슬롯, 중앙 장식의 움직임.
 // 낮의 마당(guildTown.ts)과 습격의 밤(guildNight.ts)이 함께 쓴다.
-import { GUILD_CENTER, GUILD_DECOR_POS, GUILD_EXIT_SPOT, GUILD_STATION_POS, GUILD_TOWN_BOUNDS } from '../guildTown';
+import { GUILD_BUILDING_POS, GUILD_CENTER, GUILD_DECOR_POS, GUILD_EXIT_SPOT, GUILD_STATION_POS, GUILD_TOWN_BOUNDS } from '../guildTown';
 import { guildRankForXp, patchStage, type GuildSave } from '../../story/guild';
 
 /** 마당 바닥의 색. 밝은 모래색은 밤 그늘을 덮어도 잿빛으로 떠 보여 밤에는 푸른 돌빛으로 깐다. */
@@ -126,8 +126,7 @@ export class GuildYardArt {
   }
 
   private drawHall(g: Phaser.GameObjects.Graphics, level: number): void {
-    const x = GUILD_STATION_POS.hall.x;
-    const y = 890;
+    const { x, y } = GUILD_BUILDING_POS.hall;
     const roofColor = level >= 3 ? 0x2c4b75 : level === 2 ? 0x3f5e4d : 0x7c462e;
     const trim = level >= 3 ? 0xf0cb85 : level === 2 ? 0xd9c28c : 0xa5845e;
     const halfW = 112 + (level - 1) * 20;
@@ -155,8 +154,7 @@ export class GuildYardArt {
   }
 
   private drawSmithy(g: Phaser.GameObjects.Graphics, level: number): void {
-    const x = 1070;
-    const y = 1080;
+    const { x, y } = GUILD_BUILDING_POS.smithy;
     const roof = level >= 3 ? 0x553b32 : level === 2 ? 0x6b4534 : 0x7b563c;
     g.fillStyle(0x1f1710, 0.28).fillEllipse(x, y + 36, 176, 40);
     g.fillStyle(0x8e8378).fillRoundedRect(x - 74, y - 24, 148, 60, 6);
@@ -174,8 +172,7 @@ export class GuildYardArt {
   }
 
   private drawQuarters(g: Phaser.GameObjects.Graphics, level: number): void {
-    const x = 1970;
-    const y = 1080;
+    const { x, y } = GUILD_BUILDING_POS.quarters;
     const roof = level >= 3 ? 0x35645b : level === 2 ? 0x467355 : 0x6f7f50;
     g.fillStyle(0x1f1710, 0.28).fillEllipse(x, y + 36, 176, 40);
     g.fillStyle(0xe5d7be).fillRoundedRect(x - 72, y - 28, 144, 64, 8);

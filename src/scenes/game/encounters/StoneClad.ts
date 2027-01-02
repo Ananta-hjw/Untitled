@@ -58,7 +58,7 @@ export class StoneClad implements Encounter<Enemy> {
       },
       spawned: enemy => {
         this.clad = enemy;
-        host.hill()?.hillRises(true);
+        host.stage('hill')?.hillRises(true);
         const skills = enemy.skillsOf('stone-clad');
         if (skills) skills.arena = STONE_CLAD_ARENA;
       },

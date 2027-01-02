@@ -281,12 +281,12 @@ function fakeHost(mapId, quests, options = {}) {
     startMistHoldout: (now, events) => host.holdoutStart?.(now, events),
     failMistHoldout: failure => host.failures.push(failure),
     releaseCocoons: () => { host.cocoonsReleased = true; },
-    gardenSkills: () => ({
+    stage: key => key === 'gardenSkills' ? ({
       failedHeal: mouths => host.skills.push(`heal ${mouths.length}`),
       splash: () => host.skills.push('splash'),
       pillar: () => host.skills.push('pillar'),
       collapse: () => host.skills.push('collapse'),
-    }),
+    }) : undefined,
   };
   return host;
 }
@@ -390,7 +390,7 @@ test('천장이 버티는 동안: 장면이 닫히면 이미 사라진 적을 �
   const host = fakeHost('old-mine', state);
   const calls = [];
   Object.assign(host, {
-    fightGuide: () => false, heroHealth: () => ({ hp: 100, maxHp: 100 }), mine: () => undefined, holdoutBar() {}, sound() {},
+    fightGuide: () => false, heroHealth: () => ({ hp: 100, maxHp: 100 }), stage: () => undefined, holdoutBar() {}, sound() {},
     setHeroFloor: hp => calls.push(hp), vanish() { throw new Error('장면이 닫힐 때 적을 치우면 안 된다'); },
     fighting: () => true, spawnStory: () => ({ wake() {}, character: { alive: true, x: 0, y: 0 } }),
   });
@@ -411,7 +411,7 @@ function escapeHost(step, hero) {
   const host = fakeHost('reed-swamp', tongueState(step), { hero });
   const seen = { views: [], hits: [], floor: undefined };
   Object.assign(host, {
-    swamp: () => ({ escape: view => seen.views.push(view) }),
+    stage: key => key === 'swamp' ? ({ escape: view => seen.views.push(view) }) : undefined,
     setHeroFloor: hp => { seen.floor = hp; },
     groundHit: hit => { seen.hits.push(hit); return host.open !== false; },
   });

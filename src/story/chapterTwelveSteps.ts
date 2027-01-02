@@ -1,4 +1,4 @@
-import { questStep } from './chapterSixParts.ts';
+import { questStep, stepBetween as between } from './chapterSixParts.ts';
 import type { QuestState } from './quests.ts';
 
 /**
@@ -21,8 +21,6 @@ export const curfewStep = (state: QuestState): number | undefined => questStep(s
 export const sockStep = (state: QuestState): number | undefined => questStep(state, SOCK_QUEST);
 /** 서브 2 「피오와의 겨루기」: 0 목검 받아내기 · 1 피오 */
 export const pioSparStep = (state: QuestState): number | undefined => questStep(state, PIO_SPAR_QUEST);
-
-const between = (step: number | undefined, from: number, to = from): boolean => step !== undefined && step >= from && step <= to;
 
 export const chapterTwelveStarted = (state: QuestState): boolean => tokenStep(state) !== undefined;
 export const chapterTwelveDone = (state: QuestState): boolean => curfewStep(state) === Infinity;

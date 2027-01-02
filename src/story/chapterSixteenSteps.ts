@@ -1,4 +1,4 @@
-import { questStep } from './chapterSixParts.ts';
+import { questStep, stepBetween as between } from './chapterSixParts.ts';
 import type { QuestState } from './quests.ts';
 
 /**
@@ -21,8 +21,6 @@ export const gullyStep = (state: QuestState): number | undefined => questStep(st
 export const routeStep = (state: QuestState): number | undefined => questStep(state, ROUTE_QUEST);
 /** 서브 「물 한 통 반」: 0 물통 지고 오르기 · 1 한나 */
 export const waterStep = (state: QuestState): number | undefined => questStep(state, WATER_QUEST);
-
-const between = (step: number | undefined, from: number, to = from): boolean => step !== undefined && step >= from && step <= to;
 
 export const chapterSixteenStarted = (state: QuestState): boolean => sparrowStep(state) !== undefined;
 export const chapterSixteenDone = (state: QuestState): boolean => gullyStep(state) === Infinity;

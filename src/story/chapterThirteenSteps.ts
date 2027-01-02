@@ -1,4 +1,4 @@
-import { questStep } from './chapterSixParts.ts';
+import { questStep, stepBetween as between } from './chapterSixParts.ts';
 import type { QuestState } from './quests.ts';
 
 /**
@@ -18,8 +18,6 @@ export const keystoneStep = (state: QuestState): number | undefined => questStep
 export const wearerStep = (state: QuestState): number | undefined => questStep(state, WEARER_QUEST);
 /** 서브 「돌탑 내기」: 0 돌탑 쌓기 · 1 늙은 석공 */
 export const towerStep = (state: QuestState): number | undefined => questStep(state, TOWER_QUEST);
-
-const between = (step: number | undefined, from: number, to = from): boolean => step !== undefined && step >= from && step <= to;
 
 export const chapterThirteenStarted = (state: QuestState): boolean => knockStep(state) !== undefined;
 export const chapterThirteenDone = (state: QuestState): boolean => wearerStep(state) === Infinity;

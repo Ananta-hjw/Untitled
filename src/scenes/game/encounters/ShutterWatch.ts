@@ -68,7 +68,7 @@ export class ShutterWatch implements Encounter<Enemy> {
     if (!run) return;
     this.showClimbers(run.open, hero, now);
     const word = lightWord(SHUTTER.words[run.word]!);
-    host.shutter()?.shutter({ open: run.open, left: run.left(now) / this.phaseMs, beats: word.beats.map(b => b === 'l'), sent: run.sent, danger: run.danger(now) });
+    host.stage('shutter')?.shutter({ open: run.open, left: run.left(now) / this.phaseMs, beats: word.beats.map(b => b === 'l'), sent: run.sent, danger: run.danger(now) });
     host.holdoutBar(run.progress, '덧문이 열리는 동안',
       `「${word.text}」 ${beatText(word.beats)} · 등불 흔들림 ${run.touches}/${SHUTTER.maxTouches}`, ShutterWatchRun.marks);
   }
@@ -110,7 +110,7 @@ export class ShutterWatch implements Encounter<Enemy> {
         for (let i = 0; i < event.count; i++) {
           const at = LANDINGS[this.seq++ % LANDINGS.length]!;
           this.incoming.push({ id: `climber-${this.seq}`, at, landAt: now + CLIMBER_DESCENT_MS });
-          host.shutter()?.climberMotion?.('descent', at, now);
+          host.stage('shutter')?.climberMotion?.('descent', at, now);
         }
         break;
       case 'open':
@@ -126,7 +126,7 @@ export class ShutterWatch implements Encounter<Enemy> {
         // 불에 덴 놈은 벽으로 튕겨 나간다. 다음에 덧문이 열릴 때 다시 채운다.
         const foe = this.foes.find(f => f.id === event.id);
         if (foe) {
-          host.shutter()?.climberMotion?.('recoil', foe.enemy.character, now);
+          host.stage('shutter')?.climberMotion?.('recoil', foe.enemy.character, now);
           host.vanish(foe.enemy);
         }
         host.dust(SIGNAL_STAND.x, SIGNAL_STAND.y, 14, now, 90);
@@ -183,8 +183,8 @@ export class ShutterWatch implements Encounter<Enemy> {
     for (const { enemy } of this.foes) if (host.fighting(enemy)) host.vanish(enemy);
     this.foes.length = 0;
     this.incoming.length = 0;
-    host.shutter()?.clearClimberDescents?.();
-    host.shutter()?.shutter(undefined);
+    host.stage('shutter')?.clearClimberDescents?.();
+    host.stage('shutter')?.shutter(undefined);
     host.hideBossBar();
     host.liftArena();
   }

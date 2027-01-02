@@ -49,7 +49,7 @@ export class HillStirs implements Encounter<Enemy> {
   private rise(): void {
     const { host } = this;
     host.clearMapFoes();
-    host.hill()?.hillWakes();
+    host.stage('hill')?.hillWakes();
     host.warnBoss([{ key: 'stone-clad', ...HILL, level: STONE_CLAD.level, boss: true, midBoss: 'stone-clad' }], '움직이는 돌 언덕', {
       arena: STONE_CLAD_ARENA,
       rise: true,
@@ -59,7 +59,7 @@ export class HillStirs implements Encounter<Enemy> {
       spawned: enemy => {
         this.hill = enemy;
         this.until = host.now() + HILL_STIRS.lastMs;
-        host.hill()?.hillRises(true);
+        host.stage('hill')?.hillRises(true);
         host.setHeroFloor(Math.ceil(host.heroHealth().maxHp * HILL_STIRS.heroFloor));
         const skills = enemy.skillsOf('stone-clad');
         if (skills) {
@@ -83,7 +83,7 @@ export class HillStirs implements Encounter<Enemy> {
       host.setHeroFloor(0);
       host.endBoss();
       if (hill) host.vanish(hill);
-      host.hill()?.hillRises(false);
+      host.stage('hill')?.hillRises(false);
       host.healHero?.();
       host.record({ type: 'kill', map: host.mapId, encounter: 'hill-stirs' });
       host.turnTo(BACK_AT, STONE_GORGE, { title: '잠시 뒤', sub: '바위 협곡 · 막아 둔 옛 갱도 앞' });

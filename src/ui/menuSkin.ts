@@ -7,7 +7,8 @@ export const MENU_COLOR = {
   faint: '#a39886',
   danger: '#f5afa0',
 };
-const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+export const UI_FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+const FONT = UI_FONT;
 type ButtonTone = 'quiet' | 'primary' | 'selected' | 'disabled' | 'danger';
 const BUTTON_SKINS: Record<ButtonTone, [number, number, string]> = {
   primary: [0xe4be79, 0xf3d69e, '#241a13'],
@@ -55,4 +56,25 @@ export function drawMenuFrame(g: Phaser.GameObjects.Graphics, x: number, y: numb
 export function drawMenuCard(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, selected = false) {
   g.fillStyle(selected ? 0x342a20 : 0x25211d).fillRoundedRect(x, y, w, h, 10);
   g.lineStyle(1, selected ? 0xc59c5c : 0x493d31).strokeRoundedRect(x, y, w, h, 10);
+}
+
+export function placeCardGrid(
+  g: Phaser.GameObjects.Graphics,
+  buttons: ReadonlyArray<Phaser.GameObjects.Text>,
+  x: number,
+  y: number,
+  w: number,
+  options: { columns?: number; gap?: number; rowStep?: number; height?: number; tone?: ButtonTone } = {},
+): void {
+  const columns = options.columns ?? 2;
+  const gap = options.gap ?? 14;
+  const rowStep = options.rowStep ?? 76;
+  const height = options.height ?? 60;
+  const tone = options.tone ?? 'quiet';
+  const cardW = (w - 48 - gap * (columns - 1)) / columns;
+  buttons.forEach((button, index) => {
+    const column = index % columns;
+    const row = Math.floor(index / columns);
+    placeMenuButton(g, button, x + 24 + cardW / 2 + column * (cardW + gap), y + row * rowStep, cardW, height, tone);
+  });
 }

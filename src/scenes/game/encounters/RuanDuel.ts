@@ -1,6 +1,7 @@
 // 6장 서브 「돌아온 제자의 검」의 친선 대련 (story/returnedSword.ts, combat/ruanDuel.ts).
 // 수련장의 루안에게 말을 걸어 시작한다. 둘 다 체력 20% 아래로는 떨어지지 않고, 이기면 퀘스트가 넘어간다. 지면 다시 걸 수 있다.
-import { duelFloor, duelOutcome, heroDuelFloor, type DuelOutcome } from '../../../combat/bramDuel.ts';
+import { type DuelOutcome } from '../../../combat/bramDuel.ts';
+import { DuelSession } from './duelSession.ts';
 import { RUAN_ARENA, RUAN_DUEL, ruanDeflects } from '../../../combat/ruanDuel.ts';
 import type { Enemy } from '../../../combat/Enemy';
 import { questStep } from '../../../story/chapterSixParts.ts';
@@ -13,8 +14,7 @@ export class RuanDuel implements Encounter<Enemy> {
   /** 대화 끝에 대련을 골랐을 때 루안이 서 있던 자리 (경고가 뜨면 지운다) */
   private asked?: Point;
   private home: Point = { x: 0, y: 0 };
-  private ruan?: Enemy;
-  private floors = { hero: 0, ruan: 0 };
+  private readonly duel = new DuelSession<Enemy>();
 
   constructor(host: EncounterHost<Enemy>) {
     this.host = host;
@@ -26,15 +26,14 @@ export class RuanDuel implements Encounter<Enemy> {
   }
 
   owns(enemy: Enemy): boolean {
-    return enemy === this.ruan;
+    return this.duel.owns(enemy);
   }
 
   update(): void {
     const { host } = this;
-    if (this.ruan) {
-      const hero = host.heroHealth();
-      const outcome = duelOutcome({ hp: hero.hp, floor: this.floors.hero }, { hp: this.ruan.character.hp, floor: this.floors.ruan });
-      if (outcome) this.finish(this.ruan, outcome);
+    if (this.duel.active) {
+      const outcome = this.duel.check(host);
+      if (outcome) this.finish(outcome);
       return;
     }
     const at = this.asked;
@@ -54,20 +53,16 @@ export class RuanDuel implements Encounter<Enemy> {
   }
 
   heroDown(): void {
-    this.host.setHeroFloor(0);
+    this.duel.clear(this.host, true);
   }
 
   destroy(): void {
-    if (this.ruan) this.host.setHeroFloor(0);
-    this.ruan = undefined;
+    this.duel.clear(this.host);
   }
 
   private begin(enemy: Enemy): void {
-    const { host } = this, c = enemy.character, hero = host.heroHealth();
-    this.ruan = enemy;
-    this.floors = { hero: heroDuelFloor(hero.hp, hero.maxHp), ruan: duelFloor(c.maxHp) };
-    c.hpFloor = this.floors.ruan;
-    host.setHeroFloor(this.floors.hero);
+    const c = enemy.character;
+    this.duel.begin(this.host, enemy);
     enemy.setContactRule((at, piercing, impact) => {
       if (!ruanDeflects(enemy.state, enemy.facing, at.x - c.x, at.y - c.y, piercing)) return;
       enemy.skillsOf('ruan-duel')?.showDeflect(impact);
@@ -75,10 +70,11 @@ export class RuanDuel implements Encounter<Enemy> {
     });
   }
 
-  private finish(ruan: Enemy, outcome: DuelOutcome): void {
-    const { host } = this, at = { x: ruan.character.x, y: ruan.character.y };
-    this.ruan = undefined;
-    host.setHeroFloor(0);
+  private finish(outcome: DuelOutcome): void {
+    const { host } = this;
+    const ruan = this.duel.end(host);
+    if (!ruan) return;
+    const at = { x: ruan.character.x, y: ruan.character.y };
     host.vanish(ruan);
     host.endBoss();
     host.standNpc('ruan', at);

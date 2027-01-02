@@ -156,7 +156,7 @@ import { preloadNpcStoryActions, SIA_UNLIT_LANTERN } from '../entities/npcStoryA
 import { BRONZE_ART, placeBronzeProp, preloadBronzeArt, registerBronzeArt } from '../world/bronzeArt';
 import { NPCS, stressNpcs } from '../world/npcs';
 import { drawFerryArtPreview, preloadFerryArtPreview } from '../world/ferryArtPreview';
-import { chapterTwoPreviewNpcs, isCastPreviewGroup, isFerryArtPreview, previewCastNpcs, type CastPreviewGroup } from '../world/chapterTwoNpcs';
+import { chapterTwoPreviewNpcs, isFerryArtPreview } from '../world/chapterTwoNpcs';
 import { FERN, chapterTwoNpcs, chapterTwoSpots, FERRY_INN, FERRY_NIGHT_LEVEL, ferryNight, ferryNightSpawns, ferryNightStep, riverAnglerPreload, RIVER_ANGLER_LEVEL, fernMothHunt } from '../story/chapterTwo';
 import { PerfOverlay } from '../ui/PerfOverlay';
 import { Minimap } from '../ui/Minimap';
@@ -165,9 +165,11 @@ import type { QuestJournal } from '../ui/QuestJournal';
 import type { StoryChoice } from '../ui/StoryChoice';
 import { lanternAreaLevels } from '../story/threeLanterns';
 import { JOAN_DOCK, REN_DEBT_KEY, REN_LEAVE_PATH, parseRenDebt, WHITE_FLOWER_QUEST, chapterThreeKillCounts, chapterThreeNpcs, chapterThreeSpawnsAnyStep, joanLeftParty, whiteFlowerStep } from '../story/chapterThree';
-import { BorrowedSave, adoptSharedBorrow } from '../story/borrowedSave';
+import { BorrowedSave, adoptSharedBorrow, practiceStorage } from '../story/borrowedSave';
 import { MindTraining } from './game/systems/MindTraining';
-import { BOSS_PRACTICES, BossPracticeSession, practiceStorage, type BossPracticeId } from '../story/bossPractice';
+import { BOSS_PRACTICES, BossPracticeSession, type BossPracticeId } from '../story/bossPractice';
+import { strokePoly } from '../combat/bosses/paintKit';
+import { fillEnemyTargets, type CombatTargetSlot } from './game/systems/fighterTargets';
 import { REST_POINTS, REST_SAVE_KEY, canRest, parseRestPoint, serializeRestPoint, storyRestart, type RestPointId } from '../story/restPoints';
 import { PIE_GUESS_KEY, parsePieGuess } from '../story/pumpkinPie';
 import { DUSK_MOTH_POINTS, chapterPhase, chapterNpcs, chapterSpots, hasDuskMoths, lineaPose } from '../story/chapterOne';
@@ -176,9 +178,10 @@ import { BOSS_FINALE, bossTitle } from '../combat/bossTitles';
 import { GardenSkills } from '../combat/GardenSkills';
 import { WaterPuddles } from '../combat/WaterPuddles';
 import { MobGroundZones } from '../combat/MobGroundZones';
-import { isMidLateMob } from '../combat/mobPatterns';
+import { EnemyLoop, type EnemyLoopHost } from './game/systems/enemyLoop';
+import { PreviewHarness } from './game/PreviewHarness';
 import { StageHost } from './game/StageHost';
-import type { EncounterHost, GroundHit } from './game/encounters/Encounter';
+import type { EncounterHost, EncounterPainters, GroundHit } from './game/encounters/Encounter';
 import { EncounterRunner } from './game/encounters/EncounterRunner';
 import { MAP_ENCOUNTERS } from './game/encounters/registry';
 import { RAID_WAVES_ENCOUNTER, type RaidWaves } from './game/encounters/RaidWaves';
@@ -310,11 +313,8 @@ export class GameScene extends Phaser.Scene {
   private talkFlow!: TalkFlow<Interactable, Npc>;
   private interaction!: InteractionSystem<Npc>;
   private transitions!: Transitions;
-  /** 숨어들기 (퀘스트 11의 모르간 창고, world/StealthStage.ts) */
-  /** 연출이나 숨어들기 화면에서 코드로 그린 이야기 소품(천 덮인 종, 진흙 속 추, 대장간의 종) */
   /** 퀘스트 11·12의 이야기 소품 그림 (창고의 종·밀랍 자루·장부, 늪의 진흙 속 추) */
   private storyProps?: Phaser.GameObjects.Image[];
-  /** 보스전 패배 후 재진입 시 바로 결계에 가두지 않고 북쪽 길 전투 지점에 다가갔을 때 보스전을 연다. */
   private bossRoarUntil = 0;
   /** 보스전 결계 (scenes/game/systems/BossArenaSystem.ts) */
   private arenas!: BossArenaSystem;
@@ -344,7 +344,10 @@ export class GameScene extends Phaser.Scene {
   private guard!: HeroGuard<Enemy>;
   /** 맞음: 내상과 그 회복, 둔화, 잿빛 반점, 약초 기운, 받는 피해 배율(11단계 ⑤). init()에서 새로 만든다. */
   private heroHurt!: HeroHurt;
-  private nextNavAt = 0;
+  private readonly enemyLoop = new EnemyLoop<Enemy, Npc, 'leap-land' | 'skid'>();
+  private readonly enemyLoopHost: EnemyLoopHost<Enemy, Npc, 'leap-land' | 'skid'> = this.createEnemyLoopHost();
+  private readonly preview = new PreviewHarness();
+  private dialogueTick?: (stepMs: number) => void;
   /** 태세가 무너진 적의 처형 조준 표식 */
   private breakReticle?: BreakReticle;
   /** 히트스톱·저스트 회피 슬로모션·여운 슬로우아웃·카메라 줌 펀치(12단계 ④). resetState()에서 새로 만든다. */
@@ -569,30 +572,8 @@ export class GameScene extends Phaser.Scene {
     if (isMapId(data.map)) this.mapId = data.map;
     else if (isMapId(fromUrl)) this.mapId = fromUrl;
     else if (data.fromTitle) this.mapId = START_MAP;
-    this.map = MAPS[this.mapId];
-    const previewGroup = this.previewNpcGroup;
-    if (previewGroup) {
-      // 본편의 1장 배치나 진행 조건을 바꾸지 않고 같은 NPC·대화 시스템으로 새 원화를 확인한다.
-      const at = mapPoint({ x: 1400, y: 1250 });
-      const aftermath = previewGroup === 'rescue-aftermath';
-      this.map = { ...this.map, name: aftermath ? '나루 구출 후 확인' : '2장 인물 확인',
-        hint: aftermath ? '배 오른쪽은 조안과 에반 · 왼쪽은 회복 중인 어부' : '2장 인물 확인 · 원화와 동작을 확인하세요',
-        spawn: { x: at.x, y: at.y + 170 }, npcs: previewCastNpcs(previewGroup, at), enemies: [], exits: [],
-        props: [], buildings: [], interactables: [], obstacles: [] };
-    } else if (this.previewMistWeaver) {
-      const spawn = this.map.spawn;
-      this.map = { ...this.map, name: '안개를 잣는 자 연습', hint: '안개 전투 연습 · 북서쪽 시아의 환영 / 북동쪽 청동 종',
-        spawn: { x: spawn.x + 205, y: spawn.y }, enemies: [] };
-    } else if (this.mapId === 'reed-swamp') {
-      const preview = this.previewMonsterKey;
-      if (preview === 'river-fish-hunter') {
-        this.map = { ...this.map, name: '나루 물 마물 연습', hint: '물 마물이 솟아오를 때 공격하세요',
-          spawn: { x: 1020, y: 490 }, enemies: [] };
-      } else if (preview === 'foundry-waterdrop-mushroom') {
-        this.map = { ...this.map, name: '주물터 버섯 연습', hint: '보랏빛 물방울 버섯의 공격을 확인하세요',
-          spawn: { x: 600, y: 915 }, enemies: [] };
-      }
-    }
+    this.map = this.preview.applyMap(this.mapId, MAPS[this.mapId]);
+    const previewGroup = this.preview.npcGroup(this.mapId);
     if (import.meta.env.DEV && data.stress !== undefined) this.stressCount = data.stress;
     this.arrival = data.at;
     this.arrivalFadeInMs = data.fadeInMs;
@@ -670,7 +651,7 @@ export class GameScene extends Phaser.Scene {
     if (import.meta.env.DEV && new URLSearchParams(location.search).has('festival')) festival = 'pending';
     // 처음 화면에서 이어 하면 이야기가 붙잡는 자리(수확제 연출 대기, 나루의 밤, 안개섬, 마지막 도강)로 돌아간다
     // (scenes/game/startMap.ts). 축제 연출 대기 중이면 마지막 휴식처 대신 광장에서 연출을 이어 본다.
-    const resume = this.fromTitle && !explicitMap && !this.previewNpcGroup
+    const resume = this.fromTitle && !explicitMap && !this.preview.npcGroup(this.mapId)
       ? titleResume(this.quests, festival, this.visited.has('east-bank')) : undefined;
     this.resumeEastBankCrossing = !!resume?.eastBankCrossing;
     if (resume) {
@@ -684,7 +665,7 @@ export class GameScene extends Phaser.Scene {
         this.saveVisited();
       }
     }
-    if (!previewGroup && !(this.mapId === 'reed-swamp' && this.previewMonsterKey)) {
+    if (!previewGroup && !(this.mapId === 'reed-swamp' && this.preview.monsterKey)) {
       this.map = this.gates.mapFor(this.mapId, this.map, this.quests);
     }
     this.playFestival = !this.playOpening && shouldPlayFestival({ map: this.mapId, quests: this.quests, saved: festival });
@@ -746,7 +727,8 @@ export class GameScene extends Phaser.Scene {
     this.enemyRespawns = [];
     this.progress = { level: 1, xp: 0 };
     this.nav = undefined;
-    this.nextNavAt = 0;
+    this.enemyLoop.reset();
+    this.dialogueTick = undefined;
     this.breakReticle = undefined;
     this.shield = undefined;
     this.playerRespawnAt = undefined;
@@ -898,15 +880,15 @@ export class GameScene extends Phaser.Scene {
     // 습격 중에는 이 맵에 나올 모든 무리의 그림을 미리 읽는다(대화 뒤 다음 무리가 바로 나타난다).
     const readSave = (key: string) => { try { return this.storage?.getItem(key) ?? null; } catch { return null; } };
     preloadBountyArt(this, activeBountiesOnMap(parseBountySave(readSave(BOUNTY_SAVE_KEY)), this.quests, this.mapId));
-    preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...riverAnglerPreload(this.quests, this.mapId), ...chapterThreeSpawnsAnyStep(this.quests, this.mapId), ...this.encounters.preloadSpawns(this.quests, this.mapId, readSave), ...this.previewMonsters()]);
+    preloadMonsters(this, [...this.map.enemies, ...this.duskSpawns(), ...ferryNightSpawns(this.quests, this.mapId), ...riverAnglerPreload(this.quests, this.mapId), ...chapterThreeSpawnsAnyStep(this.quests, this.mapId), ...this.encounters.preloadSpawns(this.quests, this.mapId, readSave), ...this.preview.monsters(this.mapId, this.map.spawn)]);
     // 개발용 갈대밭의 안개를 잣는 자 연습. 안개섬 버티기의 그림은 안개섬 연출(ISLAND_STAGE)이 불러 둔다.
-    if (this.previewMistWeaver) {
+    if (this.preview.isMistWeaver(this.mapId)) {
       preloadMistWeaverEffects(this);
       preloadMistWeaverClones(this);
       preloadFogEncounter(this);
     }
     preloadVillage(this, this.map);
-    const preview = this.previewNpcGroup;
+    const preview = this.preview.npcGroup(this.mapId);
     this.loadCompanion();
     // 로웬의 바깥 맵과 실내(world/interiors.ts)에는 하루 동안 마을 사람 누구나 올 수 있다.
     const isRowen = this.mapId === 'village' || this.mapId === 'south-field' || this.mapId === 'west-forest' || this.mapId === 'east-stream'
@@ -948,7 +930,7 @@ export class GameScene extends Phaser.Scene {
     this.bossHud = new BossHud(this);
     this.buildCharacters();
     this.drawStoryProps();
-    const preview = this.previewNpcGroup;
+    const preview = this.preview.npcGroup(this.mapId);
     if (isFerryArtPreview(preview)) drawFerryArtPreview(this, preview, this.map.spawn);
     this.effects = new CombatEffects(this);
     this.impacts = new ImpactEffects(this);
@@ -972,7 +954,6 @@ export class GameScene extends Phaser.Scene {
     this.loadSkills();
     this.companions.spawn();
     this.guild.spawnHuntParty(this.encounters.crewPosts());
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.guild.destroy());
     this.drawChapterShade(this.scale.gameSize.width);
     if (chapterPhase(this.quests) === 'raid') {
       this.player.invulnerableUntil = 1500;
@@ -1044,6 +1025,7 @@ export class GameScene extends Phaser.Scene {
       this.game.events.off(Phaser.Core.Events.BLUR, this.clearHoldInputs, this);
       this.game.events.off(Phaser.Core.Events.HIDDEN, this.openPause, this);
       this.ui.destroy();
+      this.guild.destroy();
       this.registry.set('quick-item-cooldown', this.economy.useCarryMs(this.now));
       this.transitions.closeCampfire(false);
       this.miniGame?.destroy();
@@ -1229,64 +1211,7 @@ export class GameScene extends Phaser.Scene {
       });
     }
     this.allies.update(time, SNARE_REARM_MS);
-    // 3·4장 일반 몬스터 무리 측면 포위 + 길찾기(실제로 NavGrid로 추격하는 적이 있을 때만 구축·갱신)
-    let activeMobAttackers = 0;
-    let hasNavChaser = false;
-    for (const e of this.enemies) {
-      if (!e.character.alive) continue;
-      if (e.needsNav) hasNavChaser = true;
-      if (!e.boss && !e.midBoss && isMidLateMob(e.kind) && e.midAttack) activeMobAttackers++;
-    }
-    if (hasNavChaser) {
-      if (!this.nav) this.rebuildNavigation();
-      if (time >= this.nextNavAt) {
-        // 전투 반경(44셀 ≈ 1408px) 안만 국소 BFS 탐색해 매 180ms마다 전체 맵을 훑는 비용을 줄인다.
-        this.nav!.setTarget(this.player.x, this.player.y, 44);
-        this.nextNavAt = time + 180;
-      }
-    }
-    let flankSlot = 0;
-    const fighters = this.fightersBuf;
-    fighters.length = 0;
-    this.companions.fillFighters(fighters);
-    this.guild.fillFighters(fighters);
-    for (const enemy of this.enemies) {
-      // 발도에 베인 적은 칼집에 칼을 꽂을 때까지 그 자리에 멈춘다.
-      if (this.hero.flash.holds(enemy)) {
-        enemy.character.setMotion(false);
-        enemy.character.knockback.set(0, 0);
-        continue;
-      }
-      const defender = this.defenderTarget(enemy, fighters);
-      let quarry: { x: number; y: number; alive: boolean } | undefined;
-      if (defender) {
-        this.defenderBuf.x = defender.x;
-        this.defenderBuf.y = defender.y;
-        this.defenderBuf.alive = defender.canFight;
-        quarry = this.defenderBuf;
-      } else {
-        quarry = this.encounters.quarry(enemy);
-      }
-      let pack: { slot: number; allyAttacking: boolean } | undefined;
-      if (!enemy.boss && !enemy.midBoss && isMidLateMob(enemy.kind) && enemy.character.alive) {
-        this.packBuf.slot = flankSlot++;
-        this.packBuf.allyAttacking = activeMobAttackers > 0 && !enemy.midAttack;
-        pack = this.packBuf;
-      }
-      enemy.update(time, dt, this.player, this.walkArea, this.nav, this.onEnemyStrike, this.onBossHazard,
-        quarry, this.onEnemyGlint, pack);
-      if (enemy.takeSwingCue() && enemy.character.alive) this.cues.swing(enemy);
-      const impactCue = enemy.takeBossImpactCue();
-      if (impactCue && enemy.character.alive) this.cues.bossImpact(enemy, impactCue);
-      if (enemy.takePhaseTwoCue() && enemy.character.alive) this.cues.midBossPhaseTwo(enemy);
-      const snailTrail = enemy.takeSnailTrail();
-      if (snailTrail) this.mobGroundZones?.addSlick(snailTrail.x, snailTrail.y, time);
-      const gravityDrop = enemy.takeGravityDrop();
-      if (gravityDrop) this.mobGroundZones?.addGravity(gravityDrop.x, gravityDrop.y, time);
-      const stone = enemy.takeFallenStone();
-      if (stone) this.mobGroundZones?.addStone(stone.x, stone.y, time);
-      if (enemy.kind !== 'river-fish-hunter' && !enemy.rooted) this.applyKnockback(enemy.character, dt);
-    }
+    this.enemyLoop.update(time, dt, this.enemyLoopHost);
     this.mobGroundZones?.update(time, { obstacles: this.walkArea.obstacles, bodies: () => this.groundedBodies() });
     this.hero.flash.updateSevers(time);
     if (!this.hero.flash.holding) this.separateEnemies(dt);
@@ -1314,20 +1239,18 @@ export class GameScene extends Phaser.Scene {
 
   /** 습격 때만 전투에 참여한다. 평소 NPC 순찰과 축제 연출은 기존 제어를 유지한다. */
   private updateNpcCombat(time: number, dt: number): void {
-    let targets: { id: number; x: number; y: number; alive: boolean; attacking: boolean }[] | undefined;
+    let targetsReady = false;
     let allies: NpcCombatAlly[] | undefined;
     for (const npc of this.npcs) {
       if (!npc.isFighter || this.awayNpcs.has(npc) || this.mistThreads?.holds(npc)) continue;
       this.syncDefenderRecovery(npc);
       if (!npc.combatControlled) continue;
-      if (!targets) {
-        targets = this.enemies.map((enemy, id) => ({
-          id, x: enemy.character.x, y: enemy.character.y,
-          alive: enemy.character.alive && !enemy.untouchable, attacking: enemy.state === 'windup',
-        }));
+      if (!targetsReady) {
+        targetsReady = true;
+        fillEnemyTargets(this.npcTargetsBuf, this.enemies);
       }
       if (!allies) allies = this.combatAllies();
-      npc.updateCombat(time, dt, targets, this.walkArea, this.npcCanStand, this.allyActs(npc, time), allies);
+      npc.updateCombat(time, dt, this.npcTargetsBuf, this.walkArea, this.npcCanStand, this.allyActs(npc, time), allies);
     }
   }
 
@@ -1468,36 +1391,6 @@ export class GameScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- 월드
 
-  private get previewMonsterKey(): string | null {
-    return import.meta.env.DEV ? new URLSearchParams(location.search).get('monsters') : null;
-  }
-
-  private get previewMistWeaver(): boolean {
-    return this.mapId === 'reed-swamp' && this.previewMonsterKey === 'mist-weaver';
-  }
-  /**
-   * 개발용: ?monsters=종류 로 2장 몬스터의 원화와 동작을 확인한다.
-   * 배포판에는 적용하지 않는다.
-   */
-  private previewMonsters(): Array<{ key: EnemyKey; x: number; y: number }> {
-    const key = this.previewMonsterKey;
-    const s = this.map.spawn;
-    if (key === 'river-fish-hunter') return this.mapId === 'reed-swamp' ? [{ key, x: 935, y: 405 }] : [];
-    if (key === 'foundry-waterdrop-mushroom' && this.mapId === 'reed-swamp') return [{ key, x: s.x, y: s.y - 145 }];
-    if (this.mapId === 'reed-swamp' && (key === 'mist-phantom' || key === 'mist-weaver')) {
-      return [{ key, x: s.x + 245, y: s.y }];
-    }
-    // 아무 몬스터나 셋을 시작 자리 둘레에 둔다(연타·흡수 확인용). 안개를 잣는 자와 슬라임은 빼고.
-    if (!key || !(key in MONSTERS) || key === 'mist-weaver' || key === 'slime') return [];
-    return [-260, 0, 260].map((dx) => ({ key: key as EnemyKey, x: s.x + dx, y: s.y - 260 }));
-  }
-
-  private get previewNpcGroup(): CastPreviewGroup | undefined {
-    if (!import.meta.env.DEV || this.mapId !== 'east-stream') return undefined;
-    const group = new URLSearchParams(location.search).get('npcs');
-    return isCastPreviewGroup(group) ? group : undefined;
-  }
-
   private buildCharacters(): void {
     // 사냥터 몬스터는 그 맵의 권장 레벨 범위를 차례로 받는다. 해 질 무렵의 나방은 따로 정한 레벨.
     // 퀘스트 12의 진흙 아가리가 깨어 있는 동안 늪에는 다른 마물이 나오지 않는다.
@@ -1511,9 +1404,9 @@ export class GameScene extends Phaser.Scene {
     // 서브 8 강가의 낚시꾼: 물 마물 잡기 단계 동안 아래 선착장 둘레 물속에 셋이 있다.
     this.syncRiverAnglers();
     this.syncChapterThreeFoes();
-    for (const spawn of this.previewMonsters()) this.enemies.push(new Enemy(this, spawn.key, spawn.x, spawn.y, 9));
+    for (const spawn of this.preview.monsters(this.mapId, this.map.spawn)) this.enemies.push(new Enemy(this, spawn.key, spawn.x, spawn.y, 9));
     // 축제 연출 동안에는 마을 사람 모두가 광장의 잔치 자리에 있다.
-    let defs = this.previewNpcGroup ? this.map.npcs
+    let defs = this.preview.npcGroup(this.mapId) ? this.map.npcs
       : this.playFestival ? festivalNpcs() : [...chapterNpcs([...this.map.npcs, ...guardsForMap(this.mapId)], this.quests, this.mapId), ...chapterTwoNpcs(this.quests, this.mapId)];
     if (this.stressCount > 0 && this.mapId === 'village' && chapterPhase(this.quests) === 'day') {
       const area = this.walkArea, b = this.map.bounds;
@@ -1524,35 +1417,7 @@ export class GameScene extends Phaser.Scene {
       this.syncDefenderRecovery(npc);
       return npc;
     });
-    if (this.previewNpcGroup === 'innkeeper' && new URLSearchParams(location.search).get('sleepwalk') === '1') {
-      const innkeeper = this.npcs[0];
-      innkeeper.startSleepwalk([{ x: innkeeper.x + 260, y: innkeeper.y + 65 }]);
-    }
-    const group = this.previewNpcGroup;
-    const action = group && new URLSearchParams(location.search).get('action');
-    if (group === 'support' || group === 'all') {
-      for (const npc of this.npcs) {
-        if (npc.def.id === 'toby') {
-          npc.setStoryAction(action === 'cocoon' || action === 'sleepwalk' ? action : action === 'idle' ? undefined : 'bellows');
-        }
-        if (npc.def.id === 'bell-ringer' && action !== 'idle') npc.setStoryAction('ring');
-      }
-    }
-    if (group && action) {
-      const id = new URLSearchParams(location.search).get('actor');
-      const npc = this.npcs.find(n => n.def.id === id);
-      if (npc?.def.id === 'toby' && action === 'sleepwalk') {
-        npc.startSleepwalk([{ x: npc.x + 160, y: npc.y + 50 }]);
-      } else if (npc && action === 'walk') {
-        npc.setStoryAction();
-        npc.walkTo([{ x: npc.x + 96, y: npc.y }]);
-      } else {
-        npc?.setStoryAction(action);
-      }
-    }
-    if (action === 'joan-cocoon' || action === 'joan-awaken') {
-      this.npcs.find(npc => npc.def.id === 'joan')?.setStoryAction(action === 'joan-cocoon' ? 'cocoon' : 'awaken');
-    }
+    this.preview.applyNpcs(this.mapId, this.npcs);
     // 맵 연출이 더하는 자리(배 타는 곳, 침대 …)는 맵의 자리 바로 뒤에 둔다.
     // 종소리의 밤의 잠든 여관 주인(걷기, 말 걸기 자리)은 나루 연출 FERRY_NIGHT가 맞춘다.
     this.interactables = [...this.map.interactables, ...this.stages.spots(this.quests), ...this.npcs.map((npc) => npc.spot)];
@@ -1594,7 +1459,7 @@ export class GameScene extends Phaser.Scene {
     this.encounters.built();
     const weaver = this.enemies.find(enemy => enemy.kind === 'mist-weaver');
     const weaverSprite = weaver?.character.sprite;
-    if (this.previewMistWeaver && weaver && weaverSprite instanceof MonsterSprite) {
+    if (this.preview.isMistWeaver(this.mapId) && weaver && weaverSprite instanceof MonsterSprite) {
       // 안개섬 구현 전에는 갈대밭 미리보기에서 두 대상의 속박을 확인한다.
       const def = chapterTwoPreviewNpcs({ x: 0, y: 0 }).find(npc => npc.id === 'evan')!;
       const spawn = this.map.spawn;
@@ -1619,7 +1484,7 @@ export class GameScene extends Phaser.Scene {
         },
       }, this.now);
       this.mistWeaver = { caster: weaver, evan, threads: new MistThreads(this, weaverSprite, this.now), effects,
-        clones: new MistWeaverClones(this), nextCloneAt: new URLSearchParams(location.search).get('clones') === '1' ? this.now + 1050 : Infinity,
+        clones: new MistWeaverClones(this), nextCloneAt: this.preview.shouldSpawnClones() ? this.now + 1050 : Infinity,
         aimAtEvan: false, threadCasts: 0, nextSkillAt: Infinity, extraSkill: 0 };
       this.fogApparition = new FogApparition(this, SIA_APPARITION_SPOT);
       placePreviewBell(this);
@@ -1710,7 +1575,7 @@ export class GameScene extends Phaser.Scene {
       dust: (x, y, count, now, spread) => this.impacts.dust(x, y, count, now, spread),
       shake: (ms, intensity) => this.cameras.main.shake(ms, intensity),
       companionId: () => this.companion?.def.id,
-      gardenSkills: () => this.gardenSkills,
+      stage: key => this.encounterStage(key),
       callout: text => this.hud.showCallout(text),
       traveling: () => this.traveling,
       heroDodging: () => this.dodge.dodging(this.now),
@@ -1792,16 +1657,6 @@ export class GameScene extends Phaser.Scene {
       },
       playScript: (steps, finish) => { if (!this.bossRematch.returning) this.cutscenes.script(steps, finish); },
       now: () => this.now,
-      blizzard: () => this.stages.get(BLIZZARD_STAGE),
-      swamp: () => this.stages.get(SWAMP_ESCAPE_STAGE),
-      sanctum: () => this.stages.get(NORTH_SANCTUM_STAGE),
-      wagon: () => this.stages.get(PILGRIM_GORGE_STAGE),
-      ward: () => this.stages.get(WARD_VISITOR_STAGE),
-      shields: () => this.stages.get(PLATEAU_FOOT_STAGE),
-      hill: () => this.stages.get(STONE_GORGE_STAGE),
-      mine: () => this.stages.get(OLD_MINE_STAGE),
-      shutter: () => this.stages.get(SUNLIT_VILLAGE_STAGE),
-      rescue: () => this.stages.get(SUNLIT_RESCUE_STAGE),
       heroSwinging: () => !!this.hero.blade.trace,
       allyBlow: (id, enemy, scale, name) => {
         const npc = this.npcById(id);
@@ -2218,11 +2073,7 @@ export class GameScene extends Phaser.Scene {
       dialoguePoses: talk => this.stages.dialoguePoses(talk),
       dialogueCue: talk => this.stages.dialogueCue(talk),
       showLines: (lines, onClose, onLine) => {
-        this.attackButton.setVisible(false);
-        this.pauseButton.setVisible(false);
-        this.characterButton?.setVisible(false);
-        this.setQuickButtonsVisible(false);
-        this.hideTalkMarker();
+        this.hideCombatUiForDialogue();
         this.dialogue.open(lines, () => {
           onClose();
           if (!this.menuOpen() && !this.opening) this.onResume();
@@ -2279,28 +2130,32 @@ export class GameScene extends Phaser.Scene {
       renFarewell: (debt, lines) => {
         const ren = this.npcById('ren');
         try { this.storage?.setItem(REN_DEBT_KEY, debt); } catch { /* 저장소가 막히면 기록 없이(외상으로 친다) */ }
-        this.attackButton.setVisible(false);
-        this.pauseButton.setVisible(false);
-        this.characterButton?.setVisible(false);
-        this.setQuickButtonsVisible(false);
-        this.hideTalkMarker();
-        let coinMotion: Phaser.Time.TimerEvent | undefined;
+        this.hideCombatUiForDialogue();
         this.dialogue.open(lines, () => {
-          coinMotion?.remove(false);
+          this.dialogueTick = undefined;
           if (ren && !this.leavingNpcs.has(ren)) this.sendNpcAway(ren, REN_LEAVE_PATH.map(p => ({ ...p })));
           this.onResume();
         }, index => {
           if (!ren || index < lines.length - 3) return;
-          coinMotion?.remove(false);
+          this.dialogueTick = undefined;
           if (index > lines.length - 3) {
             ren.setStoryAction(index === lines.length - 2 ? 'coin-caught' : undefined);
             return;
           }
           ren.setStoryAction('coin-ready');
+          let elapsed = 0;
           let frame = 0;
-          coinMotion = this.time.addEvent({ delay: 170, repeat: 1, callback: () => {
-            ren.setStoryAction(++frame === 1 ? 'coin-airborne' : 'coin-caught');
-          } });
+          this.dialogueTick = stepMs => {
+            elapsed += stepMs;
+            if (frame === 0 && elapsed >= 170) {
+              frame = 1;
+              ren.setStoryAction('coin-airborne');
+            } else if (frame === 1 && elapsed >= 340) {
+              frame = 2;
+              ren.setStoryAction('coin-caught');
+              this.dialogueTick = undefined;
+            }
+          };
         });
       },
       openShop: offer => {
@@ -2487,7 +2342,7 @@ export class GameScene extends Phaser.Scene {
       },
       ask: choice => scene.talkFlow.ask(choice),
       speak: (lines, done) => scene.speak(lines, done),
-      get previewing() { return !!scene.previewNpcGroup; },
+      get previewing() { return !!scene.preview.npcGroup(scene.mapId); },
       get npcs() { return scene.npcs; },
       npcById: id => scene.npcById(id),
       isLeaving: npc => scene.leavingNpcs.has(npc),
@@ -2534,9 +2389,55 @@ export class GameScene extends Phaser.Scene {
     this.invalidateNavigation();
   }
 
+  private createEnemyLoopHost(): EnemyLoopHost<Enemy, Npc, 'leap-land' | 'skid'> {
+    const scene = this;
+    return {
+      get enemies() { return scene.enemies; },
+      get hasNav() { return !!scene.nav; },
+      rebuildNav: () => scene.rebuildNavigation(),
+      setNavTarget: (x, y, radius) => scene.nav!.setTarget(x, y, radius),
+      get player() { return scene.player; },
+      fillFighters: out => {
+        scene.companions.fillFighters(out);
+        scene.guild.fillFighters(out);
+      },
+      isHeldByFlash: enemy => scene.hero.flash.holds(enemy),
+      defenderTarget: (enemy, fighters) => scene.defenderTarget(enemy, fighters),
+      encounterQuarry: enemy => scene.encounters.quarry(enemy),
+      stepEnemy: (enemy, time, dt, quarry, pack) => {
+        enemy.update(time, dt, scene.player, scene.walkArea, scene.nav, scene.onEnemyStrike, scene.onBossHazard, quarry, scene.onEnemyGlint, pack);
+      },
+      onSwingCue: enemy => scene.cues.swing(enemy),
+      onBossImpactCue: (enemy, cue) => scene.cues.bossImpact(enemy, cue),
+      onPhaseTwoCue: enemy => scene.cues.midBossPhaseTwo(enemy),
+      onSnailTrail: (at, time) => scene.mobGroundZones?.addSlick(at.x, at.y, time),
+      onGravityDrop: (at, time) => scene.mobGroundZones?.addGravity(at.x, at.y, time),
+      onFallenStone: (at, time) => scene.mobGroundZones?.addStone(at.x, at.y, time),
+      applyKnockback: (enemy, dt) => scene.applyKnockback(enemy.character, dt),
+    };
+  }
+
+  private readonly encounterStageMap: { [K in keyof EncounterPainters]: () => EncounterPainters[K] | undefined } = {
+    gardenSkills: () => this.gardenSkills,
+    blizzard: () => this.stages.get(BLIZZARD_STAGE),
+    swamp: () => this.stages.get(SWAMP_ESCAPE_STAGE),
+    sanctum: () => this.stages.get(NORTH_SANCTUM_STAGE),
+    wagon: () => this.stages.get(PILGRIM_GORGE_STAGE),
+    ward: () => this.stages.get(WARD_VISITOR_STAGE),
+    shields: () => this.stages.get(PLATEAU_FOOT_STAGE),
+    hill: () => this.stages.get(STONE_GORGE_STAGE),
+    mine: () => this.stages.get(OLD_MINE_STAGE),
+    shutter: () => this.stages.get(SUNLIT_VILLAGE_STAGE),
+    rescue: () => this.stages.get(SUNLIT_RESCUE_STAGE),
+  };
+
+  private encounterStage<K extends keyof EncounterPainters>(key: K): EncounterPainters[K] | undefined {
+    return this.encounterStageMap[key]();
+  }
+
   private invalidateNavigation(): void {
     this.nav = undefined;
-    this.nextNavAt = 0;
+    this.enemyLoop.invalidateNav();
   }
 
   private rebuildNavigation(): void {
@@ -2544,7 +2445,7 @@ export class GameScene extends Phaser.Scene {
     const area = this.baseWalkArea ?? this.walkArea, { bounds } = area;
     this.nav = new NavGrid(bounds.left, bounds.top, bounds.right, bounds.bottom, NAV_CELL,
       (x, y) => area.contains(x, y));
-    this.nextNavAt = 0;
+    this.enemyLoop.invalidateNav();
   }
 
   /** 지름길을 열 때 장면이 해 주는 일 (scenes/game/systems/WorldGates.ts) */
@@ -2951,6 +2852,7 @@ export class GameScene extends Phaser.Scene {
     this.pauseButton.consumePress();
     this.characterButton?.consumePress();
     dialogue.update(input.step);
+    this.dialogueTick?.(input.step);
     this.stages.dialogueUpdate(input.step);
     this.miniGame?.dialogueUpdate?.(input.step);
     if (this.dialogueLogKey && Phaser.Input.Keyboard.JustDown(this.dialogueLogKey)) {
@@ -3728,8 +3630,18 @@ export class GameScene extends Phaser.Scene {
     for (const scene of inspectScenes(spot, islandBefore, this.quests)) this.playTalkScene(scene);
   }
 
+  private hideCombatUiForDialogue(): void {
+    this.dialogueTick = undefined;
+    this.attackButton.setVisible(false);
+    this.pauseButton.setVisible(false);
+    this.characterButton?.setVisible(false);
+    this.setQuickButtonsVisible(false);
+    this.hideTalkMarker();
+  }
+
   /** 시온을 세우고 대사를 보여 준다 (잠긴 문, 되돌아서기, 맵 연출의 독백) */
   private speak(lines: readonly DialogueLine[], done?: () => void): void {
+    this.dialogueTick = undefined;
     this.clearHoldInputs();
     this.player.setMotion(false);
     this.attackButton.setVisible(false);
@@ -4628,10 +4540,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private readonly breakTargetsBuf: Array<{ x: number; y: number; groundY: number; inRange: boolean }> = [];
-  private readonly fightersBuf: Npc[] = [];
+  private readonly npcTargetsBuf: CombatTargetSlot[] = [];
   private readonly groundedBodiesBuf: { x: number; y: number }[] = [];
-  private readonly defenderBuf = { x: 0, y: 0, alive: false };
-  private readonly packBuf = { slot: 0, allyAttacking: false };
   private lastCamStep = -1;
   private lastCamLerp = 0.12;
 
@@ -5318,7 +5228,11 @@ export class GameScene extends Phaser.Scene {
   private drawDebug(): void {
     const g = this.add.graphics().setDepth(DEPTH_LIGHTING + 10);
     g.lineStyle(3, 0x37ff8b, 0.9);
-    g.strokePoints(this.walkArea.polygon.points, true);
+    const pts: { x: number; y: number }[] = [];
+    for (let i = 0; i < this.walkArea.polygon.length; i += 2) {
+      pts.push({ x: this.walkArea.polygon[i], y: this.walkArea.polygon[i + 1] });
+    }
+    strokePoly(g, pts, true);
     g.lineStyle(3, 0xff5a5a, 0.9);
     for (const o of this.walkArea.obstacles) {
       if (o.shape === 'rect') g.strokeRect(o.x - o.rx, o.y - o.ry, o.rx * 2, o.ry * 2);
@@ -5329,7 +5243,6 @@ export class GameScene extends Phaser.Scene {
   }
 }
 
-/** 모르간의 장부: 장부를 살펴보는 자리(밀가루 자루 앞) 기준으로 바닥에 놓는다. */
 /** 이야기 소품 그림(story/storyShade.ts) → 청동 그림 텍스처 */
 const STORY_PROP_TEXTURE: Record<Exclude<StoryPropArt, 'fisher-reunion'>, string> = {
   'bell-covered': BRONZE_ART.bellCovered, 'bell-bare': BRONZE_ART.bellBare, wax: BRONZE_ART.wax,

@@ -1,3 +1,4 @@
+import { parseIdSet } from '../save/safeJson.ts';
 import { WARD } from '../combat/wardVisitor.ts';
 import { withParticle } from '../core/particle.ts';
 import { HAGEL } from '../combat/hagelTrial.ts';
@@ -344,17 +345,15 @@ export function rangeHintToShow(state: QuestState, seen: ReadonlySet<GuideId>): 
   return RANGE_HINTS.find((h) => isPracticing(state, h.quest, h.step) && !seen.has(h.id) && (!h.after || seen.has(h.after)));
 }
 
+const KNOWN_GUIDE_IDS = new Set<string>([
+  ...LESSONS.map((l) => l.id),
+  ...RANGE_HINTS.map((h) => h.id),
+  ...Object.keys(FIGHT_GUIDES),
+]);
+
 /** 본 안내 목록을 읽는다. 깨졌거나 모르는 값은 버린다. */
 export function parseSeenLessons(raw: string | null): Set<GuideId> {
-  if (!raw) return new Set();
-  try {
-    const data: unknown = JSON.parse(raw);
-    // 예전의 공격 안내 창('attack')처럼 이제 없는 값은 버린다.
-    const ids = new Set<GuideId>([...LESSONS.map((l) => l.id), ...RANGE_HINTS.map((h) => h.id), ...Object.keys(FIGHT_GUIDES) as FightGuideId[]]);
-    return new Set(Array.isArray(data) ? data.filter((id): id is GuideId => ids.has(id as GuideId)) : []);
-  } catch {
-    return new Set();
-  }
+  return parseIdSet<GuideId>(raw, KNOWN_GUIDE_IDS);
 }
 
 export function serializeSeenLessons(seen: ReadonlySet<GuideId>): string {

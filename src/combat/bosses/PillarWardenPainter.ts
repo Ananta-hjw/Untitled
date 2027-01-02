@@ -4,7 +4,7 @@ import type { Arena } from '../bossArena';
 import { PILLAR_WARDEN, beamAt, type Pillar, type TetherLine } from '../pillarWarden';
 import { RingArt } from '../RingArt';
 import { HAWK_STONE_ART } from '../cliffHawkArt';
-import { ArtPool } from './paintKit';
+import { ArtPool, fillPoly, setQuad, strokePoly } from './paintKit';
 import { bakeTexture } from '../../world/bakedTexture';
 import type { Vec } from './BossSkills';
 import type { WardenCast, WardenShard } from './PillarWardenSkills';
@@ -379,8 +379,8 @@ export class PillarWardenPainter {
         corners[1]!.x = farX - sx; corners[1]!.y = farY - sy;
         corners[2]!.x = farX + sx; corners[2]!.y = farY + sy;
         corners[3]!.x = nearX + sx; corners[3]!.y = nearY + sy;
-        g.fillStyle(SAFE, 0.36).fillPoints(corners as unknown as Phaser.Math.Vector2[], true);
-        g.lineStyle(3, SAFE, 0.9).strokePoints(corners as unknown as Phaser.Math.Vector2[], true, true);
+        fillPoly(g.fillStyle(SAFE, 0.36), corners, true);
+        strokePoly(g.lineStyle(3, SAFE, 0.9), corners, true, true);
       }
     }
     if (!this.shadeG.visible) this.shadeG.setVisible(true);
@@ -395,21 +395,21 @@ export class PillarWardenPainter {
     this.shade(body, pillars, t, blink);
     if (!cast.beam) return;
     const { angle, lit, turn } = beamAt(cast.beam, elapsed), half = halfDeg * Math.PI / 180, reach = arena ? arena.rx * 2 : 1400;
-    const fillWedge = (from: number, to: number): Phaser.Math.Vector2[] => {
+    const fillWedge = (from: number, to: number): Vec[] => {
       const pts = this.wedgePts;
       pts[0]!.x = body.x; pts[0]!.y = body.y;
       for (let i = 0; i <= 2; i++) {
         this.edgeInto(body, from + (to - from) * i / 2, reach, arena, pts[i + 1]!);
       }
-      return pts as Phaser.Math.Vector2[];
+      return pts;
     };
     if (!lit) {
-      g.fillStyle(WARN, 0.12 + 0.14 * blink).fillPoints(fillWedge(angle, angle + turn * half * 3.5), true);
+      fillPoly(g.fillStyle(WARN, 0.12 + 0.14 * blink), fillWedge(angle, angle + turn * half * 3.5), true);
       return;
     }
     const lead = this.edgeInto(body, angle + turn * half * 3.2, reach, arena, this.edgePt);
     g.lineStyle(4, WARN, 0.42 + 0.28 * blink).lineBetween(body.x, body.y, lead.x, lead.y);
-    g.fillStyle(LIGHT, 0.36 + 0.08 * blink).fillPoints(fillWedge(angle - half, angle + half), true);
+    fillPoly(g.fillStyle(LIGHT, 0.36 + 0.08 * blink), fillWedge(angle - half, angle + half), true);
     const core = this.edgeInto(body, angle, reach, arena, this.edgePt);
     g.lineStyle(8, 0xffffff, 0.62).lineBetween(body.x, body.y, core.x, core.y);
   }
@@ -431,12 +431,15 @@ export class PillarWardenPainter {
   /** 돌진할 길. 길 위의 기둥에는 노란 고리가 뜬다 (들이받게 할 수 있다) */
   private ramPath(body: Vec, aim: Vec, pillars: readonly Pillar[], t: number, blink: number): void {
     const { distance, ry } = PILLAR_WARDEN.ram, g = this.ground, nx = -aim.y * ry, ny = aim.x * ry;
-    const ex = body.x + aim.x * distance, ey = body.y + aim.y * distance, pts = this.ramPts;
-    pts[0]!.x = body.x + nx; pts[0]!.y = body.y + ny;
-    pts[1]!.x = ex + nx; pts[1]!.y = ey + ny;
-    pts[2]!.x = ex - nx; pts[2]!.y = ey - ny;
-    pts[3]!.x = body.x - nx; pts[3]!.y = body.y - ny;
-    g.fillStyle(0xff5a4a, 0.1 + 0.16 * t).fillPoints(pts as Phaser.Math.Vector2[], true);
+    const ex = body.x + aim.x * distance, ey = body.y + aim.y * distance;
+    const pts = setQuad(
+      this.ramPts,
+      body.x + nx, body.y + ny,
+      ex + nx, ey + ny,
+      ex - nx, ey - ny,
+      body.x - nx, body.y - ny,
+    );
+    fillPoly(g.fillStyle(0xff5a4a, 0.1 + 0.16 * t), pts, true);
     g.lineStyle(3, 0xff7a5a, 0.4 + 0.5 * blink).lineBetween(body.x, body.y, ex, ey);
     for (const p of pillars) {
       const ahead = (p.x - body.x) * aim.x + (p.y - body.y) * aim.y, aside = Math.abs((p.x - body.x) * -aim.y + (p.y - body.y) * aim.x);

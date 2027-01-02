@@ -3,8 +3,9 @@
 // 고갯길에서는 피오가 한나를 끌고 달려와 끼어들고(승패와 상관없이 퀘스트가 넘어간다), 재대결(야영지, 행렬이 옮긴 뒤로는 재너미 역참)은 브람과 둘이서 끝난다.
 // 이기면 녹슨 용병단 표식을 한 번만 받는다. 자세와 칼은 bosses/BramDuelSkills.ts의 일.
 import { withinApproach } from '../../../combat/encounterFlow.ts';
+import { DuelSession } from './duelSession.ts';
 import {
-  BRAM_DUEL, BRAM_DUEL_SAVE_KEY, afterDuel, duelFloor, duelOutcome, heroDuelFloor, parseBramDuel, serializeBramDuel, type DuelOutcome,
+  BRAM_DUEL, BRAM_DUEL_SAVE_KEY, afterDuel, parseBramDuel, serializeBramDuel, type DuelOutcome,
 } from '../../../combat/bramDuel.ts';
 import {
   BRAM, BRAM_AT_STATION, BRAM_DUEL_LEVEL, BRAM_DUEL_RISE, bramDuelEndSteps, bramDuelRestSpots, chapterFourMainOneDone, columnAtStation, refugeeStep,
@@ -22,9 +23,7 @@ export class BramDuel implements Encounter<Enemy> {
   private readonly rematch: boolean;
   /** 재대결에서 브람이 서 있던 자리 (야영지 모닥불 곁, 행렬이 옮긴 뒤로는 역참 마당) */
   private readonly home: Point;
-  private bram?: Enemy;
-  private heroFloor = 0;
-  private bramFloor = 0;
+  private readonly duel = new DuelSession<Enemy>();
   /** 이 맵에서 결투를 한 번 끝냈다 (연출이 도는 동안 다시 걸지 않는다) */
   private done = false;
 
@@ -41,12 +40,13 @@ export class BramDuel implements Encounter<Enemy> {
   }
 
   owns(enemy: Enemy): boolean {
-    return enemy === this.bram;
+    return this.duel.owns(enemy);
   }
 
   update(): void {
-    if (this.bram) {
-      this.watch();
+    if (this.duel.active) {
+      const outcome = this.duel.check(this.host);
+      if (outcome) this.finish(outcome);
       return;
     }
     const host = this.host;
@@ -57,12 +57,11 @@ export class BramDuel implements Encounter<Enemy> {
   }
 
   heroDown(): void {
-    this.host.setHeroFloor(0);
+    this.duel.clear(this.host, true);
   }
 
   destroy(): void {
-    if (this.bram) this.host.setHeroFloor(0);
-    this.bram = undefined;
+    this.duel.clear(this.host);
   }
 
   private rematchPending(): boolean {
@@ -101,34 +100,19 @@ export class BramDuel implements Encounter<Enemy> {
 
   /** 브람이 나섰다: 둘 다 바닥을 정한다 */
   private begin(enemy: Enemy): void {
-    const host = this.host;
-    this.bram = enemy;
-    const c = enemy.character;
-    this.bramFloor = duelFloor(c.maxHp);
-    c.hpFloor = this.bramFloor;
-    const hero = host.heroHealth();
-    this.heroFloor = heroDuelFloor(hero.hp, hero.maxHp);
-    host.setHeroFloor(this.heroFloor);
-  }
-
-  private watch(): void {
-    const bram = this.bram!;
-    const hero = this.host.heroHealth();
-    const outcome = duelOutcome({ hp: hero.hp, floor: this.heroFloor }, { hp: bram.character.hp, floor: this.bramFloor });
-    if (outcome) this.finish(outcome);
+    this.duel.begin(this.host, enemy);
   }
 
   /** 한쪽이 바닥에 닿았다: 칼을 거두고, 기록을 남기고, 끝 연출 */
   private finish(outcome: DuelOutcome): void {
     const host = this.host;
-    const bram = this.bram!;
-    this.bram = undefined;
+    const bram = this.duel.end(host);
+    if (!bram) return;
     // 재대결에서 졌을 때는 같은 맵에서 곧바로 다시 걸 수 있어야 한다(afterDuel이 rematch 예약을 지운다).
     if (!this.rematch || outcome === 'won') this.done = true;
     const at = { x: bram.character.x, y: bram.character.y };
     const hero = host.hero()!;
     const heroAt = { x: hero.x, y: hero.y };
-    host.setHeroFloor(0);
     host.vanish(bram);
     host.endBoss();
     const { record, crest } = afterDuel(parseBramDuel(host.readSave(BRAM_DUEL_SAVE_KEY)), outcome);

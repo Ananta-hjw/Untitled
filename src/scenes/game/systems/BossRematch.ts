@@ -1,8 +1,8 @@
 // 기억 속의 대련을 드나드는 일 (규칙과 기록은 story/bossRematch.ts). Phaser를 쓰지 않아 tools/boss-rematch.test.mjs가 직접 검사한다.
 // 메뉴에서 고르기 → 저장을 맡기고 보스 앞으로 → 승부가 나면 결과를 보여 주고 → 장면을 다시 열며 원래 자리로.
 import { formatClearTime, type BossSummaryResult } from '../../../combat/bossSummary.ts';
-import type { SaveStorage } from '../../../entities/saveData.ts';
-import { BorrowedSave, practiceStorage, type ReturnSpot } from '../../../story/borrowedSave.ts';
+import { readSafe, type SaveStorage } from '../../../entities/saveData.ts';
+import { hasBorrowedSave, practiceStorage, type ReturnSpot } from '../../../story/borrowedSave.ts';
 import type { BossPracticeId } from '../../../story/bossPractice.ts';
 import {
   BOSS_REMATCH_SAVE_KEY, BossRematchSession, parseBossRematch, rematchLabel, unlockedRematches, type RematchOutcome,
@@ -41,8 +41,8 @@ export class BossRematch {
   /** 메뉴에 놓을 보스들. 저장을 맡겨 둔 동안(연습·수련·대련)의 퀘스트는 진짜가 아니어서 고를 수 없다. */
   list(): { id: BossPracticeId; label: string }[] {
     const { storage, quests } = this.host;
-    if (new BorrowedSave(practiceStorage(storage)).file) return [];
-    const records = parseBossRematch(storage?.getItem(BOSS_REMATCH_SAVE_KEY));
+    if (hasBorrowedSave(storage)) return [];
+    const records = parseBossRematch(readSafe(storage, BOSS_REMATCH_SAVE_KEY));
     return unlockedRematches(quests).map(boss => ({ id: boss.id, label: rematchLabel(boss, records[boss.id]) }));
   }
 

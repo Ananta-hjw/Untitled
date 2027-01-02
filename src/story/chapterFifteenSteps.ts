@@ -1,4 +1,4 @@
-import { questStep } from './chapterSixParts.ts';
+import { questStep, stepBetween as between } from './chapterSixParts.ts';
 import type { QuestState } from './quests.ts';
 
 /**
@@ -21,8 +21,6 @@ export const daysStep = (state: QuestState): number | undefined => questStep(sta
 export const mirrorStep = (state: QuestState): number | undefined => questStep(state, MIRROR_QUEST);
 /** 서브 「꼬마 신호지기」: 0 신호대의 노라 · 1 노라 */
 export const signalerStep = (state: QuestState): number | undefined => questStep(state, SIGNALER_QUEST);
-
-const between = (step: number | undefined, from: number, to = from): boolean => step !== undefined && step >= from && step <= to;
 
 export const chapterFifteenStarted = (state: QuestState): boolean => beaconStep(state) !== undefined;
 export const chapterFifteenDone = (state: QuestState): boolean => daysStep(state) === Infinity;

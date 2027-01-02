@@ -59,7 +59,7 @@ export class RoofSwarm implements Encounter<Enemy> {
     const { run } = this;
     if (!run) return;
     this.gravityPose.update(now);
-    host.rescue()?.swarmMark(run.mark && { at: run.mark, share: run.share(now), held: run.phase === 'hold' });
+    host.stage('rescue')?.swarmMark(run.mark && { at: run.mark, share: run.share(now), held: run.phase === 'hold' });
     host.holdoutBar(run.progress, '지붕 위의 떼',
       run.phase === 'hold' ? '묶였다' : run.phase === 'mark' ? `카이렌: ${this.count}!` : '카이렌이 다음 자리를 고른다', RoofSwarmRun.marks);
   }
@@ -100,7 +100,7 @@ export class RoofSwarm implements Encounter<Enemy> {
   private press(at: Point, ms: number, now: number): void {
     const { host } = this;
     this.gravityPose.press(now, ms);
-    host.rescue()?.press(at, now, ms);
+    host.stage('rescue')?.press(at, now, ms);
     host.shake(220, 0.006);
     host.sound?.('heavy');
     let caught = 0;
@@ -132,7 +132,7 @@ export class RoofSwarm implements Encounter<Enemy> {
       const foe = this.foes[i]!, { character } = foe.enemy;
       if (!host.fighting(foe.enemy)) this.run!.felled();
       else if (foe.leap) {
-        host.shutter()?.climberMotion?.('recoil', character, now);
+        host.stage('shutter')?.climberMotion?.('recoil', character, now);
         host.dust(character.x, character.y, 6, now, 50);
         this.descend(now + ROOF_SWARM.leapMs, character.hp);
         host.vanish(foe.enemy);
@@ -150,7 +150,7 @@ export class RoofSwarm implements Encounter<Enemy> {
       const drop = this.incoming[i]!;
       if (!drop.shown && now >= drop.landAt - CLIMBER_DESCENT_MS) {
         drop.shown = true;
-        this.host.shutter()?.climberMotion?.('descent', drop.at, now);
+        this.host.stage('shutter')?.climberMotion?.('descent', drop.at, now);
       }
       if (now < drop.landAt) continue;
       this.incoming.splice(i, 1);
@@ -190,8 +190,8 @@ export class RoofSwarm implements Encounter<Enemy> {
     for (const { enemy } of this.foes) if (host.fighting(enemy)) host.vanish(enemy);
     this.foes.length = 0;
     this.incoming.length = 0;
-    host.shutter()?.clearClimberDescents?.();
-    host.rescue()?.swarmMark(undefined);
+    host.stage('shutter')?.clearClimberDescents?.();
+    host.stage('rescue')?.swarmMark(undefined);
   }
 }
 

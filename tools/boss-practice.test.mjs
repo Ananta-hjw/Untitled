@@ -3,8 +3,9 @@ import { KARGAS_MET_KEY } from '../src/story/chapterTenSteps.ts';
 import { KARGAS_ARENA } from '../src/world/pilgrimGorge.ts';
 import { test } from 'node:test';
 import {
-  BOSS_PRACTICES, BossPracticeSession, PRACTICE_KEY, bossPractice, practiceQuests, practiceSlices, practiceStorage,
+  BOSS_PRACTICES, BossPracticeSession, bossPractice, practiceQuests, practiceSlices,
 } from '../src/story/bossPractice.ts';
+import { PRACTICE_KEY, practiceStorage } from '../src/story/borrowedSave.ts';
 import { QUESTS, QUEST_SAVE_KEY, parseQuests } from '../src/story/quests.ts';
 import { MAPS, walkable } from '../src/world/maps.ts';
 import { SaveStore, isProgressKey } from '../src/save/SaveStore.ts';

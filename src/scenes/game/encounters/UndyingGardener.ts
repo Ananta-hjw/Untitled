@@ -69,7 +69,7 @@ export class UndyingGardener implements Encounter<Enemy> {
   hazard(enemy: Enemy, kind: HazardKind, _hit: boolean, now: number): boolean {
     if (enemy.midBoss !== 'undying-gardener') return false;
     const host = this.host;
-    const skills = host.gardenSkills();
+    const skills = host.stage('gardenSkills');
     const cast = enemy.skillsOf('undying-gardener')?.casting;
     if (kind === 'heal') {
       skills?.failedHeal(CHANNEL_ORDER.map(id => {
@@ -103,7 +103,7 @@ export class UndyingGardener implements Encounter<Enemy> {
     if (enemy.midBoss !== 'undying-gardener') return;
     // 마지막 물줄기를 우물 쪽으로 뻗다가 흩어지고, 얼굴의 꽃잎이 이제야 시들며 우물가로 떨어진다.
     const c = enemy.character;
-    this.host.gardenSkills()?.collapse({ x: c.x, y: c.y }, enemy.stats.height, SHRINE_WELL, WILTED_FLOWER, now);
+    this.host.stage('gardenSkills')?.collapse({ x: c.x, y: c.y }, enemy.stats.height, SHRINE_WELL, WILTED_FLOWER, now);
     // 정원지기의 부름으로 올라온 덩굴이는 물이 빠지며 함께 풀어진다.
     for (const creeper of this.creepers) if (creeper.character.alive) creeper.kill();
     this.creepers.clear();

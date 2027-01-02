@@ -7,11 +7,11 @@ import {
 } from '../../../entities/companion';
 import { Npc, type NpcCombatActs } from '../../../entities/Npc';
 import { isPacifist, type NpcCombatAlly } from '../../../entities/npcCombat';
-import type { SaveStorage } from '../../../entities/saveData';
+import { PACIFIST_STAY_DISTANCE, hasAliveWithin, type CombatTargetSlot } from './fighterTargets';
+import { readSafe, removeSafe, writeSafe, type SaveStorage } from '../../../entities/saveData';
 import type { WalkArea } from '../../../world/walkArea';
 
-/** 치지 않는 손님(미렐)이 싸움 중에도 주인공에게서 이만큼 안에 머문다(더 멀면 먼저 따라간다) */
-const PACIFIST_STAY = 300;
+const PACIFIST_STAY = PACIFIST_STAY_DISTANCE;
 /** 지킬 자리가 있는 치지 않는 손님은 그 자리에서 이만큼 안에 서 있을 때만 기도한다(멀면 먼저 자리로 걸어간다) */
 const PACIFIST_AT_POST = 90;
 
@@ -73,7 +73,7 @@ export class CompanionSystem {
     recoverSec: number;
     skill?: { readonly label: string; readonly ready: boolean; readonly cooldownSec: number };
   } = { name: '', hp: 0, maxHp: 100, downed: false, recoverSec: 0 };
-  private readonly targetsBuf: Array<{ id: number; x: number; y: number; alive: boolean; attacking: boolean }> = [];
+  private readonly targetsBuf: CombatTargetSlot[] = [];
   private readonly enemyProbe = { x: 0, y: 0, alive: false, boss: false };
 
   /** HUD 동료 미니 표시용 현재 상태 (동료가 없거나 숨어 있으면 undefined) */
@@ -106,14 +106,13 @@ export class CompanionSystem {
    * left: 이야기에서 떠난 동료(3장 메인 2 뒤의 조안)는 지운다. guest: 이 맵에서 함께 싸우는 손님이 있으면 그 손님이다.
    */
   load(options: { urlCompanion?: string | null; left?: (id: CompanionId) => boolean; guest?: CompanionId }): void {
-    let id: CompanionId | undefined;
-    try { id = parseCompanion(this.storage?.getItem(COMPANION_SAVE_KEY) ?? null); } catch { id = undefined; }
+    let id: CompanionId | undefined = parseCompanion(readSafe(this.storage, COMPANION_SAVE_KEY));
     const fromUrl = options.urlCompanion;
     if (fromUrl === 'none') id = undefined;
     else if (isCompanionId(fromUrl)) id = fromUrl;
     if (id && options.left?.(id)) {
       id = undefined;
-      try { this.storage?.removeItem(COMPANION_SAVE_KEY); } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
+      removeSafe(this.storage, COMPANION_SAVE_KEY);
     }
     if (options.guest) id = options.guest;
     this.previewIris = fromUrl === 'iris' && id === 'iris';
@@ -124,10 +123,8 @@ export class CompanionSystem {
   set(id: CompanionId | undefined): void {
     const wasGuest = this.guest;
     this.id = id;
-    try {
-      if (id && !COMPANIONS[id].guest) this.storage?.setItem(COMPANION_SAVE_KEY, id);
-      else if (!id && !wasGuest) this.storage?.removeItem(COMPANION_SAVE_KEY);
-    } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
+    if (id && !COMPANIONS[id].guest) writeSafe(this.storage, COMPANION_SAVE_KEY, id);
+    else if (!id && !wasGuest) removeSafe(this.storage, COMPANION_SAVE_KEY);
     this.npc?.destroy();
     this.npc = undefined;
     this.downAt = undefined;
@@ -229,37 +226,34 @@ export class CompanionSystem {
     const enemies = frame.enemies;
     targets.length = enemies.length;
     let hasAlive = false;
-    let near = false;
     for (let id = 0; id < enemies.length; id++) {
       const e = enemies[id];
       const ec = e.character;
+      const baseAlive = ec.alive && e.state !== 'dead' && !e.untouchable;
       probe.x = ec.x;
       probe.y = ec.y;
-      probe.alive = ec.alive && e.state !== 'dead' && !e.untouchable;
+      probe.alive = baseAlive;
       probe.boss = e.boss || !!e.midBoss;
-      const ok = pacifist ? probe.alive && Math.hypot(probe.x - hero.x, probe.y - hero.y) <= COMPANION.leash
+      const ok = pacifist ? baseAlive && Math.hypot(ec.x - hero.x, ec.y - hero.y) <= COMPANION.leash
         : post ? canEngageFromPost(probe, post, fightsBosses) : canEngage(probe, hero, fightsBosses);
       const alive = ok && (!focus || e === focus);
+      const attacking = e.state === 'windup';
       let entry = targets[id];
       if (!entry) {
-        entry = { id, x: ec.x, y: ec.y, alive, attacking: e.state === 'windup' };
+        entry = { id, x: ec.x, y: ec.y, alive, attacking };
         targets[id] = entry;
       } else {
         entry.id = id;
         entry.x = ec.x;
         entry.y = ec.y;
         entry.alive = alive;
-        entry.attacking = e.state === 'windup';
+        entry.attacking = attacking;
       }
-      if (alive) {
-        hasAlive = true;
-        if (!pacifist && !near && Math.hypot(entry.x - c.x, entry.y - c.y) <= NPC_COMBAT.engageRadius) near = true;
-      }
+      if (alive) hasAlive = true;
     }
-    if (pacifist) {
-      near = hasAlive && (post ? Math.hypot(post.x - c.x, post.y - c.y) <= PACIFIST_AT_POST
-        : Math.hypot(hero.x - c.x, hero.y - c.y) <= PACIFIST_STAY);
-    }
+    const near = pacifist
+      ? hasAlive && (post ? Math.hypot(post.x - c.x, post.y - c.y) <= PACIFIST_AT_POST : Math.hypot(hero.x - c.x, hero.y - c.y) <= PACIFIST_STAY)
+      : hasAliveWithin(targets, c.x, c.y, NPC_COMBAT.engageRadius);
     const area = this.host.walkArea;
     if (near || c.fighting || c.exhausted(time)) {
       c.updateCombat(time, dt, targets, area, (x, y) => this.host.canStand(x, y), frame.acts(c, (enemy) => enemy === focus), frame.allies());

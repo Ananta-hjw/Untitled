@@ -1,4 +1,4 @@
-import { questStep } from './chapterSixParts.ts';
+import { questStep, stepBetween as between } from './chapterSixParts.ts';
 import { beforeDeparture, chapterFifteenStarted } from './chapterFifteenSteps.ts';
 import { wearerStep } from './chapterThirteenSteps.ts';
 import { curfewNight } from './chapterTwelveSteps.ts';
@@ -24,8 +24,6 @@ export const letterStep = (state: QuestState): number | undefined => questStep(s
 export const parcelStep = (state: QuestState): number | undefined => questStep(state, PARCEL_QUEST);
 /** 서브 「국자 하나 반」: 0 국 솥 · 1 이리스 · 2 한나 */
 export const ladleStep = (state: QuestState): number | undefined => questStep(state, LADLE_QUEST);
-
-const between = (step: number | undefined, from: number, to = from): boolean => step !== undefined && step >= from && step <= to;
 
 export const chapterFourteenStarted = (state: QuestState): boolean => guestStep(state) !== undefined;
 export const chapterFourteenDone = (state: QuestState): boolean => letterStep(state) === Infinity;

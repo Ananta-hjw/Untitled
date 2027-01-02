@@ -18,8 +18,6 @@ import { BorrowedSave, type PracticeStorage } from './borrowedSave.ts';
 import type { MapId, Point } from '../world/maps.ts';
 import type { SaveSlices } from '../save/SaveStore.ts';
 
-export { PRACTICE_KEY, practiceStorage } from './borrowedSave.ts';
-
 /**
  * 보스 연습 (디버그, 설정 → 보스 연습).
  *

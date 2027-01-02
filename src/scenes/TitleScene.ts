@@ -7,8 +7,7 @@ import {
   SAVE_SLOTS, exportGameSaveJson, getActiveSlot, importGameSaveJson, setActiveSlot, type SaveSlot,
 } from '../save/SaveStore';
 import { exportTextFile } from '../save/exportFile';
-import { BorrowedSave, adoptSharedBorrow } from '../story/borrowedSave';
-import { practiceStorage } from '../story/bossPractice';
+import { BorrowedSave, adoptSharedBorrow, practiceStorage } from '../story/borrowedSave';
 import { PROLOGUE_SAVE_KEY, shouldPlayPrologue } from '../story/prologue';
 import { allSlotSummaries, clearProgressSave, titleSaveSummary, type SlotSummaryEntry, type TitleSaveSummary } from '../story/titleSummary';
 import { PauseMenu } from '../ui/PauseMenu';

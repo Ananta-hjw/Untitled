@@ -53,7 +53,7 @@ export class HagelTrial implements Encounter<Enemy> {
 
   afterHero(now: number, dt: number): void {
     const host = this.host;
-    const painter = host.blizzard();
+    const painter = host.stage('blizzard');
     if (!hagelTrialActive(host.quests(), host.mapId)) {
       if (this.run) this.clear();
       return;
@@ -155,7 +155,7 @@ export class HagelTrial implements Encounter<Enemy> {
   }
 
   destroy(): void {
-    this.host.blizzard()?.trial(undefined);
+    this.host.stage('blizzard')?.trial(undefined);
   }
 
   private start(now: number): void {
@@ -259,7 +259,7 @@ export class HagelTrial implements Encounter<Enemy> {
         this.guardedAt = now;
         host.stopHero();
         host.sound?.('frost-crack');
-        host.blizzard()?.crumbleFrostCart(now);
+        host.stage('blizzard')?.crumbleFrostCart(now);
         host.flash(0xeef7ff, .5, 500);
         host.shake(300, .006);
         host.fightOver(true);
@@ -274,7 +274,7 @@ export class HagelTrial implements Encounter<Enemy> {
     host.liftArena();
     if (this.hagel) host.vanish(this.hagel);
     this.hagel = undefined;
-    host.blizzard()?.trial(undefined);
+    host.stage('blizzard')?.trial(undefined);
     this.run = undefined;
     host.record({ type: 'kill', map: host.mapId, monster: 'hagel', encounter: 'hagel-trial' });
   }
@@ -289,7 +289,7 @@ export class HagelTrial implements Encounter<Enemy> {
     this.guardedAt = undefined;
     this.scripted = false;
     this.glintCastAt = -Infinity;
-    host.blizzard()?.trial(undefined);
+    host.stage('blizzard')?.trial(undefined);
   }
 }
 

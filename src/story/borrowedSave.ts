@@ -34,6 +34,11 @@ export function practiceStorage(storage: SaveStorage | undefined): PracticeStora
   return typeof s?.snapshot === 'function' && typeof s.replaceAll === 'function' ? s as PracticeStorage : undefined;
 }
 
+/** 현재 연습·수련·기억 대련처럼 저장을 맡겨 둔 상태인지 확인한다. */
+export function hasBorrowedSave(storage: SaveStorage | undefined): boolean {
+  return !!new BorrowedSave(practiceStorage(storage)).file;
+}
+
 /** 끝난 뒤 돌아갈 자리 */
 export interface ReturnSpot { readonly map: MapId; readonly at: Point; readonly hp: number }
 

@@ -62,7 +62,7 @@ export class WagonEscort<E extends Foe> implements Encounter<E> {
       }
       if (wave.call) host.callout(wave.call);
     }
-    host.wagon()?.roll({ pose: run.wagon, state: run.state, pushSpot: run.onSlope ? run.pushSpot : undefined });
+    host.stage('wagon')?.roll({ pose: run.wagon, state: run.state, pushSpot: run.onSlope ? run.pushSpot : undefined });
     host.holdoutBar(run.progress, '하얀 수레', STATE_TEXT[run.state]);
     if (run.done) this.finish(now);
   }
@@ -84,7 +84,7 @@ export class WagonEscort<E extends Foe> implements Encounter<E> {
     host.hideBossBar();
     host.callout('승강대에 닿았다 · 짐승들이 남쪽으로 달아났다');
     this.run = undefined;
-    host.wagon()?.roll(undefined);
+    host.stage('wagon')?.roll(undefined);
     host.record({ type: 'kill', map: host.mapId, encounter: 'wagon-escort' });
   }
 }

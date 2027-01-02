@@ -1,4 +1,5 @@
 import { HIDDEN_CAVES } from './hiddenCaves.ts';
+import { parseIdSet, serializeIdSet } from '../save/safeJson.ts';
 import type { MapId } from './maps.ts';
 
 /**
@@ -147,20 +148,14 @@ export function regionOf(mapId: MapId): RegionId {
 
 export const VISITED_SAVE_KEY = 'untitled-rpg.visited';
 
+const KNOWN_REGIONS = new Set<string>(REGIONS.filter((r) => r.mapId).map((r) => r.id));
+const REGION_ORDER = REGIONS.map((r) => r.id);
+
 /** 저장된 문자열에서 가 본 지역을 읽는다. 모르는 값은 버린다. */
 export function parseVisited(raw: string | null): Set<RegionId> {
-  const set = new Set<RegionId>();
-  if (!raw) return set;
-  try {
-    const data: unknown = JSON.parse(raw);
-    if (!Array.isArray(data)) return set;
-    for (const id of data) if (REGIONS.some((r) => r.id === id && r.mapId)) set.add(id as RegionId);
-  } catch {
-    // 깨진 저장은 버린다.
-  }
-  return set;
+  return parseIdSet<RegionId>(raw, KNOWN_REGIONS);
 }
 
 export function serializeVisited(visited: Set<RegionId>): string {
-  return JSON.stringify(REGIONS.map((r) => r.id).filter((id) => visited.has(id)));
+  return serializeIdSet(visited, REGION_ORDER);
 }

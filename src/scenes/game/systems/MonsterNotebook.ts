@@ -1,5 +1,5 @@
 import { VERTICAL_SPEED_RATIO } from '../../../config.ts';
-import type { SaveStorage } from '../../../entities/saveData.ts';
+import { readSafe, writeSafe, type SaveStorage } from '../../../entities/saveData.ts';
 import {
   EMPTY_NOTEBOOK, NOTEBOOK_KEEPSAKE, NOTEBOOK_SAVE_KEY, NOTEBOOK_SIGHT, entryState, notebookEntry, parseNotebook, recordKill, recordMeeting,
   serializeNotebook, settleNotebook, startNotebook, type NotebookEntryId, type NotebookMilestone, type NotebookSave,
@@ -49,7 +49,7 @@ export class MonsterNotebook {
     if (!notebookOpen(this.host.quests)) return;
     if (!this.started) {
       this.started = true;
-      const kept = parseNotebook(this.host.storage?.getItem(NOTEBOOK_SAVE_KEY) ?? null);
+      const kept = parseNotebook(readSafe(this.host.storage, NOTEBOOK_SAVE_KEY));
       if (kept) this.save = kept;
       else this.keep(startNotebook(this.host.quests));
     }
@@ -105,6 +105,6 @@ export class MonsterNotebook {
 
   private keep(save: NotebookSave): void {
     this.save = save;
-    try { this.host.storage?.setItem(NOTEBOOK_SAVE_KEY, serializeNotebook(save)); } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
+    writeSafe(this.host.storage, NOTEBOOK_SAVE_KEY, serializeNotebook(save));
   }
 }

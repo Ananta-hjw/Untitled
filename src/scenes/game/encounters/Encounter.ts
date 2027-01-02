@@ -62,6 +62,21 @@ import type { WagonPainter } from '../../../world/wagonPainter';
 /** 사건이 장면에 요청하는 전투 효과음 */
 export type EncounterSound = 'heavy' | 'frost-crack' | 'roar' | 'warn';
 
+/** 사건이 장면에서 빌려 쓰는 무대 연출 모음 */
+export interface EncounterPainters {
+  readonly gardenSkills: GardenSkills;
+  readonly blizzard: BlizzardPainter;
+  readonly swamp: SwampPainter;
+  readonly sanctum: SanctumPainter;
+  readonly wagon: WagonPainter;
+  readonly ward: WardPainter;
+  readonly shields: ShieldPainter;
+  readonly hill: HillPainter;
+  readonly mine: MinePainter;
+  readonly shutter: ShutterPainter;
+  readonly rescue: RescuePainter;
+}
+
 /** 사건이 장면에서 빌려 쓰는 것. E는 장면의 적(Enemy). 묶음마다 필요한 만큼만 늘린다. */
 export interface EncounterHost<E> {
   readonly mapId: MapId;
@@ -104,8 +119,8 @@ export interface EncounterHost<E> {
   shake(ms: number, intensity: number): void;
   /** 함께 다니는 동료의 사람 id (없으면 undefined) */
   companionId(): string | undefined;
-  /** 연못골 연출이 그리는 정원지기의 기술 (pond-village가 아니면 undefined) */
-  gardenSkills(): GardenSkills | undefined;
+  /** 지금 맵의 무대 연출이 제공하는 그리기/제어 객체 (없으면 undefined) */
+  stage<K extends keyof EncounterPainters>(key: K): EncounterPainters[K] | undefined;
   callout(text: string): void;
   /** 게임을 멈추고 대사를 보여 준다. 닫히면 done */
   speak(lines: readonly DialogueLine[], done?: () => void): void;
@@ -175,28 +190,6 @@ export interface EncounterHost<E> {
   // ---- 4장 메인 3 눈사태 길·하겔의 시험 (encounters/AvalancheRoad.ts, HagelTrial.ts)
   /** 게임 시계 (ms) */
   now(): number;
-  /** 눈보라 고개 연출이 그리는 눈사태·하겔의 기술 (blizzard-pass가 아니면 undefined) */
-  blizzard(): BlizzardPainter | undefined;
-  /** 갈대밭 늪 연출이 그리는 도망치는 장면 (reed-swamp가 아니면 undefined) */
-  swamp(): SwampPainter | undefined;
-  /** 안쪽 성소 연출이 보여 주는 싸움 앞뒤의 파수꾼 (north-ruins-sanctum이 아니면 undefined) */
-  sanctum(): SanctumPainter | undefined;
-  /** 순례 협곡 연출이 굴리는 하얀 수레 (pilgrim-gorge가 아니면 undefined) */
-  wagon(): WagonPainter | undefined;
-  // ---- 11장 병실의 손님·방패선 (encounters/WardVisitor.ts, ShieldLine.ts)
-  /** 치유원 병실 연출이 그리는 꽃잎 벽 (그 연출이 없으면 undefined) */
-  ward(): WardPainter | undefined;
-  /** 벽 밑 길 연출이 그리는 방패선 (plateau-foot이 아니면 undefined) */
-  shields(): ShieldPainter | undefined;
-  // ---- 13장 바위 협곡 (encounters/HillStirs.ts, StoneClad.ts, CeilingHold.ts)
-  /** 바위 협곡 연출이 놓는 돌 언덕 (stone-gorge가 아니면 undefined) */
-  hill(): HillPainter | undefined;
-  /** 옛 갱도 연출이 그리는 더미와 천장 (old-mine이 아니면 undefined) */
-  mine(): MinePainter | undefined;
-  /** 해받이 마을 연출이 여닫는 신호대의 덧문 (sunlit-village가 아니면 undefined) */
-  shutter(): ShutterPainter | undefined;
-  /** 해받이 마을을 구하는 날의 무대가 그리는, 카이렌이 짚은 자리 (그 날이 아니면 undefined) */
-  rescue(): RescuePainter | undefined;
   /** 주인공이 칼을 휘두르는 중인지 */
   heroSwinging(): boolean;
   /** 서 있는 사람이 적을 한 번 벤다. scale은 주인공의 한 칼에 견준 배율, name은 머리 위에 띄울 기술 이름 */

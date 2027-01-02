@@ -53,7 +53,7 @@ function village() {
     vanish: enemy => { f.foes = f.foes.filter(e => e !== enemy); },
     holdoutBar: (...args) => { f.bar = args; }, poseNpc: (_id, pose) => { f.pose = pose; }, callout: text => f.log.push(text),
     healHero: () => { f.hp = 100; }, placeHero: at => { f.hero = { ...at }; }, speak: (_lines, done) => done(), record: event => f.log.push(event.encounter),
-    setHeroFloor: hp => { f.floor = hp; }, rescue: () => undefined, shutter: () => undefined,
+    setHeroFloor: hp => { f.floor = hp; }, stage: () => undefined,
   }, { get: (t, k) => k in t ? t[k] : () => undefined });
   f.fight = new RoofSwarm(host);
   f.run = (ms, each) => { for (const until = f.now + ms; f.now < until;) { f.now += 16; f.fight.update(f.now, 0.016); if (each?.()) return true; } return false; };

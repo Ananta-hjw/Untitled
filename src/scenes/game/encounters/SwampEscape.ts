@@ -42,7 +42,7 @@ export class SwampEscape implements Encounter<Enemy> {
     if (run && !run.over) this.advance(run, now, dt, hero);
     // 빠져나간 순간 기록이 퀘스트를 넘기면 이미 걷어 냈다.
     if (this.run !== run) return;
-    host.swamp()?.escape({
+    host.stage('swamp')?.escape({
       now, carrier: run && !run.over ? hero : undefined,
       maw: run && { at: run.maw, phase: run.phase, progress: run.progress(now) },
       ground: FIRM_GROUND.map((_, i) => run?.load(i) ?? 0),
@@ -104,7 +104,7 @@ export class SwampEscape implements Encounter<Enemy> {
     if (!this.run) return;
     this.run = undefined;
     this.host.setHeroFloor(0);
-    this.host.swamp()?.escape(undefined);
+    this.host.stage('swamp')?.escape(undefined);
   }
 }
 

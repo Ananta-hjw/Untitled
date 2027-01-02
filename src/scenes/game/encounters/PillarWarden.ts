@@ -94,7 +94,7 @@ export class PillarWarden implements Encounter<Enemy> {
     enemy.character.hpFloor = standFloor(enemy.character.maxHp);
     const skills = enemy.skillsOf('pillar-warden');
     if (skills) skills.arena = WARDEN_ARENA;
-    this.host.sanctum()?.wardenAsleep(false);
+    this.host.stage('sanctum')?.wardenAsleep(false);
   }
 
   /** 버티는 동안 체력은 기둥과 함께 준다. 기둥이 다 무너질 때까지 시온이 서 있으면 끝난다 */
@@ -125,7 +125,7 @@ export class PillarWarden implements Encounter<Enemy> {
     host.sound?.('heavy');
     host.vanish(warden);
     host.endBoss();
-    host.sanctum()?.wardenRetires({ x, y });
+    host.stage('sanctum')?.wardenRetires({ x, y });
     host.callout('파수꾼이 멈춰 섰다. 시온에게서 돌아서서, 벽 쪽으로 걸어간다');
     host.fightOver(true);
     host.record({ type: 'kill', map: host.mapId, encounter: 'pillar-warden' });

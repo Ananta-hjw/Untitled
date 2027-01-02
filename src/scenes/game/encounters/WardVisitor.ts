@@ -50,14 +50,14 @@ export class WardVisitor implements Encounter<Enemy> {
     for (const event of run.step(now, dt, { x: hero.x, y: hero.y, swung, rolled })) this.play(event, now, hero);
     if (this.over) return;
     const { gathering } = run, snore = run.snore(now);
-    host.ward()?.petals({
+    host.stage('ward')?.petals({
       walls: run.walls, snore,
       gathering: gathering && { gap: gathering.gap, bloom: 1 - Math.max(0, gathering.until - now) / WARD.gatherMs },
     }, now);
     host.holdoutBar(run.progress(hero), '리네아 곁으로', `뒤척임 ${run.stirs}/${WARD.stirsToWake} · ${SNORE_TEXT[snore]}`);
   }
 
-  destroy(): void { this.host.ward()?.petals(undefined, 0); }
+  destroy(): void { this.host.stage('ward')?.petals(undefined, 0); }
 
   private open(): void {
     const { host } = this;
@@ -80,7 +80,7 @@ export class WardVisitor implements Encounter<Enemy> {
       case 'woke':
         this.glide = undefined;
         host.stopHero();
-        host.ward()?.petals(undefined, now);
+        host.stage('ward')?.petals(undefined, now);
         host.speak(VISITOR_WAKES, () => {
           this.run?.restartNow(host.now());
           host.placeHero({ ...WARD.start });
@@ -111,9 +111,9 @@ export class WardVisitor implements Encounter<Enemy> {
     this.run = undefined;
     host.stopHero();
     host.hideBossBar();
-    host.ward()?.petals(undefined, host.now());
+    host.stage('ward')?.petals(undefined, host.now());
     host.speak(VISITOR_LEAVES.slice(0, LEAVING_LINES), () => {
-      host.ward()?.visitorLeaves();
+      host.stage('ward')?.visitorLeaves();
       host.speak(VISITOR_LEAVES.slice(LEAVING_LINES), () => {
         host.record({ type: 'kill', map: host.mapId, encounter: 'ward-visitor' });
         host.turnTo({ ...WARD_DAWN }, HOSPICE_WARD, { title: '새벽', sub: '치유원 병실 · 리네아 곁에서 밤을 새웠다' });

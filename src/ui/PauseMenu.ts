@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
-import { MENU_COLOR, drawMenuCard, drawMenuFrame, menuButton, menuText, placeMenuButton } from './menuSkin';
+import { MENU_COLOR, drawMenuCard, drawMenuFrame, menuButton, menuText, placeCardGrid, placeMenuButton } from './menuSkin';
 import {
   AUDIO_LABEL, AUDIO_LEVELS, DEFAULT_SETTINGS, SIZES, SIZE_LABEL, TIMINGS, TIMING_LABEL, sizeScale, justDodgeWindowMs, perfectParryWindowMs,
   type Settings,
@@ -506,17 +506,13 @@ export class PauseMenu {
 
   /** 지난 장 목록: 시작 카드를 본 장을 쪽당 8개(2열 × 4행)로 놓는다. 누르면 그 장의 카드를 다시 튼다. */
   private placeChapters(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, right: number): void {
-    const shown = this.chapterChoices.filter(choice => choice.button.visible);
+    const shown = this.chapterChoices.filter(choice => choice.button.visible).map(choice => choice.button);
     const total = this.options.chapters?.list().length ?? 0;
     const pages = Math.max(1, Math.ceil(total / PAGE_SLOTS));
     this.chapterNote.setPosition(x + 36, y + 124).setText(shown.length
       ? '장을 고르면 그 장의 시작 카드와, 마친 장이면 정리 화면을 다시 본다.'
       : '아직 다시 볼 장이 없다.');
-    const columns = 2, gap = 14, cardW = (w - 48 - gap) / columns;
-    shown.forEach((choice, index) => {
-      const column = index % columns, row = Math.floor(index / columns);
-      placeMenuButton(g, choice.button, x + 24 + cardW / 2 + column * (cardW + gap), y + 210 + row * 76, cardW, 60, 'quiet');
-    });
+    placeCardGrid(g, shown, x, y + 210, w);
     if (pages > 1) this.placePager(g, x + w / 2, y + 552, this.chapterPage, pages);
     this.backButton.setOrigin(.5).setText('돌아가기');
     placeMenuButton(g, this.backButton, right - 123, y + 552, 196, 54, 'primary');
@@ -526,17 +522,12 @@ export class PauseMenu {
   private placePractice(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, right: number): void {
     const active = this.options.practice?.active();
     const pages = Math.max(1, Math.ceil(this.practiceChoices.length / PAGE_SLOTS));
-    const shown = this.practiceChoices.filter(choice => choice.button.visible);
+    const shown = this.practiceChoices.filter(choice => choice.button.visible).map(choice => choice.button);
     this.help.setVisible(false);
     this.practiceNote.setPosition(x + 36, y + 124).setText(active
       ? `연습 중: ${active}\n다른 보스를 고르면 처음 저장 그대로 그 보스와 다시 싸운다.`
       : '고른 보스 앞으로 바로 옮겨 싸운다. 지금 저장은 맡겨 두고,\n「연습 끝내기」를 누르거나 처음 화면에서 다시 시작하면 그대로 되돌린다.');
-    const columns = 2, gap = 14, cardW = (w - 48 - gap) / columns;
-    shown.forEach((choice, index) => {
-      const column = index % columns, row = Math.floor(index / columns);
-      const bx = x + 24 + cardW / 2 + column * (cardW + gap), by = y + 210 + row * 76;
-      placeMenuButton(g, choice.button, bx, by, cardW, 60, 'quiet');
-    });
+    placeCardGrid(g, shown, x, y + 210, w);
     if (active) placeMenuButton(g, this.practiceEndButton, x + 122, y + 552, 196, 54, 'danger');
     if (pages > 1) this.placePager(g, x + w / 2, y + 552, this.practicePage, pages);
     this.backButton.setOrigin(.5).setText('돌아가기');
@@ -545,18 +536,14 @@ export class PauseMenu {
 
   /** 기억 속의 대련 목록: 이미 쓰러뜨린 보스를 쪽당 8개(2열 × 4행)로 보여 준다. */
   private placeRematch(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, right: number): void {
-    const shown = this.rematchChoices.filter(choice => choice.button.visible);
+    const shown = this.rematchChoices.filter(choice => choice.button.visible).map(choice => choice.button);
     const total = this.options.rematch?.list().length ?? 0;
     const pages = Math.max(1, Math.ceil(total / PAGE_SLOTS));
     const active = this.options.practice?.active();
     this.rematchNote.setPosition(x + 36, y + 124).setText(
       '쓰러뜨린 보스를 다시 떠올려 기록(클리어 타임 · S랭크 · 무피격)에 도전한다.\n져도 잃는 것이 없으며, 최초 달성마다 상금이 본편 저장에 기록된다.',
     );
-    const columns = 2, gap = 14, cardW = (w - 48 - gap) / columns;
-    shown.forEach((choice, index) => {
-      const column = index % columns, row = Math.floor(index / columns);
-      placeMenuButton(g, choice.button, x + 24 + cardW / 2 + column * (cardW + gap), y + 210 + row * 76, cardW, 60, 'quiet');
-    });
+    placeCardGrid(g, shown, x, y + 210, w);
     if (active) placeMenuButton(g, this.practiceEndButton, x + 122, y + 552, 196, 54, 'danger');
     if (pages > 1) this.placePager(g, x + w / 2, y + 552, this.rematchPage, pages);
     this.backButton.setOrigin(.5).setText('돌아가기');

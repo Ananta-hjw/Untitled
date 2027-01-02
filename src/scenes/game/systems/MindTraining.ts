@@ -9,7 +9,7 @@ import {
 import type { ChoicePrompt } from '../../../story/choicePrompts.ts';
 import type { DialogueLine } from '../../../story/dialogues.ts';
 import type { QuestState } from '../../../story/quests.ts';
-import type { SaveStorage } from '../../../entities/saveData.ts';
+import { readSafe, writeSafe, type SaveStorage } from '../../../entities/saveData.ts';
 import type { MapId, Point } from '../../../world/maps.ts';
 
 export interface MindTrainingHost {
@@ -49,7 +49,7 @@ export class MindTraining {
     const { host } = this;
     if (this.met) { this.pickTrial(); return; }
     host.showLines(MIND_INTRO_LINES, () => {
-      try { host.storage?.setItem(MIND_TRAINING_SAVE_KEY, serializeMindRecords({ ...this.records, met: true })); } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
+      writeSafe(host.storage, MIND_TRAINING_SAVE_KEY, serializeMindRecords({ ...this.records, met: true }));
       this.pickTrial();
     });
   }
@@ -88,5 +88,5 @@ export class MindTraining {
   }
 
   private get borrowed(): BorrowedSave { return new BorrowedSave(practiceStorage(this.host.storage)); }
-  private get records(): MindRecords { return parseMindRecords(this.host.storage?.getItem(MIND_TRAINING_SAVE_KEY)); }
+  private get records(): MindRecords { return parseMindRecords(readSafe(this.host.storage, MIND_TRAINING_SAVE_KEY)); }
 }

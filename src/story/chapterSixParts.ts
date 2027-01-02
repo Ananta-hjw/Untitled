@@ -17,6 +17,10 @@ export function questStep(state: QuestState, id: QuestId): number | undefined {
   return progress.status === 'done' ? Infinity : progress.step ?? 0;
 }
 
+/** 단계 값이 from..to 범위 안인지 (to 생략 시 from과 같은지) */
+export const stepBetween = (step: number | undefined, from: number, to = from): boolean =>
+  step !== undefined && step >= from && step <= to;
+
 /** 이 단계 동안 이 맵의 이 자리에 선다 (실내면 map이 `in-…`) */
 export interface RowenMove {
   readonly id: NpcId;

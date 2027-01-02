@@ -23,7 +23,7 @@ export class AvalancheRoad implements Encounter<Enemy> {
 
   afterHero(now: number, dt: number): void {
     const host = this.host;
-    const painter = host.blizzard();
+    const painter = host.stage('blizzard');
     if (!avalancheActive(host.quests(), host.mapId)) {
       if (this.run) {
         this.run = undefined;
@@ -76,7 +76,7 @@ export class AvalancheRoad implements Encounter<Enemy> {
   }
 
   destroy(): void {
-    this.host.blizzard()?.avalanche(undefined);
+    this.host.stage('blizzard')?.avalanche(undefined);
   }
 }
 

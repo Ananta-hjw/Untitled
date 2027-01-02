@@ -1,3 +1,4 @@
+import { readJson } from '../save/safeJson.ts';
 import type { EnemyKey } from '../combat/monsterTypes.ts';
 import type { Interactable } from './interactables.ts';
 import type { GameMap, MapEnemySpawn, MapId, Point } from './maps.ts';
@@ -317,14 +318,9 @@ export const CAVE_GUARDIANS_SAVE_KEY = 'untitled-rpg.hidden-bosses';
 const KNOWN_GUARDIANS = new Set(GUARDED_CAVES.map(cave => cave.guardian.id));
 
 export function parseFallenGuardians(raw: string | null): ReadonlySet<string> {
-  if (!raw) return new Set();
-  try {
-    const data = JSON.parse(raw) as { version?: unknown; defeated?: unknown };
-    if (data?.version !== 1 || !Array.isArray(data.defeated)) return new Set();
-    return new Set(data.defeated.filter((id): id is string => typeof id === 'string' && KNOWN_GUARDIANS.has(id)));
-  } catch {
-    return new Set();
-  }
+  const data = readJson(raw) as { version?: unknown; defeated?: unknown } | undefined;
+  if (data?.version !== 1 || !Array.isArray(data.defeated)) return new Set();
+  return new Set(data.defeated.filter((id): id is string => typeof id === 'string' && KNOWN_GUARDIANS.has(id)));
 }
 
 export function serializeFallenGuardians(fallen: ReadonlySet<string>): string {

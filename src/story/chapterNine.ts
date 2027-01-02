@@ -6,7 +6,7 @@ import type { MapId, Point } from '../world/maps.ts';
 import { mapPoint } from '../world/mapScale.ts';
 import { NPCS, type NpcDef, type NpcId } from '../world/npcs.ts';
 import { CAMP_WAGON, GORGE_ENTRY, GORGE_FIRE, GORGE_REST, HOIST_LEVER, PILGRIM_GORGE } from '../world/pilgrimGorge.ts';
-import { hero, inRoom, movesAt, questStep, say, scene, spotsAt, type RowenMove, type SpotRow } from './chapterSixParts.ts';
+import { hero, inRoom, movesAt, questStep, say, scene, spotsAt, stepBetween as between, type RowenMove, type SpotRow } from './chapterSixParts.ts';
 import { embersDone, embersStep, kargasFallen } from './chapterTenSteps.ts';
 import type { DialogueLine } from './dialogues.ts';
 import { JAM_FOES, SWAMP_MAP, bellringerDialogue, bellringerInspections, bellringerLabels, bellringerSpots, jamSpawnsLeft } from './changedBellringer.ts';
@@ -25,7 +25,6 @@ export const LOWER_ROAD_QUEST = 'pilgrim-lower-road' as const;
 export const overPassStep = (state: QuestState): number | undefined => questStep(state, OVER_PASS_QUEST);
 /** 메인 2: 0 사제(강변) · 1 그을린 바위 · 2 수레 호위 · 3 승강대 · 4 리네아(밤) · 5 새벽의 불티 늑대 · 6 발작 · 7 불길 · 8 사제 */
 export const lowerRoadStep = (state: QuestState): number | undefined => questStep(state, LOWER_ROAD_QUEST);
-const between = (step: number | undefined, from: number, to = from): boolean => step !== undefined && step >= from && step <= to;
 const reached = (step: number | undefined, at: number): boolean => step !== undefined && step >= at;
 
 /** 리네아가 페른의 수레에 올라 집을 비웠다 */

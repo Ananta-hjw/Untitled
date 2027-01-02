@@ -1,4 +1,4 @@
-import { questStep } from './chapterSixParts.ts';
+import { questStep, stepBetween as between } from './chapterSixParts.ts';
 import { lineaSleeps } from './chapterElevenSteps.ts';
 import type { QuestState } from './quests.ts';
 
@@ -19,8 +19,6 @@ export const embersStep = (state: QuestState): number | undefined => questStep(s
 export const wardStep = (state: QuestState): number | undefined => questStep(state, WARD_QUEST);
 /** 서브 「주인 잃은 짐」: 0~2 짐 셋 찾기 · 3 주인 찾아 주기 · 4 순례자 */
 export const luggageStep = (state: QuestState): number | undefined => questStep(state, LUGGAGE_QUEST);
-
-const between = (step: number | undefined, from: number, to = from): boolean => step !== undefined && step >= from && step <= to;
 
 export const embersDone = (state: QuestState): boolean => embersStep(state) === Infinity;
 export const chapterTenDone = (state: QuestState): boolean => wardStep(state) === Infinity;
