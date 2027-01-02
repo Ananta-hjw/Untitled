@@ -6,6 +6,7 @@ import type { Facing } from '../../entities/heroFrames';
 import type { Npc } from '../../entities/Npc';
 import type { GearId } from '../../items/equipment';
 import type { ItemId } from '../../items/inventory';
+import type { GuildSave, GuildTab } from '../../story/guild';
 import type { DialogueLine } from '../../story/dialogues';
 import type { InspectSpot, QuestEvent, QuestState } from '../../story/quests';
 import type { GameMap, MapId, Point } from '../../world/maps';
@@ -98,4 +99,9 @@ export interface StageContext extends Clock, StoryView, HeroView, Notices, Terra
   writeSave(key: string, value: string): void;
   /** 현상금 보상을 지급한다 (경험치·골드·장신구) */
   grantBounty(xp: number, gold: number, gear?: readonly GearId[], items?: ReadonlyArray<{ readonly id: ItemId; readonly count: number }>): void;
+  /** 별채 길드 터 전용 훅 (무대와 길드 패널을 느슨하게 잇는다) */
+  guildState?(): GuildSave;
+  subscribeGuild?(listener: () => void): () => void;
+  openGuild?(tab?: GuildTab): void;
+  leaveGuild?(): void;
 }

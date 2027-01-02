@@ -10,6 +10,7 @@ import { PauseMenu, type PauseMenuOptions } from '../../ui/PauseMenu';
 import { QuestJournal } from '../../ui/QuestJournal';
 import { StoryChoice } from '../../ui/StoryChoice';
 import { WorldMap } from '../../ui/WorldMap';
+import { GuildPanel, type GuildPanelActions } from '../../ui/GuildPanel';
 import type { GameMap } from '../../world/maps';
 import { LazyPanel } from './LazyPanel';
 
@@ -19,6 +20,7 @@ export interface GamePanelsHost {
   /** 일시정지 메뉴의 내용. 메뉴를 만들 때 한 번 묻는다. */
   pauseOptions(): PauseMenuOptions;
   readonly characterActions: CharacterActions;
+  readonly guildActions: GuildPanelActions;
   itemAction(action: PanelAction): void;
   /** 창이 닫혀 게임으로 돌아간다. */
   resume(): void;
@@ -33,6 +35,7 @@ export class GamePanels {
   readonly items: LazyPanel<ItemPanel>;
   readonly choice: LazyPanel<StoryChoice>;
   readonly death: LazyPanel<DeathPanel>;
+  readonly guild: LazyPanel<GuildPanel>;
 
   constructor(host: GamePanelsHost) {
     const { scene } = host;
@@ -45,9 +48,10 @@ export class GamePanels {
     this.items = new LazyPanel(() => new ItemPanel(scene, action => host.itemAction(action), resume));
     this.choice = new LazyPanel(() => new StoryChoice(scene, resume));
     this.death = new LazyPanel(() => new DeathPanel(scene));
+    this.guild = new LazyPanel(() => new GuildPanel(scene, host.guildActions, resume));
   }
 
   layout(width: number): void {
-    for (const panel of [this.pause, this.worldMap, this.journal, this.notebook, this.character, this.items, this.choice, this.death]) panel.layout(width);
+    for (const panel of [this.pause, this.worldMap, this.journal, this.notebook, this.character, this.items, this.choice, this.death, this.guild]) panel.layout(width);
   }
 }

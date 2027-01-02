@@ -146,6 +146,7 @@ export class NpcFighter {
   readonly reach: FighterReach;
   readonly rules: StyleRules;
   hp: number;
+  private hpScale = 1;
   pose: NpcCombatPose = 'guard';
   facingX = 1;
   facingY = 0;
@@ -222,7 +223,13 @@ export class NpcFighter {
 
   get trapPlacementAt(): number | undefined { return this.trapAt; }
 
-  get maxHp(): number { return NPC_COMBAT.profiles[this.skin].hp; }
+  get maxHp(): number { return Math.round(NPC_COMBAT.profiles[this.skin].hp * this.hpScale); }
+
+  scaleMaxHp(scale: number): void {
+    const safe = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    this.hpScale = safe;
+    this.hp = Math.round(NPC_COMBAT.profiles[this.skin].hp * safe);
+  }
 
   private readonly skillStatusOut = { label: '', ready: false, cooldownSec: 0 };
 

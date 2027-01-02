@@ -1,0 +1,310 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  GUILD_DISPATCHES,
+  GUILD_HUNTS,
+  GUILD_HUNT_ID,
+  GUILD_TOWN_ID,
+  beginHunt,
+  clearActiveHunt,
+  collectDispatch,
+  completeHunt,
+  defaultGuildSave,
+  guildBonuses,
+  guildOpen,
+  guildRankForXp,
+  memberCombatStats,
+  parseGuild,
+  recruitMember,
+  serializeGuild,
+  startDispatch,
+  togglePartyMember,
+  unlockOrEquipDecor,
+  upgradeFacility,
+} from '../src/story/guild.ts';
+import { DAYS_QUEST } from '../src/story/chapterFifteenSteps.ts';
+import { MAPS, walkable } from '../src/world/maps.ts';
+import { GUILD_EXIT_SPOT, GUILD_MEMBER_SPOTS, GUILD_STATION_POS } from '../src/world/guildTown.ts';
+import { GEAR } from '../src/items/equipment.ts';
+import { GUILD_HUNT_ENCOUNTER } from '../src/scenes/game/encounters/GuildHunt.ts';
+
+test('길드 저장은 직렬화 왕복과 깨진 입력 복구를 보장한다', () => {
+  const base = defaultGuildSave();
+  assert.deepEqual(parseGuild(serializeGuild(base)), base);
+  assert.deepEqual(parseGuild(null), base);
+  assert.deepEqual(parseGuild('{not-json'), base);
+  assert.deepEqual(parseGuild(JSON.stringify({ version: 99, resources: { wood: 999 } })), base);
+  const repaired = parseGuild(JSON.stringify({
+    version: 1,
+    resources: { wood: -5, stone: 12.8, seal: 'oops' },
+    facilities: { hall: 99, smithy: 0, quarters: 2, board: 1 },
+    decor: { center: 'nonexistent', lamps: 'lamps-paper' },
+    unlockedDecor: ['center-well', 'lamps-paper'],
+    party: ['sed', 'lian', 'moa', 'sed'],
+  }));
+  assert.equal(repaired.resources.wood, 0);
+  assert.equal(repaired.resources.stone, 12);
+  assert.equal(repaired.facilities.hall, 3);
+  assert.equal(repaired.facilities.smithy, 1);
+  assert.equal(repaired.decor.center, 'center-well');
+  assert.equal(repaired.decor.lamps, 'lamps-paper');
+  assert.deepEqual(repaired.party, ['sed', 'lian']);
+});
+
+test('별채 길드 터는 15장 완료 뒤(또는 개발 옵션)에만 열린다', () => {
+  assert.equal(guildOpen({}), false);
+  assert.equal(guildOpen({ [DAYS_QUEST]: { status: 'active', step: 3, count: 0 } }), false);
+  assert.equal(guildOpen({ [DAYS_QUEST]: { status: 'done', step: 4, count: 1 } }), true);
+  assert.equal(guildOpen({}, true), true);
+});
+
+test('시설 증축과 꾸미기 해금·배치가 자원을 차감하고 보너스를 갱신한다', () => {
+  const s0 = { ...defaultGuildSave(), resources: { wood: 200, stone: 200, seal: 20 } };
+  const up = upgradeFacility(s0, 'smithy', 1000);
+  assert.equal(up.ok, true);
+  if (!up.ok) return;
+  assert.equal(up.state.facilities.smithy, 2);
+  assert.equal(guildBonuses(up.state).memberDamageMult, 1.2);
+  assert.ok(up.goldDelta < 0);
+
+  const dec = unlockOrEquipDecor(up.state, 'center', 'center-flowers', 500);
+  assert.equal(dec.ok, true);
+  if (!dec.ok) return;
+  assert.equal(dec.state.decor.center, 'center-flowers');
+  assert.ok(dec.state.unlockedDecor.includes('center-flowers'));
+
+  // 다시 배치할 때는 비용 0
+  const back = unlockOrEquipDecor(dec.state, 'center', 'center-well', 0);
+  assert.equal(back.ok, true);
+  if (!back.ok) return;
+  assert.equal(back.goldDelta, 0);
+  const reequip = unlockOrEquipDecor(back.state, 'center', 'center-flowers', 0);
+  assert.equal(reequip.ok, true);
+  if (!reequip.ok) return;
+  assert.equal(reequip.goldDelta, 0);
+
+  // 자원 부족 시 실패
+  const poor = upgradeFacility({ ...defaultGuildSave(), resources: { wood: 0, stone: 0, seal: 0 } }, 'hall', 0);
+  assert.equal(poor.ok, false);
+});
+
+test('길드원 영입 정원, 동행 2명 제한, 파견·동행 상호 배제를 지킨다', () => {
+  let s = { ...defaultGuildSave(), resources: { wood: 500, stone: 500, seal: 30 } };
+  const r1 = recruitMember(s, 'moa', 1000);
+  assert.equal(r1.ok, true);
+  if (!r1.ok) return;
+  s = r1.state;
+  // 동행이 이미 2명이므로 모아는 대기 상태
+  assert.equal(s.party.length, 2);
+  assert.equal(s.party.includes('moa'), false);
+
+  // 회관 Lv.1에서 타비(Lv.2 필요) 영입 차단
+  assert.equal(recruitMember(s, 'tabi', 1000).ok, false);
+
+  // 동행 3명째 편성 차단
+  assert.equal(togglePartyMember(s, 'moa').ok, false);
+
+  // 모아가 대기 중일 때 1인 파견 출발
+  const disp = startDispatch(s, GUILD_DISPATCHES[0].id, 1000);
+  assert.equal(disp.ok, true);
+  if (!disp.ok) return;
+  s = disp.state;
+  assert.equal(s.dispatches.length, 1);
+
+  // 파견 중인 단원은 동행 편성 불가
+  const out = togglePartyMember(s, 'sed');
+  assert.equal(out.ok, true);
+  if (!out.ok) return;
+  assert.equal(togglePartyMember(out.state, 'moa').ok, false);
+
+  // 시간 전 수령 불가, 완료 후 수령 가능
+  const dId = s.dispatches[0].id;
+  const endsAt = s.dispatches[0].endsAt;
+  assert.equal(collectDispatch(s, dId, endsAt - 1).ok, false);
+  const claimed = collectDispatch(s, dId, endsAt);
+  assert.equal(claimed.ok, true);
+  if (!claimed.ok) return;
+  assert.equal(claimed.state.dispatches.length, 0);
+  assert.ok(claimed.state.guildXp > 0);
+  assert.ok((claimed.state.members.moa?.xp ?? 0) > 0);
+});
+
+test('동행 토벌 승리는 길드 전용 보상을 지급하고 첫 장신구는 한 번만 준다', () => {
+  let s = defaultGuildSave();
+  const hunt = GUILD_HUNTS[1]; // guild-bronze-crest
+  assert.ok(hunt.reward.firstGear);
+  assert.equal(GEAR[hunt.reward.firstGear].sellPrice, 0);
+
+  const started = beginHunt(s, hunt.id);
+  assert.equal(started.ok, true);
+  if (!started.ok) return;
+  const first = completeHunt(started.state, hunt.id);
+  assert.equal(first.ok, true);
+  if (!first.ok) return;
+  assert.deepEqual(first.grantedGear, [hunt.reward.firstGear]);
+  assert.equal(first.state.activeHunt, undefined);
+  assert.ok(guildRankForXp(first.state.guildXp) >= 1);
+  assert.ok(memberCombatStats(first.state, 'sed').damageScale >= 1);
+
+  // 재클리어 시 같은 장신구 중복 지급 금지
+  const second = completeHunt(first.state, hunt.id);
+  assert.equal(second.ok, true);
+  if (!second.ok) return;
+  assert.equal(second.grantedGear, undefined);
+  assert.equal(clearActiveHunt({ ...second.state, activeHunt: hunt.id }).activeHunt, undefined);
+});
+
+test('별채 길드 터와 길드 토벌 터의 주요 지점은 모두 걸을 수 있다', () => {
+  const town = MAPS[GUILD_TOWN_ID];
+  const hunt = MAPS[GUILD_HUNT_ID];
+  assert.equal(walkable(town, town.spawn.x, town.spawn.y), true);
+  assert.equal(walkable(town, GUILD_EXIT_SPOT.x, GUILD_EXIT_SPOT.y), true);
+  for (const [id, p] of Object.entries(GUILD_STATION_POS)) {
+    assert.equal(walkable(town, p.x, p.y), true, `station ${id}`);
+  }
+  for (const [i, p] of GUILD_MEMBER_SPOTS.entries()) {
+    assert.equal(walkable(town, p.x, p.y), true, `member spot ${i}`);
+  }
+  assert.equal(walkable(hunt, hunt.spawn.x, hunt.spawn.y), true);
+});
+
+test('파싱 시 존재하지 않는 장식·장신구 ID는 버린다', () => {
+  const cleaned = parseGuild(JSON.stringify({
+    version: 1,
+    unlockedDecor: ['center-well', 'fake-decor'],
+    decor: { center: 'fake-decor' },
+    claimedGear: ['guild-bronze-crest', 'fake-gear', 'guild-bronze-crest'],
+  }));
+  assert.deepEqual(cleaned.unlockedDecor.includes('fake-decor'), false);
+  assert.equal(cleaned.decor.center, 'center-well');
+  assert.deepEqual(cleaned.claimedGear, ['guild-bronze-crest']);
+});
+
+test('길드 회관 Lv.3은 3개 파견을 동시에 운영·수령할 수 있다', () => {
+  let s = {
+    ...defaultGuildSave(),
+    resources: { wood: 500, stone: 500, seal: 30 },
+    facilities: { hall: 3, smithy: 1, quarters: 1, board: 2 },
+    members: { sed: { xp: 0 }, lian: { xp: 0 }, moa: { xp: 0 }, garen: { xp: 0 } },
+    party: [],
+  };
+  const d1 = startDispatch(s, GUILD_DISPATCHES[0].id, 1000, ['sed']);
+  assert.equal(d1.ok, true); if (!d1.ok) return;
+  const d2 = startDispatch(d1.state, GUILD_DISPATCHES[1].id, 2000, ['lian']);
+  assert.equal(d2.ok, true); if (!d2.ok) return;
+  const d3 = startDispatch(d2.state, GUILD_DISPATCHES[0].id, 3000, ['moa']);
+  assert.equal(d3.ok, true); if (!d3.ok) return;
+  assert.equal(d3.state.dispatches.length, 3);
+  const lastId = d3.state.dispatches[2].id;
+  const doneAt = d3.state.dispatches[2].endsAt;
+  const collected = collectDispatch(d3.state, lastId, doneAt);
+  assert.equal(collected.ok, true); if (!collected.ok) return;
+  assert.equal(collected.state.dispatches.length, 2);
+});
+
+test('길드 토벌 적은 rewardless이고 kill 퀘스트 이벤트를 차단하며 승패 시 정리된다', () => {
+  const foes = [];
+  const vanished = [];
+  let floor = 0;
+  let result;
+  let hp = 100;
+  const saved = serializeGuild({ ...defaultGuildSave(), activeHunt: GUILD_HUNTS[0].id });
+  const encounter = GUILD_HUNT_ENCOUNTER.create({
+    mapId: GUILD_HUNT_ID,
+    quests: () => ({}),
+    hero: () => ({ x: 0, y: 0 }),
+    heroAlive: () => true,
+    arrived: () => true,
+    holdSpawns: () => false,
+    bossWarning: () => false,
+    bossPresent: () => false,
+    spawn: () => { throw new Error('unused'); },
+    spawnStory: (key, x, y, level) => {
+      const f = { key, x, y, level, alive: true, rewardless: false };
+      foes.push(f);
+      return f;
+    },
+    fighting: f => f.alive,
+    warnBoss: () => {},
+    clearMapFoes: () => {},
+    midBossAlive: () => false,
+    cutscene: () => false,
+    talking: () => false,
+    arena: () => undefined,
+    walkable: () => true,
+    puddle: () => {},
+    dust: () => {},
+    shake: () => {},
+    companionId: () => undefined,
+    gardenSkills: () => undefined,
+    callout: () => {},
+    speak: () => {},
+    traveling: () => false,
+    heroDodging: () => false,
+    stopHero: () => {},
+    clearFoesExcept: () => {},
+    vanish: f => { f.alive = false; vanished.push(f); },
+    openArena: () => {},
+    closeArena: () => {},
+    liftArena: () => {},
+    showWarning: () => {},
+    updateWarning: () => {},
+    hideWarning: () => {},
+    hideBossBar: () => {},
+    titleCard: () => {},
+    holdoutBar: () => {},
+    fightGuide: () => false,
+    flash: () => {},
+    record: () => {},
+    reopenMap: () => {},
+    startMistHoldout: () => undefined,
+    failMistHoldout: () => {},
+    releaseCocoons: () => {},
+    heroHealth: () => ({ hp, maxHp: 100 }),
+    setHeroFloor: v => { floor = v; },
+    endBoss: () => {},
+    fightOver: () => {},
+    readSave: () => saved,
+    writeSave: () => {},
+    giveGear: () => {},
+    standNpc: () => {},
+    playScript: () => {},
+    hurtCompanionIn: () => false,
+    now: () => 1000,
+    blizzard: () => undefined,
+    swamp: () => undefined,
+    sanctum: () => undefined,
+    wagon: () => undefined,
+    ward: () => undefined,
+    shields: () => undefined,
+    hill: () => undefined,
+    mine: () => undefined,
+    shutter: () => undefined,
+    rescue: () => undefined,
+    heroSwinging: () => false,
+    allyBlow: () => {},
+    turnTo: () => {},
+    groundHit: () => false,
+    placeHero: () => {},
+    mindTrial: () => undefined,
+    finishMindTrial: () => {},
+    heroFinishing: () => false,
+    finishGuildHunt: won => { result = won; return won ? 'win' : 'lose'; },
+    returnToGuildTown: () => {},
+  });
+
+  encounter.built?.();
+  assert.equal(floor, 1);
+  assert.ok(foes.length > 0);
+  assert.equal(foes.every(f => f.rewardless === true), true);
+  assert.equal(encounter.event?.({ type: 'kill', map: GUILD_HUNT_ID, monster: 'slime' }), true);
+  assert.equal(encounter.event?.({ type: 'dodge' }), false);
+
+  // 패배 시 남은 적 정리 및 false 반환
+  hp = 1;
+  encounter.update?.(1100, 0.016);
+  assert.equal(result, false);
+  assert.equal(vanished.length, foes.length);
+  encounter.destroy?.();
+  assert.equal(floor, 0);
+});

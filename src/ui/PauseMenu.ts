@@ -28,8 +28,15 @@ export interface PauseMenuOptions {
   notebook?: NotebookMenuOptions;
   /** 기억 속의 대련: 쓰러뜨린 보스를 기록·랭크·무피격 배지 도전으로 다시 겨룬다 (story/bossRematch.ts) */
   rematch?: RematchMenuOptions;
+  /** 별채 길드 터: 15장 완료 뒤(또는 개발 ?guild=1) 일시정지 첫 화면에 「길드 터」를 보인다 (story/guild.ts) */
+  guild?: GuildMenuOptions;
   /** 미니게임(물지게·탁자 놀이 등) 진행 중인지: 참이면 장 다시 보기·연습·대련 진입을 숨긴다. */
   miniGameOpen?: () => boolean;
+}
+
+export interface GuildMenuOptions {
+  open: () => boolean;
+  enter: () => void;
 }
 
 export interface RematchMenuOptions {
@@ -106,6 +113,7 @@ export class PauseMenu {
   private readonly chaptersButton: Phaser.GameObjects.Text;
   private readonly notebookButton: Phaser.GameObjects.Text;
   private readonly rematchButton: Phaser.GameObjects.Text;
+  private readonly guildButton: Phaser.GameObjects.Text;
   private readonly chapterNote: Phaser.GameObjects.Text;
   private readonly chapterChoices: Array<{ n: number; button: Phaser.GameObjects.Text }> = [];
   private readonly rematchNote: Phaser.GameObjects.Text;
@@ -155,6 +163,7 @@ export class PauseMenu {
     this.chaptersButton = button('지난 장', () => { this.chapterPage = 0; this.show('chapters'); });
     this.notebookButton = button('마물 수첩', () => this.openNotebook());
     this.rematchButton = button('기억 대련', () => { this.rematchPage = 0; this.show('rematch'); });
+    this.guildButton = button('길드 터', () => this.enterGuild());
     this.chapterNote = menuText(scene, DEPTH + 2, '', 17, MENU_COLOR.muted).setOrigin(0, .5).setLineSpacing(6);
     for (let i = 0; i < PAGE_SLOTS; i++) {
       const choice = { n: 0, button: button('', () => this.playChapter(choice.n), 19) };
@@ -248,6 +257,11 @@ export class PauseMenu {
     this.options.notebook?.open();
   }
 
+  private enterGuild(): void {
+    this.show('closed');
+    this.options.guild?.enter();
+  }
+
   private startPractice(id: string): void {
     if (this.view !== 'practice') return;
     this.show('closed');
@@ -325,6 +339,7 @@ export class PauseMenu {
     this.chaptersButton.setVisible(main && !inMiniGame && !!this.options.chapters);
     this.notebookButton.setVisible(main && !!this.options.notebook?.owned());
     this.rematchButton.setVisible(main && !inMiniGame && allRematches.length > 0);
+    this.guildButton.setVisible(main && !inMiniGame && !!this.options.guild?.open());
     const practicing = !!this.options.practice?.active();
     this.shade.setVisible(open);
     this.panel.setVisible(open);
@@ -364,7 +379,8 @@ export class PauseMenu {
     const hasFooter = hasStress || this.options.canExit || hasPracticeEnd;
     const hasWeaponDebug = !!this.options.debugWeaponRank;
     const hasRematchBtn = this.rematchButton.visible;
-    const mainWidth = this.options.notebook?.owned() || hasRematchBtn ? 840 : 702;
+    const hasGuildBtn = this.guildButton.visible;
+    const mainWidth = hasGuildBtn ? 960 : this.options.notebook?.owned() || hasRematchBtn ? 840 : 702;
     const w = Math.min(width - 48, settings || practice || chapters || rematch ? 868 : exit ? 530 : mainWidth);
     const h = settings ? (hasWeaponDebug ? 672 : 648) : practice || chapters || rematch ? 610 : exit ? 203 : hasFooter ? 344 : 272;
     const x = cx - w / 2, y = (VIEW_HEIGHT - h) / 2, right = x + w;
@@ -403,11 +419,14 @@ export class PauseMenu {
         this.characterButton, this.bagButton,
         ...(this.options.notebook?.owned() ? [this.notebookButton] : []),
         ...(hasRematchBtn ? [this.rematchButton] : []),
+        ...(hasGuildBtn ? [this.guildButton] : []),
         ...(this.options.chapters ? [this.chaptersButton] : []),
         this.settingsButton,
       ];
       const buttonWidth = (w - 60 - 12 * (row.length - 1)) / row.length;
+      const fontSize = row.length >= 6 ? '17px' : '21px';
       row.forEach((button, index) => {
+        button.setFontSize(fontSize);
         placeMenuButton(g, button, x + 30 + buttonWidth / 2 + index * (buttonWidth + 12), y + 215, buttonWidth, 62);
       });
       if (hasFooter) {

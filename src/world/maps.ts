@@ -1,4 +1,6 @@
 import { MIND_RING_MAP } from './mindRing.ts';
+import { GUILD_HUNT_MAP, GUILD_TOWN_MAP } from './guildTown.ts';
+import { GUILD_HUNT_ID, GUILD_TOWN_ID } from '../story/guild.ts';
 import { HOSPICE_ROOMS, HOSPICE_WARD_DOOR, type HospiceRoomId } from './hospiceRooms.ts';
 import { ABANDONED_FOUNDRY } from './abandonedFoundry.ts';
 import { closedDoorSpots } from './closedDoors.ts';
@@ -81,6 +83,8 @@ export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' 
   | 'stone-gorge' | 'old-mine' | 'sunlit-village' | SunlitRoomId | HiddenCaveId
   // 16장 (docs/story-part4.md 제16장)
   | 'dry-gully'
+  // 혼자 키우는 별채 길드 터 & 동행 토벌 터 (story/guild.ts)
+  | 'guild-town' | 'guild-hunt'
   // 5장 (docs/story-chapter5.md)
   | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | StationOfficeId | ApothecaryId | WhiteSpringRoomId | HospiceRoomId;
 
@@ -451,6 +455,8 @@ export const MAPS = {
   'pond-village': { ...POND_VILLAGE, interactables: [...POND_VILLAGE.interactables, ...closedDoorSpots('pond-village')] },
   'pond-backwood': POND_BACKWOOD,
   'mind-ring': MIND_RING_MAP,
+  [GUILD_TOWN_ID]: GUILD_TOWN_MAP,
+  [GUILD_HUNT_ID]: GUILD_HUNT_MAP,
   'frost-ridge-road': FROST_RIDGE_ROAD,
   'refugee-camp': REFUGEE_CAMP,
   'jaeneomi-station': { ...JAENEOMI_STATION, interactables: [STATION_OFFICE_DOOR, TAVERN_DOOR, APOTHECARY_DOOR, ...closedDoorSpots('jaeneomi-station')] },
@@ -483,7 +489,7 @@ export const START_MAP: MapId = 'village-north';
 
 /** 마을인지: 로웬(광장·북쪽), 물안개 나루, 버들목, 재너미 역참, 하얀 샘 성읍·치유원과 모든 실내. 싸우지 않을 때는 회피를 짧은 대기로 쓴다. */
 export function isTownMap(id: MapId): boolean {
-  return id === 'village' || id === 'village-north' || id === 'ferry-village' || id === 'willow-village' || id === 'jaeneomi-station' || id === 'white-spring-town' || id === 'white-spring-hospice' || id === 'graben' || id === 'graben-street' || id === 'sunlit-village' || id.startsWith('in-');
+  return id === 'village' || id === 'village-north' || id === 'ferry-village' || id === 'willow-village' || id === 'jaeneomi-station' || id === 'white-spring-town' || id === 'white-spring-hospice' || id === 'graben' || id === 'graben-street' || id === 'sunlit-village' || id === GUILD_TOWN_ID || id.startsWith('in-');
 }
 
 export function isMapId(value: unknown): value is MapId {

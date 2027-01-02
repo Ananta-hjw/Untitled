@@ -83,6 +83,8 @@ const URLS: Record<string, string> = {
   'foundry-cave': foundryCaveGround, 'ridge-cave': ridgeCaveGround,
   'forest-cave': forestCaveGround, 'pass-cave': passCaveGround, 'gorge-cave': gorgeCaveGround,
   'mind-ring': mindRingGround,
+  'guild-town': field,
+  'guild-hunt': mindRingGround,
   [GRABEN_BARRACKS]: barracksGround,
   [JORN_CELLAR]: cellarGround,
   [STATION_OFFICE_ID]: stationOfficeGround,
