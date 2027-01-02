@@ -20,6 +20,8 @@
 //   heroDown? → 주인공이 쓰러졌을 때 (버티기를 거둔다)
 //   exitBlock? → 맵 출구를 막는 말 (보스 결계 다음에 묻는다)
 //   walkScale? → 주인공의 걸음에 곱할 배율 (무거운 짐, 깊은 진흙)
+//   snares?  → 이 사건이 바닥에 놓아 두는 덫 자리 (다시 놓이는 덫: AllySystem.syncFixedTraps)
+//   crewPosts? → 길드 단원이 적이 없는 동안 서서 지킬 자리 (없으면 주인공을 따라다닌다)
 //   busy?    → 쫓아오는 적이 없어도 싸움이 한창인지 (그동안 공격 단추가 문이나 대화로 바뀌지 않는다)
 //   event?   → 퀘스트가 세는 사건(처치, 패링, 마무리 …)이 일어났을 때. true면 퀘스트에 적지 않는다
 //   destroy? → 장면이 끝날 때 (scene.restart 포함)
@@ -50,6 +52,11 @@ import type { RescuePainter } from '../../../world/rescuePainter';
 import type { ShieldPainter } from '../../../world/shieldPainter';
 import type { WardPainter } from '../../../world/wardPainter';
 import type { MorningCaption } from '../cutscenes/Transitions';
+import type { MimicStep } from '../../../combat/stepMimic';
+import type { HuntResult } from '../../../combat/guildHunt';
+import type { GuildYardPainter } from '../../../world/guildYardPainter';
+import type { DrillScore } from '../../../story/guild';
+import type { GuildHuntPainter } from '../../../world/guildHuntPainter';
 import type { WagonPainter } from '../../../world/wagonPainter';
 
 /** 사건이 장면에 요청하는 전투 효과음 */
@@ -216,13 +223,27 @@ export interface EncounterHost<E> {
   parryProjectile?(from: Point, dir: Point, damage: number, source?: E, chargeOnly?: boolean, label?: string): 'perfect' | 'unbound' | 'imperfect' | 'none';
   /** 사건의 보스 예고 안광(parry=황금 패링, charge=진홍 차지 패링, dodge=보라 회피 전용) */
   glint?(x: number, y: number, kind: 'parry' | 'charge' | 'dodge', leadMs?: number): void;
+  /** 지금 하고 있는 동작과, 이어진 동작을 가르는 시작 시각 (3타·반격·일섬·파쇄 일격은 heavy) */
+  heroAct?(): { readonly step: MimicStep; readonly at: number } | undefined;
   /** 주인공의 막기·정밀 패링 구간 여부 (피오와의 겨루기 등) */
   heroGuard?(): { readonly blocking: boolean; readonly perfect: boolean };
   /** 무손실 재시작 시 주인공 체력을 되돌린다 */
   healHero?(): void;
   /** 별채 길드 터 동행 토벌 결과 처리 (승리 시 보상 지급, 패배 시 무손실) 및 복귀 */
-  finishGuildHunt?(won: boolean): string;
+  finishGuildHunt?(result: HuntResult): string;
+  /** 시온의 레벨 (토벌 적이 따라 오른다) */
+  heroLevel?(): number;
+  /** 덫에 걸려 있는 적인지 */
+  snared?(enemy: E): boolean;
+  /** 길드 마당의 불 항아리처럼 사람이 아닌 것이 적을 친다. scale은 주인공의 한 칼에 견준 배율 */
+  blowFrom?(from: Point, enemy: E, scale: number): void;
+  /** 토벌 터와 밤의 마당 무대가 그리는 짐수레·문양·등불 (길드 토벌이 아니면 undefined) */
+  hunt?(): GuildHuntPainter | undefined;
   returnToGuildTown?(): void;
+  /** 낮의 길드 마당 무대 (guild-town이 아니면 undefined) */
+  yard?(): GuildYardPainter | undefined;
+  /** 허수아비를 벤 기록을 적고, 화면에 띄울 글을 돌려준다 */
+  finishDrill?(score: DrillScore): string;
 }
 
 /** 적이 아닌 것이 주인공을 칠 때 */
@@ -238,6 +259,15 @@ export interface GroundHit {
   readonly slow?: { readonly scale: number; readonly ms: number; readonly callout: string };
   /** 피해 숫자의 색 */
   readonly color?: string;
+}
+
+/** 사건이 바닥에 놓아 두는 덫: 자리와 묶는 시간, 다시 놓이기까지의 시간, 크기 */
+export interface SnareLayout {
+  readonly spots: readonly Point[];
+  readonly bindMs: number;
+  readonly rearmMs: number;
+  readonly radiusX: number;
+  readonly radiusY: number;
 }
 
 /** 적이 주인공 대신 다가가는 자리 */
@@ -258,6 +288,9 @@ export interface Encounter<E> {
   heroDown?(): void;
   exitBlock?(): string | undefined;
   walkScale?(): number;
+  /** 놓아 둘 덫 자리 (없으면 undefined) */
+  snares?(): SnareLayout | undefined;
+  crewPosts?(): readonly Point[] | undefined;
   busy?(): boolean;
   event?(event: QuestEvent): boolean;
   destroy?(): void;
@@ -269,7 +302,7 @@ export interface EncounterDefinition<E, T extends Encounter<E> = Encounter<E>> {
   /** 그림을 미리 읽어 둘 적 (어느 단계에서든 나올 수 있는 것) */
   preloadSpawns?(quests: QuestState, map: MapId, readSave: (key: string) => string | null): readonly { readonly key: EnemyKey }[];
   /** 지금 다가가면 설 정해진 결계 (고리 그림을 미리 구워 둔다). 싸울 단계가 아니면 undefined */
-  nextArena?(quests: QuestState, map: MapId): Arena | undefined;
+  nextArena?(quests: QuestState, map: MapId, readSave: (key: string) => string | null): Arena | undefined;
   create(host: EncounterHost<E>): T;
 }
 

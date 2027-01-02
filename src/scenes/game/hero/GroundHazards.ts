@@ -9,6 +9,7 @@ import { LOTUS } from '../../../combat/lotusMother.ts';
 import { DRIFTING_WEIGHT, FROST_BAT } from '../../../combat/mobPatterns.ts';
 import { CLIFF_HAWK } from '../../../combat/plateauFoes.ts';
 import { PILLAR_WARDEN } from '../../../combat/pillarWarden.ts';
+import { STEP_MIMIC } from '../../../combat/stepMimic.ts';
 import { STONE_CLAD } from '../../../combat/stoneClad.ts';
 import { WALL_DESCENDER } from '../../../combat/wallDescender.ts';
 import { GARDENER } from '../../../combat/undyingGardener.ts';
@@ -159,6 +160,11 @@ const HAZARD_RULES: Partial<Record<HazardKind, HazardRule>> = {
   'wall-plunge': {
     what: '내리꽂기', scale: WALL_DESCENDER.plunge.damageScale, color: '#d8c4a8', push: WALL_DESCENDER.plunge.push, heavy: true,
     burst: thud({ shake: [280, 0.011], heavySound: true, dust: [12, 120], crater: 1.1 }),
+  },
+  // 길드 보스 흉내 내는 자 (combat/stepMimic.ts)
+  'mimic-cross': {
+    what: '되돌아온 걸음', scale: STEP_MIMIC.roll.damageScale, color: '#d8c8ff', push: STEP_MIMIC.roll.push, heavy: true,
+    burst: thump(150, 0.005),
   },
   // 부식의 집행자 2페이즈의 장막
   veil: {

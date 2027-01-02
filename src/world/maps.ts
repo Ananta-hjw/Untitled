@@ -1,6 +1,6 @@
 import { MIND_RING_MAP } from './mindRing.ts';
-import { GUILD_HUNT_MAP, GUILD_TOWN_MAP } from './guildTown.ts';
-import { GUILD_HUNT_ID, GUILD_TOWN_ID } from '../story/guild.ts';
+import { GUILD_HUNT_MAP, GUILD_NIGHT_MAP, GUILD_TOWN_MAP } from './guildTown.ts';
+import { GUILD_HUNT_ID, GUILD_NIGHT_ID, GUILD_TOWN_ID } from '../story/guild.ts';
 import { HOSPICE_ROOMS, HOSPICE_WARD_DOOR, type HospiceRoomId } from './hospiceRooms.ts';
 import { ABANDONED_FOUNDRY } from './abandonedFoundry.ts';
 import { closedDoorSpots } from './closedDoors.ts';
@@ -84,7 +84,7 @@ export type MapId = 'village' | 'village-north' | 'south-field' | 'west-forest' 
   // 16장 (docs/story-part4.md 제16장)
   | 'dry-gully'
   // 혼자 키우는 별채 길드 터 & 동행 토벌 터 (story/guild.ts)
-  | 'guild-town' | 'guild-hunt'
+  | 'guild-town' | 'guild-hunt' | 'guild-night'
   // 5장 (docs/story-chapter5.md)
   | 'lily-pilgrim-road' | 'white-spring-town' | 'white-spring-hospice' | 'spring-source' | 'lily-herb-garden' | `in-${InteriorId}` | FerryRoomId | WillowRoomId | StationRoomId | StationOfficeId | ApothecaryId | WhiteSpringRoomId | HospiceRoomId;
 
@@ -457,6 +457,7 @@ export const MAPS = {
   'mind-ring': MIND_RING_MAP,
   [GUILD_TOWN_ID]: GUILD_TOWN_MAP,
   [GUILD_HUNT_ID]: GUILD_HUNT_MAP,
+  [GUILD_NIGHT_ID]: GUILD_NIGHT_MAP,
   'frost-ridge-road': FROST_RIDGE_ROAD,
   'refugee-camp': REFUGEE_CAMP,
   'jaeneomi-station': { ...JAENEOMI_STATION, interactables: [STATION_OFFICE_DOOR, TAVERN_DOOR, APOTHECARY_DOOR, ...closedDoorSpots('jaeneomi-station')] },

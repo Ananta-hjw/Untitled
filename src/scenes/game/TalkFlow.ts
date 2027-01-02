@@ -183,15 +183,18 @@ export class TalkFlow<T extends TalkTarget, P extends TalkPerson> {
     }
   }
 
+  /** 자리 없이 고르기 창만 연다 (대사 뒤에 이어 묻는 길드 단원의 이야기) */
+  ask(choice: StageChoice): void { this.openStageChoice(undefined, choice); }
+
   /** 맵 연출의 고르기 창: 고르면 대사를 보이고, 퀘스트에 적을 일이면 살펴보기로 남긴다. */
-  private openStageChoice(target: T, choice: StageChoice): void {
+  private openStageChoice(target: T | undefined, choice: StageChoice): void {
     const host = this.host;
     host.clearHoldInputs();
     host.pick(choice.options.map(option => ({ label: option.label, onPick: () => {
       const result = option.choose();
       if ('next' in result) { this.openStageChoice(target, result.next); return; }
       const { lines, records, cue } = result;
-      if (records) host.inspect(target, records, lines, cue);
+      if (records && target) host.inspect(target, records, lines, cue);
       else host.showLines(lines, () => {
         cue?.();
         host.clearAfterTalk();

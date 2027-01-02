@@ -24,6 +24,8 @@ import { LotusPainter } from './LotusPainter';
 import { PillarWardenPainter, wardenArt } from './PillarWardenPainter';
 import { PillarWardenSkills } from './PillarWardenSkills';
 import { RuanDuelSkills } from './RuanDuelSkills';
+import { StepMimicPainter, stepMimicArt } from './StepMimicPainter';
+import { StepMimicSkills } from './StepMimicSkills';
 import { StoneCladPainter, stoneCladArt } from './StoneCladPainter';
 import { StoneCladSkills } from './StoneCladSkills';
 import { UndyingGardenerSkills } from './UndyingGardenerSkills';
@@ -42,6 +44,7 @@ export interface BossSkillBook {
   kargas: KargasSkills;
   'stone-clad': StoneCladSkills;
   'wall-descender': WallDescenderSkills;
+  'step-mimic': StepMimicSkills;
   'ash-roller': AshRollerSkills;
   'cliff-hawk': CliffHawkSkills;
 }
@@ -58,6 +61,7 @@ const SKILLS: { readonly [K in SkilledBossId]: (scene: Phaser.Scene, body: BossB
   kargas: (scene, body) => new KargasSkills(body, new KargasPainter(scene)),
   'stone-clad': (scene, body) => new StoneCladSkills(body, new StoneCladPainter(scene)),
   'wall-descender': (scene, body) => new WallDescenderSkills(body, new WallDescenderPainter(scene)),
+  'step-mimic': (scene, body) => new StepMimicSkills(body, new StepMimicPainter(scene)),
   'ash-roller': (scene, body) => new AshRollerSkills(body, new AshRollerPainter(scene)),
   'cliff-hawk': (scene, body) => new CliffHawkSkills(body, new CliffHawkPainter(scene)),
 };
@@ -68,6 +72,7 @@ const ART: Partial<Record<SkilledBossId, (textures: Phaser.Textures.TextureManag
   kargas: kargasArt,
   'stone-clad': stoneCladArt,
   'wall-descender': wallDescenderArt,
+  'step-mimic': stepMimicArt,
 };
 export const bossArt = (scene: Phaser.Scene, id: SkilledBossId | undefined, arena?: Arena): Array<() => void> => (id && ART[id]?.(scene.textures, arena)) ?? [];
 

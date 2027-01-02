@@ -27,7 +27,7 @@ export type ShadeKind =
   | 'raid' | 'raid-indoor'               // 1장 습격의 밤
   | 'dusk'                               // 해 질 무렵(1장 순찰~축제 전야의 로웬, 2장 퀘스트 8의 나루 바깥)
   | 'camp-night'                         // 4장 피난민 야영지의 밤, 메인 3 눈보라 고개 마루의 밤
-  | 'lit-night';                         // 6장 메인 4, 횃불을 켜 둔 로웬 북쪽의 밤 (실내는 raid-indoor)
+  | 'lit-night' | 'guild-night';                         // 6장 메인 4, 횃불을 켜 둔 로웬 북쪽의 밤 (실내는 raid-indoor)
 
 /** 한 장 칠하는 그늘의 색과 짙기. 해 질 녘은 노을 위에 위쪽 하늘빛 띠를 더 칠한다(장면). */
 export const SHADE_FILL: Record<ShadeKind, { readonly color: number; readonly alpha: number }> = {
@@ -41,11 +41,15 @@ export const SHADE_FILL: Record<ShadeKind, { readonly color: number; readonly al
   'camp-night': { color: 0x101c34, alpha: 0.44 },
   // 횃불 둘레는 무대가 밝힌다(world/stages/litNight.ts).
   'lit-night': { color: 0x101a36, alpha: 0.46 },
+  // 마당이 밝고 등불 넷이 저마다 둘레를 밝히므로 더 짙게 덮는다(world/stages/guildNight.ts).
+  'guild-night': { color: 0x0b1430, alpha: 0.6 },
 };
 
 /** `arrivedAtNight`: 밤으로 넘어온 화면 전환으로 이 맵에 들어와 아직 나가지 않았다 */
 export function shadeFor(quests: QuestState, map: MapId, interior: boolean, arrivedAtNight = false): ShadeKind | undefined {
   if (arrivedAtNight) return interior ? 'ferry-night-indoor' : 'camp-night';
+  // 길드 습격의 밤 (등불은 무대가 밝힌다: world/stages/guildNight.ts)
+  if (map === 'guild-night') return 'guild-night';
   // 나루의 밤에는 나루와 여관 안이 어둡다.
   if (ferryNight(quests) && (map === 'ferry-village' || map === FERRY_INN)) return map === FERRY_INN ? 'ferry-night-indoor' : 'ferry-night';
   if (chapterPhase(quests) === 'raid') return interior ? 'raid-indoor' : 'raid';

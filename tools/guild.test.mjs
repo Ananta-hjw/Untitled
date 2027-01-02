@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  GUILD_DISPATCHES,
   GUILD_HUNTS,
   GUILD_HUNT_ID,
   GUILD_TOWN_ID,
@@ -13,6 +12,13 @@ import {
   guildBonuses,
   guildOpen,
   guildRankForXp,
+  GUILD_INTRO,
+  GUILD_RANK_XP,
+  STAR_PRIZE,
+  haulOf,
+  huntLevel,
+  rankPerkText,
+  starText,
   memberCombatStats,
   parseGuild,
   recruitMember,
@@ -22,10 +28,12 @@ import {
   unlockOrEquipDecor,
   upgradeFacility,
 } from '../src/story/guild.ts';
+import { GUILD_DISPATCHES } from '../src/story/guildDispatch.ts';
 import { DAYS_QUEST } from '../src/story/chapterFifteenSteps.ts';
 import { MAPS, walkable } from '../src/world/maps.ts';
 import { GUILD_EXIT_SPOT, GUILD_MEMBER_SPOTS, GUILD_STATION_POS } from '../src/world/guildTown.ts';
 import { GEAR } from '../src/items/equipment.ts';
+import { HUNT, STAR } from '../src/combat/guildHunt.ts';
 import { GUILD_HUNT_ENCOUNTER } from '../src/scenes/game/encounters/GuildHunt.ts';
 
 test('길드 저장은 직렬화 왕복과 깨진 입력 복구를 보장한다', () => {
@@ -220,7 +228,7 @@ test('길드 토벌 적은 rewardless이고 kill 퀘스트 이벤트를 차단�
     bossPresent: () => false,
     spawn: () => { throw new Error('unused'); },
     spawnStory: (key, x, y, level) => {
-      const f = { key, x, y, level, alive: true, rewardless: false };
+      const f = { kind: key, level, alive: true, rewardless: false, state: 'chase', character: { x, y, hp: 10, maxHp: 10 }, wake() {} };
       foes.push(f);
       return f;
     },
@@ -289,12 +297,15 @@ test('길드 토벌 적은 rewardless이고 kill 퀘스트 이벤트를 차단�
     mindTrial: () => undefined,
     finishMindTrial: () => {},
     heroFinishing: () => false,
-    finishGuildHunt: won => { result = won; return won ? 'win' : 'lose'; },
+    finishGuildHunt: r => { result = r; return r.won ? 'win' : 'lose'; },
+    heroLevel: () => 20,
     returnToGuildTown: () => {},
   });
 
   encounter.built?.();
   assert.equal(floor, 1);
+  encounter.update?.(0, HUNT.startMs / 1000);
+  encounter.update?.(16, 0.016);
   assert.ok(foes.length > 0);
   assert.equal(foes.every(f => f.rewardless === true), true);
   assert.equal(encounter.event?.({ type: 'kill', map: GUILD_HUNT_ID, monster: 'slime' }), true);
@@ -303,7 +314,7 @@ test('길드 토벌 적은 rewardless이고 kill 퀘스트 이벤트를 차단�
   // 패배 시 남은 적 정리 및 false 반환
   hp = 1;
   encounter.update?.(1100, 0.016);
-  assert.equal(result, false);
+  assert.equal(result.won, false);
   assert.equal(vanished.length, foes.length);
   encounter.destroy?.();
   assert.equal(floor, 0);
@@ -333,4 +344,58 @@ test('동일 ms 파견 중복 ID 방지 및 returnSpot 비유한 좌표 차단·
     returnSpot: { map: 'village', at: { x: 1000, y: 1120 }, hp: 85, herb: 24, resonance: 4500 },
   }));
   assert.deepEqual(roundtrip.returnSpot, { map: 'village', at: { x: 1000, y: 1120 }, hp: 85, herb: 24, resonance: 4500 });
+});
+
+test('토벌 적은 시온의 레벨을 따라 오르고, 낮은 레벨에서는 토벌의 가장 낮은 레벨에서 멈춘다', () => {
+  for (const hunt of GUILD_HUNTS) {
+    assert.equal(huntLevel(hunt, 1), hunt.minLevel);
+    assert.equal(huntLevel(hunt, 50), 50 + hunt.edge);
+  }
+  const edges = [...GUILD_HUNTS].sort((a, b) => a.tier - b.tier).map(h => h.edge);
+  assert.deepEqual(edges, [...edges].sort((a, b) => a - b), '등급이 높을수록 적도 세다');
+});
+
+test('길드 등급이 오르면 단원이 강해지고 목재·석재가 늘며, 승급한 때를 알린다', () => {
+  const low = defaultGuildSave(), high = { ...low, guildXp: GUILD_RANK_XP[2] };
+  const a = guildBonuses(low), b = guildBonuses(high);
+  assert.ok(b.memberDamageMult > a.memberDamageMult && b.memberHpMult > a.memberHpMult);
+  const { reward } = GUILD_HUNTS[0];
+  assert.deepEqual(haulOf(reward, a), { wood: reward.wood, stone: reward.stone });
+  assert.ok(haulOf(reward, b).wood > reward.wood);
+  assert.match(rankPerkText(high.guildXp), /3등급/);
+  const won = completeHunt({ ...low, guildXp: GUILD_RANK_XP[1] - 1 }, GUILD_HUNTS[0].id);
+  assert.match(won.message, /2등급이 되었다/);
+});
+
+test('별은 모이고, 두 번째와 세 번째 별의 상은 처음 얻을 때 한 번만 준다', () => {
+  const { id, reward } = GUILD_HUNTS[0];
+  const first = completeHunt(defaultGuildSave(), id, { stars: STAR.win | STAR.feat, ms: 20000 });
+  assert.equal(first.goldDelta, reward.gold + STAR_PRIZE.gold);
+  assert.deepEqual(first.state.records[id], { stars: STAR.win | STAR.feat, bestMs: 20000 });
+  assert.match(first.message, /★☆★/);
+  const again = completeHunt(first.state, id, { stars: STAR.win | STAR.feat, ms: 25000 });
+  assert.equal(again.goldDelta, reward.gold);
+  assert.equal(again.state.records[id].bestMs, 20000, '느린 기록은 적지 않는다');
+  const last = completeHunt(again.state, id, { stars: STAR.win | STAR.clean, ms: 15000 });
+  assert.equal(last.goldDelta, reward.gold + STAR_PRIZE.gold);
+  assert.deepEqual(last.state.records[id], { stars: 7, bestMs: 15000 });
+  assert.match(last.message, /새 기록/);
+  assert.deepEqual(parseGuild(serializeGuild(last.state)).records, last.state.records);
+  assert.equal(starText(7), '★★★');
+});
+
+test('별이 없던 옛 저장은 이긴 토벌을 별 하나로 읽고, 이상한 기록은 버린다', () => {
+  const [a, b] = GUILD_HUNTS;
+  const old = JSON.parse(serializeGuild({ ...defaultGuildSave(), clearedHunts: [a.id] }));
+  delete old.records;
+  assert.deepEqual(parseGuild(JSON.stringify(old)).records, { [a.id]: { stars: STAR.win } });
+  const odd = parseGuild(JSON.stringify({ ...old, records: { [b.id]: { stars: 999, bestMs: 'x' }, nope: { stars: 1 } } }));
+  assert.deepEqual(odd.records, { [a.id]: { stars: 1 }, [b.id]: { stars: 7 } });
+});
+
+test('첫 이야기는 한 번만 들려주고, 이야기의 비밀을 말하지 않는다', () => {
+  assert.equal(parseGuild(serializeGuild({ ...defaultGuildSave(), greeted: true })).greeted, true);
+  assert.equal(defaultGuildSave().greeted, undefined);
+  const text = GUILD_INTRO.map(l => l.text).join(' ');
+  for (const word of ['이오르하', '눈물', '공허', '허무', '태초', '칸토르', '벨카', '본편']) assert.ok(!text.includes(word), word);
 });

@@ -193,6 +193,9 @@ import { ISLAND_STAGE } from '../world/stages/mistIsland';
 import { FERRY_NIGHT } from '../world/stages/ferryVillage';
 import { LINEA_OUTING_STAGE } from '../world/stages/lineaOuting';
 import { FESTIVAL_SQUARE } from '../world/stages/festivalSquare';
+import { GUILD_HUNT_STAGE } from '../world/stages/guildHunt';
+import { GUILD_TOWN_STAGE } from '../world/stages/guildTown';
+import { GUILD_NIGHT_STAGE } from '../world/stages/guildNight';
 import { BLIZZARD_STAGE } from '../world/stages/blizzardPass';
 import { PLATEAU_FOOT_STAGE } from '../world/stages/plateauFoot';
 import { OLD_MINE_STAGE } from '../world/stages/oldMine';
@@ -856,12 +859,19 @@ export class GameScene extends Phaser.Scene {
       get finaleShowing() { return scene.bossHud?.cinematic === 'finale'; },
       bossRoar: enemy => this.startBossRoar(enemy),
 
-      focusCompanion: enemy => this.focusCompanion(enemy),
+      focusCompanion: (enemy, by) => this.focusCompanion(enemy, by),
       companions: () => this.companionFighters(),
       allies: () => [...this.npcs.filter(npc => !this.awayNpcs.has(npc)), ...this.companionFighters()],
       allyInjured: npc => { if (this.npcs.includes(npc)) this.syncDefenderRecovery(npc); },
-      consumeWard: () => this.allies.consumeWard(this.now),
-      intercept: source => this.companions.intercept(this.now, source, fromBehind(this.player, attackVector(this.heroLook()), source)),
+      consumeWard: () => {
+        if (!this.allies.consumeWard(this.now)) return false;
+        this.guild.cue('ward');
+        return true;
+      },
+      intercept: source => {
+        const behind = fromBehind(this.player, attackVector(this.heroLook()), source);
+        return this.companions.intercept(this.now, source, behind) ?? this.guild.intercept(this.now, source, behind);
+      },
       waterWhip: (at, dirX) => this.gardenSkills?.whipImpact(at.x, at.y, dirX, this.now),
     };
   }
@@ -961,7 +971,7 @@ export class GameScene extends Phaser.Scene {
     this.loadCompanion();
     this.loadSkills();
     this.companions.spawn();
-    this.guild.spawnHuntParty();
+    this.guild.spawnHuntParty(this.encounters.crewPosts());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.guild.destroy());
     this.drawChapterShade(this.scale.gameSize.width);
     if (chapterPhase(this.quests) === 'raid') {
@@ -1092,6 +1102,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.traveling) return;
     this.updateResonanceGrowth();
+    if (this.guild.awaitingNews && this.quietForCards()) this.guild.tellNews();
     // 메뉴·대화·창이 열려 게임이 멈춰 있는 동안에는 덜 자주 그린다(발열·전력).
     frameRate.fps = this.menuOpen() ? IDLE_FPS : PLAY_FPS;
 
@@ -1209,8 +1220,12 @@ export class GameScene extends Phaser.Scene {
       this.guild.update(time, dt, {
         enemies: this.enemies,
         cutscene: !!this.opening,
+        posts: this.encounters.crewPosts(),
         acts: (npc, scale) => this.allyActs(npc, time, () => Math.max(1, Math.round(companionDamage(this.stats.damageMin, this.stats.damageMax, false) * scale))),
         allies: () => this.combatAllies(),
+        support: this.allies,
+        dust: (x, y, count, spread) => this.impacts.dust(x, y, count, time, spread),
+        popup: (x, y, text, color) => this.progressEffects.showPopup(x, y, text, color),
       });
     }
     this.allies.update(time, SNARE_REARM_MS);
@@ -1353,6 +1368,7 @@ export class GameScene extends Phaser.Scene {
       dust: (x: number, y: number, count: number, time: number, spread: number) => scene.impacts.dust(x, y, count, time, spread),
       heroAfflicted: (now: number) => scene.heroHurt.slowed(now) || scene.heroHurt.marked(now),
       cleanseHero: () => scene.heroHurt.cleanse(),
+      artName: (npc: Npc, art: 'cleanse' | 'ward' | 'spent') => scene.guild.artName(npc, art),
     };
   })();
 
@@ -1404,7 +1420,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** 아군(수비대·동료)의 일격이 적에게 닿았다. 처치·다음 무리·경험치는 주인공의 일격과 같은 경로로 처리한다. */
-  private allyStrike(npc: Npc, enemy: Enemy, damage: number, time: number, push: number = NPC_COMBAT.knockback): void {
+  private allyStrike(npc: { readonly x: number; readonly y: number }, enemy: Enemy, damage: number, time: number, push: number = NPC_COMBAT.knockback): void {
     if (!enemy.character.alive || enemy.untouchable) return;
     const c = enemy.character, distance = Math.hypot(c.x-npc.x, c.y-npc.y) || 1;
     const dx = (c.x-npc.x)/distance, dy = (c.y-npc.y)/distance;
@@ -1813,6 +1829,13 @@ export class GameScene extends Phaser.Scene {
         this.combatAudio.playGlint(kind);
       },
       parryProjectile: (_from, dir, damage, _source, chargeOnly, label) => this.hero.parry.projectile({ dir, damage, chargeOnly: !!chargeOnly, label }),
+      heroAct: () => {
+        const swing = this.hero.blade.trace, { flash } = this.hero;
+        if (flash.active || this.shatterSkill.active) return { step: 'heavy', at: 0 };
+        if (this.dodge.dodging(this.now) && this.dodge.startedAt !== undefined) return { step: 'roll', at: this.dodge.startedAt };
+        if (swing) return { step: swing.counter || swing.dash || swing.stage === PLAYER.combo.length - 1 ? 'heavy' : 'cut', at: swing.startedAt };
+        return this.guard.blocking ? { step: 'guard', at: this.guard.parryStartedAt } : undefined;
+      },
       heroGuard: () => {
         const g = this.guard;
         const blocking = g.blocking;
@@ -1830,7 +1853,13 @@ export class GameScene extends Phaser.Scene {
         this.mobGroundZones?.clear(this.walkArea.obstacles);
         this.drawHud();
       },
-      finishGuildHunt: won => this.guild.finishHunt(won),
+      finishGuildHunt: result => this.guild.finishHunt(result),
+      heroLevel: () => this.progress.level,
+      snared: enemy => this.allies.trapBound(enemy, this.now),
+      blowFrom: (from, enemy, scale) => this.allyStrike(from, enemy, this.stats.damageMax * scale, this.now),
+      hunt: () => this.stages.get(GUILD_HUNT_STAGE) ?? this.stages.get(GUILD_NIGHT_STAGE),
+      yard: () => this.stages.get(GUILD_TOWN_STAGE),
+      finishDrill: score => this.guild.finishDrill(score),
       returnToGuildTown: () => this.restartWithFade({ map: GUILD_TOWN_ID, ...(this.player ? { hp: this.player.maxHp } : {}) }),
       hurtCompanionIn: (inside, source, damage) => {
         let hurt = false;
@@ -2449,6 +2478,14 @@ export class GameScene extends Phaser.Scene {
       subscribeGuild: listener => scene.guild.subscribe(listener),
       openGuild: tab => scene.openGuildPanel(tab),
       leaveGuild: () => scene.guild.leaveTown(),
+      guildGreeted: () => scene.guild.markGreeted(),
+      guildTalkHeard: (id, answer) => scene.guild.hearTalk(id, answer),
+      guildYard: {
+        heardTale: id => scene.guild.heardTale(id),
+        heardHearth: id => scene.guild.heardHearth(id),
+        tend: () => scene.guild.tendPatch(),
+      },
+      ask: choice => scene.talkFlow.ask(choice),
       speak: (lines, done) => scene.speak(lines, done),
       get previewing() { return !!scene.previewNpcGroup; },
       get npcs() { return scene.npcs; },
@@ -2599,15 +2636,17 @@ export class GameScene extends Phaser.Scene {
       },
       guildActions: {
         state: () => this.guild.save,
+        heroLevel: () => this.progress.level,
         gold: () => this.economy.gold,
         inTown: () => this.guild.isInTown,
         upgradeFacility: id => this.guild.upgradeFacility(id),
         selectDecor: (slot, optionId) => this.guild.selectDecor(slot, optionId),
         recruit: id => this.guild.recruit(id),
         toggleParty: id => this.guild.toggleParty(id),
-        startDispatch: id => this.guild.startDispatch(id),
-        collectDispatch: id => this.guild.collectDispatch(id),
-        startHunt: id => this.guild.startHunt(id),
+        startDispatch: (id, members) => this.guild.startDispatch(id, members),
+        collectDispatch: (id, answer) => this.guild.collectDispatch(id, answer),
+        startHunt: (id, fierce) => this.guild.startHunt(id, fierce),
+        trade: id => this.guild.trade(id),
         leaveTown: () => this.guild.leaveTown(),
       },
       itemAction: action => ui.onItemAction(action),
@@ -3851,6 +3890,7 @@ export class GameScene extends Phaser.Scene {
 
   /** 처치·마무리 일격처럼 퀘스트 목표를 채우는 일이 일어났을 때 */
   private questEvent(event: QuestEvent): void {
+    if (event.type === 'finisher' || event.type === 'kill') this.guild.cue(event.type);
     if (this.encounters.event(event)) return;
     const record = this.questDirector.record(event);
     if (!record) return;
@@ -3867,7 +3907,7 @@ export class GameScene extends Phaser.Scene {
   /** 머리 위 표시와 퀘스트 목록을 지금 상태로 맞춘다. */
   private refreshQuests(deferShade = false): void {
     this.encounters.questsChanged();
-    const nextArena = this.encounters.nextArena(this.quests, this.map.id);
+    const nextArena = this.encounters.nextArena(this.quests, this.map.id, key => this.storage?.getItem(key) ?? null);
     if (nextArena) this.arenas.prepare(nextArena);
     this.monsterNotebook.sync();
     // 공명은 마친 단계의 rewardResonance로 자란다(브람과의 첫 결투). 카드는 장면이 조용해지면 updateResonanceGrowth가 띄운다.
@@ -3969,7 +4009,9 @@ export class GameScene extends Phaser.Scene {
 
   /** 서브 「카야의 덫」: 덫 사냥 단계 동안 밭고랑에 카야의 덫 자리 셋을 놓고, 단계가 지나면 거둔다. */
   private syncSnareTraps(): void {
-    this.allies.syncFixedTraps(snareTraps(this.quests, this.mapId), this.now,
+    const laid = this.encounters.snares();
+    if (laid) this.allies.syncFixedTraps(laid.spots, this.now, laid);
+    else this.allies.syncFixedTraps(snareTraps(this.quests, this.mapId), this.now,
       { bindMs: SNARE_BIND_MS, radiusX: SNARE_RADIUS.x, radiusY: SNARE_RADIUS.y });
   }
 
@@ -4793,7 +4835,7 @@ export class GameScene extends Phaser.Scene {
     if (rematched) return;
     if (summary) {
       this.hud.showCallout(summary.line);
-      if (!this.bossPractice.active) {
+      if (!this.bossPractice.active && !enemy.rewardless) {
         if (summary.bonusGold > 0) this.economyUi.giveRewards(summary.bonusGold, []);
         if (summary.bonusXp > 0 && this.player) this.gainXp(summary.bonusXp, this.player.x, this.player.y - 210);
       }
@@ -4931,9 +4973,11 @@ export class GameScene extends Phaser.Scene {
       get quests() { return scene.quests; },
       get walkArea() { return scene.walkArea; },
       canStand: (x, y) => scene.npcCanStand(x, y),
-      canEnter: () => !!scene.player?.alive && !scene.opening && !scene.boss && !scene.arena && !scene.stages.stealth && !scene.inCombat(),
+      canEnter: () => !!scene.player?.alive && !scene.opening && !scene.boss && !scene.arena && !scene.stages.stealth && !scene.inCombat() && canRest(scene.quests),
       herb: () => scene.heroHurt.herb,
       resonance: () => scene.resonance.carryMs(scene.now),
+      flaskLeft: () => scene.economy.flask.left,
+      setFlaskLeft: left => { scene.economy.setFlaskLeft(left); },
       gold: () => scene.economy.gold,
       adjustGold: delta => { scene.economy.changeGold(delta); scene.refreshInventory(); },
       giveGear: ids => scene.economyUi.giveRewards(0, [], ids),
@@ -4951,8 +4995,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** 주인공이 패링·저스트 회피로 휘청이게 한 적을 동료가 먼저 노린다. */
-  private focusCompanion(enemy: Enemy): void {
+  private focusCompanion(enemy: Enemy, by: 'parry' | 'dodge'): void {
     this.companions.focus(enemy, this.now);
+    this.guild.cue(by, enemy);
   }
 
   /** 동료가 장면에서 읽는 것: 지금 주인공과 걷는 땅(결계가 서면 바뀐다) */

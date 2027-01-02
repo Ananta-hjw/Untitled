@@ -240,6 +240,11 @@ export class EconomySystem {
     return true;
   }
 
+  /** 병에 남은 횟수를 되돌린다 (길드 터에서 쓴 물약은 떠날 때 처음대로 돌아온다). 가득보다 많아지지는 않는다 */
+  setFlaskLeft(left: number): void {
+    this.setFlask({ ...this.flask, left: Math.max(0, Math.min(flaskMax(this.flask), left)) });
+  }
+
   /** 퀘스트 보상의 장비 몫: 무료 승급 → 무료 강화 → 장신구(가방으로) 순서로 받는다. */
   grantGear(reward: GearReward): GearRewardResult {
     const before = this.gear;

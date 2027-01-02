@@ -13404,3 +13404,178 @@ test('16장 서브: 여섯 집을 한 번씩 지나는 길을 짜고, 박자를 
   })()`, 105000);
   assert.deepEqual(result, { paper: true, stuck: 1, routed: 1, route: 'done', water: { kept: true, marks: 0, step: 1, bonus: 150 }, end: 'done', ring: 1 });
 });
+
+test('길드: 단원과 수레를 지켜 이기면 별과 기록이 남고, 돌아오면 체력·물약·자리가 떠날 때 그대로다', { timeout: 150000 }, async () => {
+  await load('graben-street&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}${RESCUE_KIT}${SPARROW_KIT}
+    await open('graben-camp', 'three-sparrows', { x: 760, y: 1760, step: 0 });
+    __saves.removeItem('untitled-rpg.guild'); s.guild.reload();
+    s.economy.setFlaskLeft(1); s.player.hp = 50; step(2);
+    const from = [Math.round(s.player.x), Math.round(s.player.y)];
+    s.guild.enterTown(); await ready('guild-town'); step(4);
+    const told = s.dialogue.isOpen; flush(); step(4);
+    const again = s.dialogue.isOpen, greeted = !!s.guild.save.greeted;
+    s.stages.use('guild-board'); step(2);
+    const panel = s.panels.guild.made, tap = label => panel.dynamicButtons.filter(b => b.text === label);
+    const lists = tap('의뢰서').length;
+    tap('의뢰서')[1].emit('pointerup'); step(1); tap('출발')[0].emit('pointerup');
+    await ready('guild-hunt'); step(2);
+    const flask = s.flask.left === s.economy.flask.extraCharges + 2 + (s.economy.flask.questCharges ?? 0);
+    const cart = !!s.children.getByName('guild-hunt-cart'), run = s.encounters.encounters.find(e => e.run).run;
+    s.economy.setFlaskLeft(0);
+    let most = 0;
+    for (let i = 0; i < 4000 && !run.result; i++) {
+      most = Math.max(most, s.enemies.filter(e => e.character.alive).length);
+      if (i % 40 === 0) for (const e of s.enemies) if (e.character.alive) s.resolveEnemyHit(e, e.character.hurt(99999), 1, 0);
+      step(1);
+    }
+    const won = run.result; step(150); await ready('guild-town'); step(4);
+    const record = s.guild.save.records['h2-frost-pack'], gear = s.character.gear.bag['guild-bronze-crest'];
+    s.stages.use('guild-exit'); await ready('graben-camp'); step(2);
+    return { told, again, greeted, lists, flask, cart, most, won: [won.won, won.stars], record: [record.stars, record.bestMs === won.ms], gear,
+      back: [s.flask.left, Math.round(s.player.hp), Math.abs(s.player.x - from[0]) + Math.abs(s.player.y - from[1]) < 60, s.guild.save.returnSpot ?? null] };
+  })()`, 135000);
+  assert.deepEqual(result, { told: true, again: false, greeted: true, lists: 2, flask: true, cart: true, most: 3, won: [true, 7], record: [7, true], gear: 1, back: [1, 50, true, null] });
+});
+
+test('길드: 단원의 이야기를 끝까지 들으면 기술을 쓰고, 특기가 맞는 파견은 대성공하며, 돌아온 소식이 본편에서 한 번 뜬다', { timeout: 150000 }, async () => {
+  await load('graben-street&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}${RESCUE_KIT}
+    const save = () => s.guild.save;
+    const grown = (more = {}) => JSON.stringify({ version: 1, greeted: true, guildXp: 99999, resources: { wood: 100, stone: 100, seal: 5 },
+      facilities: { hall: 3, smithy: 1, quarters: 1, board: 3 }, records: { 'h1-pond-slimes': { stars: 1 } },
+      members: { sed: { xp: 9999 }, lian: { xp: 9999, talks: 3, answer: 0 }, tabi: { xp: 0 } }, party: ['sed', 'lian', 'tabi'], ...more });
+    await open('graben-camp', 'three-sparrows', { x: 760, y: 1760, step: 0 });
+    // 돌아온 파견의 소식
+    __saves.setItem('untitled-rpg.guild', grown({ dispatches: [{ id: 'd1-timber-7', missionId: 'd1-timber', memberIds: ['tabi'], startedAt: 1, endsAt: 2 }] })); s.guild.reload();
+    const shown = [], callout = s.hud.showCallout.bind(s.hud); s.hud.showCallout = (text, ...rest) => { shown.push(text); return callout(text, ...rest); };
+    for (let i = 0; i < 300 && !save().dispatches[0].told; i++) step(1);
+    step(120); const news = shown.filter(text => text.includes('길드 소식')).length;
+    // 세드의 이야기 셋
+    s.guild.enterTown(); await ready('guild-town'); step(6);
+    const sed = () => s.stages.liveSpots.find(p => p.id === 'guild-talk-sed');
+    const walkers = () => s.stages.liveSpots.filter(p => p.id.startsWith('guild-talk-')).map(p => p.id.slice(11)).join();
+    const waiting = sed().act.marker, talks = [], yard = [walkers()];
+    for (let i = 0; i < 3; i++) {
+      s.stages.use('guild-talk-sed'); step(2); flush(); step(2);
+      if (s.storyChoice.isOpen) pick('답장부터 쓰세요');
+      step(4); talks.push([save().members.sed.talks, save().members.sed.answer ?? null]);
+    }
+    s.stages.use('guild-talk-sed'); step(2); const plain = s.dialogue.isOpen; flush();
+    const calm = sed().act.marker;
+    // 파견: 맞이하고, 특기가 맞는 사람을 보낸다
+    s.stages.use('guild-board'); step(2);
+    const panel = s.panels.guild.made, tap = (label, at = 0) => { const b = panel.dynamicButtons.filter(b => b.text.includes(label))[at]; if (!b) throw Error('없는 단추: ' + label); b.emit('pointerup'); step(1); };
+    tap('맞이하기'); const answers = panel.dynamicButtons.filter(b => b.x < 640 && b.y > 290 && b.text !== '목록으로');
+    answers.find(b => b.input.enabled).emit('pointerup'); step(1);
+    const home = save().dispatches.length; tap('목록으로');
+    tap('파견', 1); tap('세드'); tap('보내기');
+    const sent = [save().dispatches[0].memberIds, save().party]; yard.push(walkers(), s.npcs.some(n => n.def.id === 'guild-sed'));
+    // 거친 의뢰
+    __saves.setItem('untitled-rpg.guild', JSON.stringify({ ...JSON.parse(grown()), members: save().members })); s.guild.reload(); step(2);
+    s.stages.use('guild-board'); step(2); tap('의뢰서'); tap('거친 의뢰');
+    await ready('guild-hunt');
+    for (let i = 0; i < 300 && !s.enemies.some(e => e.character.alive && !e.untouchable); i++) step(1);
+    const fierce = !!save().activeFierce, party = s.guild.partyFighters.length, foe = s.enemies.find(e => e.character.alive), pops = [];
+    const popup = s.progressEffects.showPopup.bind(s.progressEffects); s.progressEffects.showPopup = (x, y, text, color) => { pops.push(text); return popup(x, y, text, color); };
+    guard(); s.focusCompanion(foe, 'parry'); step(20);
+    s.player.hp = Math.floor(s.player.maxHp * 0.3); step(4);
+    const ward = s.allies.consumeWard(s.now);
+    return { news, waiting, yard, talks, plain, calm, home, sent, fierce, party, arts: [pops.includes('겨눈 한 발'), pops.includes('버팀목'), ward] };
+  })()`, 135000);
+  assert.deepEqual(result, {
+    news: 1, waiting: '세드 · 할 이야기가 있다', yard: ['sed,lian', 'lian,tabi', false], talks: [[1, null], [2, 1], [3, 1]], plain: true, calm: '세드', home: 0,
+    sent: [['sed'], ['lian']], fierce: true, party: 3, arts: [true, true, true],
+  });
+});
+
+test('길드: 모닥불 이야기와 텃밭과 허수아비를 쓰고, 등급이 오르면 새 이야기를 한 번 듣는다', { timeout: 150000 }, async () => {
+  await load('graben-street&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}${RESCUE_KIT}
+    const save = () => s.guild.save, spot = id => s.stages.liveSpots.find(p => p.id === id)?.act, use = id => { s.stages.use(id); step(3); };
+    await open('graben-camp', 'three-sparrows', { x: 760, y: 1760, step: 0 });
+    __saves.setItem('untitled-rpg.guild', JSON.stringify({ version: 1, greeted: true, guildXp: 2e3, resources: { wood: 100, stone: 100, seal: 5 }, facilities: { hall: 1, smithy: 1, quarters: 1, board: 1 },
+      members: { sed: { xp: 0 }, lian: { xp: 0 } }, party: ['sed'], unlockedDecor: ['center-campfire', 'corner-pumpkin', 'corner-dummy'], decor: { center: 'center-campfire', corner: 'corner-pumpkin' } }));
+    s.guild.reload(); s.guild.enterTown(); await ready('guild-town'); step(6);
+    const told = s.dialogue.isOpen; flush(); step(6);
+    const tales = [told, s.dialogue.isOpen, save().tales.length];
+    const fire = [spot('guild-hearth').marker]; use('guild-hearth'); fire.push(s.dialogue.isOpen); flush(); step(3);
+    fire.push(spot('guild-hearth').marker); use('guild-hearth'); fire.push(s.dialogue.isOpen);
+    const gold = s.inventory.gold, patch = [spot('guild-garden').button]; use('guild-garden'); patch.push(spot('guild-garden').button);
+    __saves.setItem('untitled-rpg.guild', JSON.stringify({ ...JSON.parse(__saves.getItem('untitled-rpg.guild')), plantedAt: Date.now() - 2 * 3600e3 })); s.guild.reload(); step(130);
+    patch.push(spot('guild-garden').button); use('guild-garden'); patch.push(spot('guild-garden').button, s.inventory.gold - gold);
+    s.guild.selectDecor('corner', 'corner-dummy'); step(3);
+    const at = s.stages.liveSpots.find(p => p.id === 'guild-dummy'), xp = s.progress.xp, quests = JSON.stringify(s.quests);
+    s.player.placeAt(at.x - 80, at.y + 4); step(2); use('guild-dummy'); step(4);
+    const body = s.enemies.at(-1), still = [body.character.alpha, s.stages.liveSpots.length];
+    for (let i = 0; i < 1400 && s.enemies.includes(body) && body.character.alive; i++) { if (i % 20 === 0) s.resolveEnemyHit(body, body.character.hurt(25), 1, 0); step(1); }
+    const drill = save().drill; step(4);
+    return { tales, fire, patch, still, drill: drill.damage > 200 && drill.hits > 5, back: !!spot('guild-dummy'), mark: spot('guild-dummy').marker === '허수아비 · 기록 ' + drill.damage,
+      clean: s.progress.xp === xp && JSON.stringify(s.quests) === quests };
+  })()`, 135000);
+  assert.deepEqual(result, { tales: [true, false, 1], fire: ['모닥불 · 이야기 소리가 들린다', true, '모닥불', false], patch: ['심기', '살피기', '거두기', '심기', 80],
+    still: [0, 0], drill: true, back: true, mark: true, clean: true });
+});
+
+test('길드: 습격의 밤에는 단원 모두가 등불을 나눠 지키고, 꺼진 등불을 다시 켜며, 이기면 지킴 등불을 얻는다', { timeout: 150000 }, async () => {
+  await load('graben-street&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}${RESCUE_KIT}
+    await open('graben-camp', 'three-sparrows', { x: 760, y: 1760, step: 0 });
+    __saves.setItem('untitled-rpg.guild', JSON.stringify({ version: 1, greeted: true, tales: ['raid'], guildXp: 2e3, resources: { wood: 100, stone: 100, seal: 5 }, facilities: { hall: 2, smithy: 1, quarters: 1, board: 1 },
+      members: { sed: { xp: 0 }, lian: { xp: 0 }, moa: { xp: 0 }, garen: { xp: 0 } }, party: ['sed'] }));
+    s.guild.reload(); s.guild.enterTown(); await ready('guild-town'); step(6);
+    s.guild.startHunt('h6-raid-night', false); await ready('guild-night'); guard(); step(4);
+    const fight = s.encounters.encounters.find(e => e.run), run = fight.run, crew = s.guild.partyFighters.length, town = s.stages.activeIds.join(), shade = !!s.chapterShade;
+    for (let i = 0; i < 400 && !s.enemies.some(e => e.character.alive); i++) step(1);
+    const said = [], callout = s.hud.showCallout.bind(s.hud); s.hud.showCallout = (text, ...rest) => { said.push(text); return callout(text, ...rest); };
+    // 등불 하나가 꺼지면 그 곁에 서서 다시 켠다
+    const C = { x: 1520, y: 1200 }, lamp = { x: C.x + 240, y: C.y + 160 };
+    for (const { npc } of s.guild.partyFighters) npc.placeAt(C.x - 300, C.y + 200);
+    const held = s.enemies.filter(e => e.character.alive); s.player.placeAt(C.x - 300, C.y + 240);
+    for (let i = 0; i < 400 && run.lamps[3] > 0; i++) { for (const e of held) { e.character.placeAt(lamp.x + 30, lamp.y + 20); e.interrupt(s.now, 200); } step(1); }
+    const out = run.lamps[3] <= 0;
+    for (const e of held) if (e.character.alive) s.resolveEnemyHit(e, e.character.hurt(99999), 1, 0);
+    s.player.placeAt(lamp.x + 30, lamp.y + 24);
+    for (let i = 0; i < 200 && run.lamps[3] <= 0; i++) step(1);
+    const relit = run.lamps[3] === 1;
+    for (let i = 0; i < 4000 && !run.result; i++) { if (i % 20 === 0) for (const e of s.enemies) if (e.character.alive) s.resolveEnemyHit(e, e.character.hurt(99999), 1, 0); step(1); }
+    const won = run.result.won; step(150); await ready('guild-town'); step(6);
+    return { crew, night: town.includes('guild-night'), shade, out, relit, coming: said.some(text => text.endsWith('에서 온다!')), won, lamp: s.guild.save.unlockedDecor.includes('lamps-watch'), map: s.mapId };
+  })()`, 135000);
+  assert.deepEqual(result, { crew: 4, night: true, shade: true, out: true, relit: true, coming: true, won: true, lamp: true, map: 'guild-town' });
+});
+
+test('길드: 흉내 내는 자는 시온의 동작 셋을 외워 되돌려 치고, 같은 것 셋에는 걸려 넘어지며, 이기면 본편에 남는 것 없이 메아리 종을 얻는다', { timeout: 150000 }, async () => {
+  await load('graben-street&companion=none');
+  const result = await evaluate(`(async () => {
+    ${WHITE_CART_KIT}${PICK_KIT}${RESCUE_KIT}
+    await open('graben-camp', 'three-sparrows', { x: 760, y: 1760, step: 0 });
+    __saves.setItem('untitled-rpg.guild', JSON.stringify({ version: 1, greeted: true, tales: ['raid', 'mimic'], guildXp: 99999, resources: { wood: 100, stone: 100, seal: 5 }, facilities: { hall: 2, smithy: 1, quarters: 1, board: 1 },
+      members: { sed: { xp: 0 }, lian: { xp: 0 } }, party: ['sed'] }));
+    s.guild.reload(); s.guild.enterTown(); await ready('guild-town'); step(6);
+    s.guild.startHunt('h7-step-mimic', false); await ready('guild-hunt'); guard();
+    for (let i = 0; i < 900 && !s.boss; i++) step(1);
+    const boss = s.boss, skills = boss.skillsOf('step-mimic'), xp = s.progress.xp, gold = s.inventory.gold, alone = s.guild.partyFighters.length;
+    const until = (check, n = 2000) => { for (let i = 0; i < n; i++) { if (check(skills.casting)) return true; s.player.hp = s.player.maxHp; step(1); } return false; };
+    // 단추로 가르친다: 막기 셋이면 제 발에 걸려 넘어진다
+    until(c => c?.step === 'listen');
+    for (let i = 0; i < 400 && skills.casting?.step === 'listen'; i++) { if (i % 30 === 0) s.blockButton.pressed = true; s.player.hp = s.player.maxHp; step(1); }
+    const trip = skills.casting?.why;
+    // 회피와 베기를 가르치면 그 차례가 그대로 나온다
+    until(c => c?.step === 'listen');
+    const taught = ['roll', 'cut', 'guard']; for (const [i, kind] of taught.entries()) skills.hear(kind, s.now + i * 400);
+    until(c => c?.skill === 'recite'); const beats = [...skills.casting.beats];
+    until(c => c?.step === 'windup' && c.beats[c.round] === 'guard'); step(12);
+    s.player.placeAt(boss.character.x - 90, boss.character.y);
+    const blocked = skills.bladeContact(s.now, s.player.x, s.player.y, false), riposte = skills.casting.step;
+    boss.character.hp = 1; const { run } = s.encounters.encounters.find(e => e.run); s.resolveEnemyHit(boss, boss.character.hurt(99999), 1, 0);
+    for (let i = 0; i < 200 && !run.result; i++) step(1);
+    const won = run.result?.won; step(500); await ready('guild-town'); step(4);
+    return { alone, trip, beats, blocked, riposte, won, xp: s.progress.xp === xp, gold: s.inventory.gold - gold > 0, bell: s.guild.save.unlockedDecor.includes('center-bell'), notebook: !s.notebook?.save?.kills?.['step-mimic'] };
+  })()`, 135000);
+  assert.deepEqual(result, { alone: 0, trip: 'tripped', beats: ['roll', 'cut', 'guard'], blocked: true, riposte: 'riposte', won: true, xp: true, gold: true, bell: true, notebook: true });
+});

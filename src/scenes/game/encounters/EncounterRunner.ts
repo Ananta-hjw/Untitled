@@ -5,8 +5,8 @@ import type { HazardKind } from '../../../combat/Enemy';
 import type { EnemyKey } from '../../../combat/monsterTypes';
 import type { ArenaPost } from '../../../entities/companion';
 import type { QuestEvent, QuestState } from '../../../story/quests';
-import type { MapId } from '../../../world/maps';
-import type { Encounter, EncounterDefinition, EncounterHost, EncounterRegistry, Quarry } from './Encounter';
+import type { MapId, Point } from '../../../world/maps';
+import type { Encounter, EncounterDefinition, EncounterHost, EncounterRegistry, Quarry, SnareLayout } from './Encounter';
 
 export class EncounterRunner<E> {
   private definitions: readonly EncounterDefinition<E, Encounter<E>>[] = [];
@@ -31,9 +31,9 @@ export class EncounterRunner<E> {
   }
 
   /** 곧 설 결계 (처음 답한 사건) */
-  nextArena(quests: QuestState, mapId: MapId): Arena | undefined {
+  nextArena(quests: QuestState, mapId: MapId, readSave: (key: string) => string | null): Arena | undefined {
     for (const d of this.definitions) {
-      const arena = d.nextArena?.(quests, mapId);
+      const arena = d.nextArena?.(quests, mapId, readSave);
       if (arena) return arena;
     }
     return undefined;
@@ -103,6 +103,24 @@ export class EncounterRunner<E> {
     for (const e of this.encounters) {
       const at = e.quarry?.(enemy);
       if (at) return at;
+    }
+    return undefined;
+  }
+
+  /** 사건이 놓아 둔 덫 (처음 답한 사건) */
+  snares(): SnareLayout | undefined {
+    for (const e of this.encounters) {
+      const layout = e.snares?.();
+      if (layout) return layout;
+    }
+    return undefined;
+  }
+
+  /** 길드 단원이 나눠 지킬 자리 (처음 답한 사건) */
+  crewPosts(): readonly Point[] | undefined {
+    for (const e of this.encounters) {
+      const posts = e.crewPosts?.();
+      if (posts) return posts;
     }
     return undefined;
   }

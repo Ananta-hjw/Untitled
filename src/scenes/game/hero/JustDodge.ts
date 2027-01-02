@@ -31,7 +31,7 @@ export class JustDodge {
     host.showDodgeReady(dodge.ready(now));
     enemy.interrupt(now, JUST_DODGE.stunMs);
     if (heavyCounter && enemy.stagger) slipBear(enemy, now, feedback);
-    host.focusCompanion(enemy);
+    host.focusCompanion(enemy, 'dodge');
     host.style.record(now, 'justDodge');
     if (rig) feedback.effects.spawnGhost(rig, player.x, player.y, player.y - 1, now, 0x8eeeff, 0.56);
     feedback.impacts.dust(player.x, player.y, 6, now, 60);

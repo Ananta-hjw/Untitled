@@ -44,9 +44,9 @@ test('수첩의 칸은 겹치지 않고, 이름·약점·메모가 있으며, �
   assert.equal(notebookEntry('ward-beetle').need, 2, '정예는 둘');
 });
 
-test('나오는 마물은 모두 수첩에 있다 (사람, 시험의 상대, 봉오리는 빼고)', () => {
+test('나오는 마물은 모두 수첩에 있다 (사람, 시험의 상대, 봉오리, 본편 밖의 길드 보스는 빼고)', () => {
   const left = Object.keys(MONSTERS).filter(kind => !notebookEntry(kind));
-  assert.deepEqual(left.sort(), ['bram-duelist', 'hagel', 'lotus-bud', 'ruan-duelist']);
+  assert.deepEqual(left.sort(), ['bram-duelist', 'hagel', 'lotus-bud', 'ruan-duelist', 'step-mimic']);
 });
 
 test('모든 칸에 초상이 있다', () => {

@@ -8,10 +8,13 @@ export type EnemyKey = Exclude<MonsterKind, 'slime'> | 'slime-green' | 'slime-bl
 export const BORROWED_ART: Partial<Record<MonsterKind, MonsterKind>> = {
   // 봉오리 전용 텍스처(lotus-rebloom)를 읽지 못했을 때만 물방울 버섯 그림을 폴백으로 쓴다.
   'lotus-bud': 'waterdrop-mushroom',
+  // 길드 보스 흉내 내는 자: 두건 쓴 안개의 그림을 크게 빌린다.
+  'step-mimic': 'mist-phantom',
 };
 /** 빌린 그림에 입히는 색 (전용 원화가 생기면 BORROWED_ART와 함께 뺀다) */
 export const BORROWED_TINT: Partial<Record<MonsterKind, number>> = {
   'lotus-bud': 0xffc8de,
+  'step-mimic': 0xd8c0ff,
 };
 /** 이 종류가 실제로 그리는 그림의 종류 */
 export const ownArt = (kind: MonsterKind): MonsterKind => BORROWED_ART[kind] ?? kind;
@@ -155,6 +158,9 @@ export const MONSTERS = {
   // 15장 메인 3의 보스 벽을 내려온 자(자이레스 계열 상급, combat/wallDescender.ts). 벽에 붙어 있는 동안에는 칼이 닿지 않는다.
   'wall-descender': { name: '벽을 내려온 자', hp: hpAtLevel(15000, 33), damage: 18.75, defense: 1.2, xp: 250, height: 235, speed: 120, rank: 'elite', stagger: 20,
     windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1100, color: 0x7d6a80 },
+  // 길드 보스 흉내 내는 자 (길드 5등급의 토벌, combat/stepMimic.ts): 시온의 동작을 외워 되돌려 친다. 보통 공격은 없다(경험치 없음).
+  'step-mimic': { name: '흉내 내는 자', hp: hpAtLevel(13000, 33), damage: 18.75, defense: 1.2, xp: 0, height: 190, speed: 150, rank: 'elite', stagger: 20,
+    windupMs: 760, strikeMs: 150, returnMs: 300, recoverMs: 1000, color: 0xb8a6e0 },
   // 4장 메인 3 하겔의 시험 (combat/hagelTrial.ts): 쓰러뜨릴 수 없는 거인 사령관. 체력은 깎이지 않고 사건(encounters/HagelTrial.ts)이
   // 자리와 방패 기술 자세를 정한다.
   'hagel': { name: '방패의 거인', hp: 9999, damage: 30, defense: 9, xp: 0, height: 300, speed: 95, rank: 'elite', stagger: 99,

@@ -627,6 +627,15 @@ const SCENARIOS = [
   ['벽을 내려온 자의 기술 끊기', 'sunlit-village', '', { ...storage(mainAt('three-days', 0), 36), 'untitled-rpg.guide': JSON.stringify([...JSON.parse(guide), 'wall-descender']) }, 4600,
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(2620, 1000); },
     api => { tough(api, 'wall-descender'); sturdy(api, 'wall-descender', { x: 2620, y: 900, reach: 420 }, true); }],
+  // 길드 5등급의 토벌: 시온의 동작을 외워 되돌려 치고, 체력이 낮아지면 소리 고리를 울린다.
+  ['흉내 내는 자의 되돌려 치기', 'guild-hunt', '', { ...storage(mainAt('three-sparrows', 0), 36), 'untitled-rpg.guild': JSON.stringify({ version: 1, greeted: true, tales: ['raid', 'mimic'], guildXp: 99999, activeHunt: 'h7-step-mimic' }) }, 4600,
+    api => { api.p.hp = api.p.maxHp; api.p.placeAt(620, 512); },
+    api => {
+      tough(api, 'step-mimic');
+      const boss = api.s.boss;
+      if (boss?.phase === 2 && !api.memo.low && api.frame > 3200) { api.memo.low = true; boss.character.hp = Math.ceil(boss.character.maxHp * 0.2); }
+      sturdy(api, 'step-mimic', { x: 768, y: 512, reach: 420 });
+    }],
   ['브람의 기술 끊기', 'frost-ridge-road', '', storage(mainAt('refugee-column', 4), 20), 3400,
     api => { api.p.hp = api.p.maxHp; api.p.placeAt(1400, 1210); },
     api => { tough(api, 'bram-duel'); sturdy(api, 'bram-duel', { x: 1500, y: 1210, reach: 380 }, true); }],

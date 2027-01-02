@@ -119,6 +119,8 @@ export type QuestEncounter = 'village-raid' | 'mist-holdout' | 'undying-gardener
   | 'shutter-watch'
   // 15장: 지붕 위의 떼, 보스 벽을 내려온 자
   | 'roof-swarm' | 'wall-descender'
+  // 길드의 토벌 상대 (퀘스트에는 세지 않는다)
+  | 'step-mimic'
   // 16장: 마른 물골의 구르는 비탈
   | 'rolling-slope'
   // 11장: 병실의 손님(때리지 않는다. 침상에 닿으면 센다), 카이렌의 방패선

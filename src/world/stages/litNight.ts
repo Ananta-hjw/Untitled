@@ -27,10 +27,9 @@ const TRACES = [
   { key: 'night-tipped-pot', url: tippedPotUrl, x: NORTH_WALL_TRACE_X + 147, y: VILLAGE_EDGE.north + 183, width: 57 },
 ] as const;
 
-/** 받침과 불꽃은 따로 놓고 빛은 밤 그늘 위에 합성한다. */
-function preloadTorch(scene: Phaser.Scene): void {
-  if (!scene.textures.exists(ART.stand)) scene.load.image(ART.stand, torchStandUrl);
-  preloadFlames(scene);
+/** 밤 그늘 위에 얹는 불빛 (길드 습격의 밤도 쓴다) */
+export const NIGHT_GLOW = ART.glow;
+export function drawNightGlow(scene: Phaser.Scene): void {
   drawOnce(scene, ART.glow, 256, 256, g => {
     const light = g.createRadialGradient(128, 128, 6, 128, 128, 126);
     light.addColorStop(0, 'rgba(255,196,110,0.75)');
@@ -39,6 +38,13 @@ function preloadTorch(scene: Phaser.Scene): void {
     g.fillStyle = light;
     g.fillRect(0, 0, 256, 256);
   });
+}
+
+/** 받침과 불꽃은 따로 놓고 빛은 밤 그늘 위에 합성한다. */
+function preloadTorch(scene: Phaser.Scene): void {
+  if (!scene.textures.exists(ART.stand)) scene.load.image(ART.stand, torchStandUrl);
+  preloadFlames(scene);
+  drawNightGlow(scene);
 }
 
 /** 횃불 하나: 받침, 흔들리는 불꽃, 땅에 번지는 빛. 게임 시계로 흔들린다. */

@@ -31,6 +31,7 @@ import { ROLLING_SLOPE_ENCOUNTER } from './RollingSlope.ts';
 import { ROOF_SWARM_ENCOUNTER } from './RoofSwarm.ts';
 import { WALL_DESCENDER_ENCOUNTER } from './WallDescender.ts';
 import { HIDDEN_CAVE_GUARDIAN } from './HiddenCaveGuardian.ts';
+import { DUMMY_DRILL } from './DummyDrill.ts';
 import { GUILD_HUNT_ENCOUNTER } from './GuildHunt.ts';
 
 export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
@@ -75,5 +76,7 @@ export const MAP_ENCOUNTERS: EncounterRegistry<Enemy> = {
   'plateau-origin-forge': [HIDDEN_CAVE_GUARDIAN],
   'lily-time-sanctum': [HIDDEN_CAVE_GUARDIAN],
   'camp-time-armory': [HIDDEN_CAVE_GUARDIAN],
+  'guild-town': [DUMMY_DRILL],
   'guild-hunt': [GUILD_HUNT_ENCOUNTER],
+  'guild-night': [GUILD_HUNT_ENCOUNTER],
 };

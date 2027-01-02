@@ -1,6 +1,6 @@
 import type { GameMap, Point } from './maps.ts';
 import type { DecorSlotId, GuildFacilityId } from '../story/guild.ts';
-import { GUILD_HUNT_ID, GUILD_TOWN_ID } from '../story/guild.ts';
+import { GUILD_HUNT_ID, GUILD_NIGHT_ID, GUILD_TOWN_ID } from '../story/guild.ts';
 
 /**
  * 혼자 키우는 「별채 길드 터」와 실시간 동행 토벌터 「길드 토벌 터」.
@@ -72,6 +72,16 @@ export const GUILD_TOWN_MAP: GameMap = {
   enemies: [],
   exits: [],
   interactables: [],
+};
+
+/** 습격의 밤: 같은 마당이지만 시설을 만질 수 없고, 등불 기둥이 길을 막는다 (무대는 stages/guildNight.ts) */
+export const GUILD_NIGHT_MAP: GameMap = {
+  ...GUILD_TOWN_MAP,
+  id: GUILD_NIGHT_ID,
+  name: '별채 길드 터 · 밤',
+  hint: '등불이 꺼지지 않게 지키세요',
+  obstacles: [...GUILD_TOWN_OBSTACLES, ...GUILD_DECOR_POS.lamps.map(({ x, y }) => ({ x, y, rx: 14, ry: 8 }))],
+  spawn: { x: GUILD_CENTER.x, y: GUILD_CENTER.y + 90 },
 };
 
 // ---------------------------------------------------------------- 길드 토벌 터 (mind-ring 그림 1536×1024 공유)

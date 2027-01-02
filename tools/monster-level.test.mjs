@@ -6,6 +6,7 @@ import { MONSTERS } from '../src/combat/monsterTypes.ts';
 import { PILLAR_WARDEN } from '../src/combat/pillarWarden.ts';
 import { RUAN_DUEL } from '../src/combat/ruanDuel.ts';
 import { STONE_CLAD } from '../src/combat/stoneClad.ts';
+import { STEP_MIMIC } from '../src/combat/stepMimic.ts';
 import { WALL_DESCENDER } from '../src/combat/wallDescender.ts';
 import { BRAM_DUEL_LEVEL } from '../src/story/chapterFour.ts';
 import { MAPS } from '../src/world/maps.ts';
@@ -41,6 +42,7 @@ test('보스는 저마다 나오는 레벨에서 정해 둔 체력을 갖는다'
     ['bram-duelist', BRAM_DUEL_LEVEL, 8200], ['lotus-mother', LOTUS_LEVEL, 11000], ['ruan-duelist', RUAN_DUEL.level, 8000],
     ['pillar-warden', PILLAR_WARDEN.level, 12000], ['kargas', KARGAS.level, 14000],
     ['stone-clad', STONE_CLAD.level, 13000], ['wall-descender', WALL_DESCENDER.level, 15000],
+    ['step-mimic', STEP_MIMIC.level, STEP_MIMIC.hp],
   ];
   for (const [kind, level, hp] of fights) assert.equal(scaleMonster(MONSTERS[kind], level).hp, hp, kind);
 });

@@ -78,7 +78,7 @@ export class HeroParry {
           }
           killedBoss = this.shock(enemy, guard);
         }
-        host.focusCompanion(enemy);
+        host.focusCompanion(enemy, 'parry');
         return killedBoss;
       },
       title: '차지 패링',
@@ -136,7 +136,7 @@ export class HeroParry {
     const recovered = this.rally(host.hurt.rallyRecoverAmount(chainBreak ? 'chainBreak' : 'parry'));
     this.perfectCard(enemy, { chain, chainBreak, continuing, step, total, ranged, recovered, ...stagger });
 
-    host.focusCompanion(enemy);
+    host.focusCompanion(enemy, 'parry');
     host.style.hit(now, 1, 'counter');
     host.style.record(now, chainBreak ? 'chainBreak' : 'parry');
     this.openNextMove();

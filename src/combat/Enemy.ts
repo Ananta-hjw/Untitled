@@ -95,7 +95,7 @@ export type HazardKind = 'pool' | 'veil' | 'pop' | 'rain' | 'pillar' | 'heal' | 
   | 'pillar-tether' | 'stone-drop'
   | 'fire-ring' | 'fire-echo' | 'edge-fire' | 'fire-wall' | 'wall-up' | 'bounce' | 'horn-lit' | 'fissure' | 'fire-trail' | 'volley'
   | 'rock-rain' | 'rock-crash' | 'stone-spikes' | 'paw-off' | 'back-off' | 'tail-off' | 'mantle-on' | 'mantle-off' | 'grain-shown' | 'plates-on' | 'bloom'
-  | 'fire-leap' | 'feint-brake' | 'ember-cut' | 'ember-fed' | 'wall-plunge';
+  | 'fire-leap' | 'feint-brake' | 'ember-cut' | 'ember-fed' | 'wall-plunge' | 'mimic-cross';
 export type HazardHandler = (enemy: Enemy, kind: HazardKind, hit: boolean, dirX: number, dirY: number) => void;
 
 /** 적 공격이 닿기 직전 예고 안광을 띄울 위치, 안광 종류(parry/charge/dodge), 실제 타격까지 남은 예고 시간(ms) */

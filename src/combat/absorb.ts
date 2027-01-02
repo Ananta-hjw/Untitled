@@ -90,6 +90,7 @@ export function absorbElementOf(kind: MonsterKind | undefined): AbsorbElement {
     case 'ashen-hound':
       return 'corrosion';
     case 'mist-phantom':
+    case 'step-mimic':
     case 'fog-crow':
     case 'mist-weaver':
     case 'blink-fairy':

@@ -29,6 +29,8 @@ export interface AllyShot {
 /** 바닥에 놓인 덫. fixed는 서브 「카야의 덫」의 밭고랑 덫 자리(세지도 거두지도 않고, 걸리면 다시 놓인다) */
 export interface AllyTrap {
   x: number; y: number; armAt: number; until: number; bindMs: number; radiusX: number; radiusY: number; fixed?: boolean; art?: Phaser.GameObjects.Image;
+  /** 걸린 뒤 다시 놓이기까지 (없으면 밭고랑 덫의 시간) */
+  rearmMs?: number;
 }
 
 /** 아군 싸움이 장면에서 읽고 부르는 것 (모두 지금 값) */
@@ -46,6 +48,8 @@ export interface AllyHost {
   heroAfflicted(now: number): boolean;
   /** 주인공의 둔화와 잿빛 반점을 지운다 */
   cleanseHero(): void;
+  /** 같은 기술을 다른 이름으로 부르는 사람(길드의 모아)의 이름 */
+  artName?(npc: Npc, art: 'cleanse' | 'ward' | 'spent'): string | undefined;
 }
 
 /** 카야가 싸우며 놓는 덫은 셋까지(밭고랑의 덫 자리는 세지 않는다) */
@@ -157,7 +161,7 @@ export class AllySystem {
       taunt: (id, durationMs) => {
         const enemy = this.host.enemies[id];
         if (!enemy || !enemy.character.alive) return;
-        this.taunts.set(enemy, { npc, until: time + durationMs });
+        this.draw(npc, enemy, time, durationMs);
         this.host.popup(npc.x, npc.y - 200, '호통!', '#ffb47a');
       },
       // 흰 꽃 정화(미렐): 둔화와 잿빛 반점을 지운다. 아군 사람에게는 둔화가 걸리지 않아 주인공만 받는다.
@@ -165,7 +169,7 @@ export class AllySystem {
         const p = this.host.hero;
         if (allyId !== 0 || !p.alive || !this.host.heroAfflicted(time)) return;
         this.host.cleanseHero();
-        this.host.popup(p.x, p.y - 200, '흰 꽃 정화', '#f4f0ff');
+        this.host.popup(p.x, p.y - 200, this.host.artName?.(npc, 'cleanse') ?? '흰 꽃 정화', '#f4f0ff');
         if (this.supportBursts) this.supportBursts.play(CLEANSE_FRAMES, p.x, p.y - 76, p.y + 4, time, 650, 160);
         else this.host.dust(p.x, p.y, 5, time, 50);
       },
@@ -173,12 +177,27 @@ export class AllySystem {
       ward: (allyId, lastMs) => {
         const p = this.host.hero;
         if (allyId !== 0 || !p.alive) return;
-        this.wardUntil = time + lastMs;
-        this.wardStarted = time;
-        this.host.popup(p.x, p.y - 200, '생명의 장막', '#fff6e0');
-        this.host.popup(npc.x, npc.y - 190, '…하아', '#d9d2e9');
+        this.wardHero(time, lastMs);
+        this.host.popup(p.x, p.y - 200, this.host.artName?.(npc, 'ward') ?? '생명의 장막', '#fff6e0');
+        this.host.popup(npc.x, npc.y - 190, this.host.artName?.(npc, 'spent') ?? '…하아', '#d9d2e9');
       },
     };
+  }
+
+  /** 주인공에게 lastMs 동안 일격 하나를 막는 막을 씌운다 */
+  wardHero(time: number, lastMs: number): void {
+    this.wardUntil = time + lastMs;
+    this.wardStarted = time;
+  }
+
+  /** 그 적이 durationMs 동안 이 사람을 노리게 한다 */
+  draw(npc: Npc, enemy: Enemy, time: number, durationMs: number): void {
+    this.taunts.set(enemy, { npc, until: time + durationMs });
+  }
+
+  /** 주인공과 싸우는 아군 모두에게 축복을 건다 */
+  blessAll(now: number): void {
+    for (const ally of this.allies(now)) if (ally.alive) this.bless(ally.id, now);
   }
 
   /** 호통에 시선이 끌려 이 적이 지금 노리는 아군 (없거나 풀렸거나 그 아군이 싸울 수 없으면 undefined) */
@@ -234,7 +253,7 @@ export class AllySystem {
    * 밭고랑의 덫 자리(서브 「카야의 덫」): spots가 있으면 아직 없을 때만 놓고, 없으면 거둔다.
    * 놓인 덫은 사라지지 않고 걸린 뒤 rearmMs 지나 다시 놓인다(update).
    */
-  syncFixedTraps(spots: readonly { x: number; y: number }[], now: number, rule: { bindMs: number; radiusX: number; radiusY: number }): void {
+  syncFixedTraps(spots: readonly { x: number; y: number }[], now: number, rule: { bindMs: number; radiusX: number; radiusY: number; rearmMs?: number }): void {
     if (!spots.length) {
       for (const trap of this.traps) if (trap.fixed) trap.art?.destroy();
       this.traps = this.traps.filter(t => !t.fixed);
@@ -243,7 +262,7 @@ export class AllySystem {
     if (this.traps.some(t => t.fixed)) return;
     for (const p of spots) {
       this.traps.push({ x: p.x, y: p.y, armAt: now, until: Infinity, bindMs: rule.bindMs,
-        radiusX: rule.radiusX, radiusY: rule.radiusY, fixed: true });
+        radiusX: rule.radiusX, radiusY: rule.radiusY, fixed: true, rearmMs: rule.rearmMs });
     }
   }
 
@@ -342,7 +361,7 @@ export class AllySystem {
               continue;
             }
             trap.art?.setAlpha(.45);
-            trap.armAt = time + rearmMs;
+            trap.armAt = time + (trap.rearmMs ?? rearmMs);
             this.traps[write++] = trap;
             continue;
           }

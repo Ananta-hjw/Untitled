@@ -6,7 +6,9 @@ import type { Facing } from '../../entities/heroFrames';
 import type { Npc } from '../../entities/Npc';
 import type { GearId } from '../../items/equipment';
 import type { ItemId } from '../../items/inventory';
-import type { GuildSave, GuildTab } from '../../story/guild';
+import type { GuildMemberId, GuildSave, GuildTab } from '../../story/guild';
+import type { YardTaleId } from '../../story/guildTales';
+import type { StageChoice } from '../../world/stages/MapStage';
 import type { DialogueLine } from '../../story/dialogues';
 import type { InspectSpot, QuestEvent, QuestState } from '../../story/quests';
 import type { GameMap, MapId, Point } from '../../world/maps';
@@ -104,4 +106,12 @@ export interface StageContext extends Clock, StoryView, HeroView, Notices, Terra
   subscribeGuild?(listener: () => void): () => void;
   openGuild?(tab?: GuildTab): void;
   leaveGuild?(): void;
+  /** 길드 이야기를 들었다고 적는다 */
+  guildGreeted?(): void;
+  /** 마당의 새 이야기와 모닥불 이야기를 들은 것, 텃밭을 돌본 것을 적는다 (tend는 화면에 띄울 글을 돌려준다) */
+  readonly guildYard?: { heardTale(id: YardTaleId): void; heardHearth(id: string): void; tend(): string };
+  /** 단원의 이야기 하나를 들었다 (answer는 고른 답) */
+  guildTalkHeard?(id: GuildMemberId, answer?: number): void;
+  /** 고르기 창을 연다 */
+  ask?(choice: StageChoice): void;
 }
