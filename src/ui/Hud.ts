@@ -530,14 +530,16 @@ export class Hud {
     }
     const ratio = info.maxHp > 0 ? Math.max(0, Math.min(1, info.hp / info.maxHp)) : 0;
     const hpStep = Math.round(ratio * 40);
+    const skillLabel = info.downed ? '' : (info.skill?.label ?? '');
+    const skillCd = info.downed ? info.recoverSec : (info.skill ? (info.skill.ready ? -1 : info.skill.cooldownSec) : -2);
+    const key = `${info.name}|${hpStep}|${info.downed ? 1 : 0}|${skillLabel}|${skillCd}`;
+    if (key === this.lastCompanionKey && this.companionBox.visible) return;
+    this.lastCompanionKey = key;
     const skillText = info.downed
       ? `회복 ${info.recoverSec}초`
       : info.skill
         ? (info.skill.ready ? `${info.skill.label} 준비` : `${info.skill.label} ${info.skill.cooldownSec}초`)
         : '함께 전투';
-    const key = `${info.name}|${hpStep}|${info.downed ? 1 : 0}|${skillText}`;
-    if (key === this.lastCompanionKey && this.companionBox.visible) return;
-    this.lastCompanionKey = key;
 
     const w = COMPANION_BADGE.width;
     const h = COMPANION_BADGE.height;

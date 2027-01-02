@@ -172,7 +172,7 @@ export class BossStrikeFx {
   /** 타격 프레임에 물살이 정면까지 펴지고, 채찍 끝이 지나간 뒤 포말이 아래로 흩어진다. */
   whip(x: number, y: number, height: number, aim: { x: number; y: number }, t: number, contact: number, side: 1 | -1, reach: number): void {
     this.clear();
-    this.g.clear().setDepth(y + 3);
+    this.g.setDepth(y + 3);
     if (t < 0 || t >= 1) return;
     const load = Math.min(1, t / contact);
     const release = Math.max(0, (t - contact) / (1 - contact));

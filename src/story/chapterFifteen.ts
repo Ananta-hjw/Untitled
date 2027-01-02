@@ -253,7 +253,11 @@ export const DESCENDER_DONE_LINES: readonly DialogueLine[] = [
 function irisTalk(state: QuestState): DialogueLine[] | undefined {
   const beacon = beaconStep(state), days = daysStep(state);
   if (beacon === 0) return [iris('준비 끝! 단장님이 말씀만 하시면 돼.')];
-  if (days === Infinity) return [iris('아버지한테 편지 왔어. 거울이 또 휘었대. …거짓말 같은데, 가 봐야지 뭐.')];
+  if (days === Infinity) {
+    return mirrorStep(state) === Infinity
+      ? [iris('아버지한테 편지 왔어. 거울은 이제 반듯하대. 다음엔 같이 들르재.')]
+      : [iris('아버지한테 편지 왔어. 거울이 또 휘었대. …거짓말 같은데, 가 봐야지 뭐.')];
+  }
   if (days !== undefined && days >= 2) return [iris('어제 단장님 두 그릇 드셨어. 나 이거 십 년은 얘기할 거야.')];
   return [iris('조금만 더 힘내자. 다 왔어.')];
 }

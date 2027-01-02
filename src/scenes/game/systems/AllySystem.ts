@@ -316,52 +316,59 @@ export class AllySystem {
     const g = this.trapGraphics;
     if (this.trapsDirty) { g?.clear(); this.trapsDirty = false; }
     if (!this.traps.length && !this.boundUntil.size) return;
-    if (this.traps.length) this.traps = this.traps.filter((trap) => {
-      if (time >= trap.until) {
-        trap.art?.destroy();
-        return false;
-      }
-      const armed = time >= trap.armAt;
-      if (armed) {
-        const caught = this.host.enemies.find(e => e.character.alive && !e.boss && !e.midBoss && !e.untouchable
-          && insideTrap(trap, trap, e.character.x, e.character.y));
-        if (caught) {
-          const c = caught.character;
-          caught.interrupt(time, trap.bindMs);
-          this.boundUntil.set(caught, time + trap.bindMs);
-          c.knockback.set(0, 0);
-          c.flash(0xd8f0b0);
-          this.host.popup(c.x, c.y - 150, '덫에 걸렸다', '#d8f0b0');
-          this.host.dust(c.x, c.y, 6, time, 60);
-          // 밭고랑의 덫 자리(서브 「카야의 덫」)는 사라지지 않고 잠시 뒤 다시 놓인다.
-          if (!trap.fixed) {
-            trap.art?.destroy();
-            return false;
+    if (this.traps.length) {
+      let write = 0;
+      for (let idx = 0; idx < this.traps.length; idx++) {
+        const trap = this.traps[idx];
+        if (time >= trap.until) {
+          trap.art?.destroy();
+          continue;
+        }
+        const armed = time >= trap.armAt;
+        if (armed) {
+          const caught = this.host.enemies.find(e => e.character.alive && !e.boss && !e.midBoss && !e.untouchable
+            && insideTrap(trap, trap, e.character.x, e.character.y));
+          if (caught) {
+            const c = caught.character;
+            caught.interrupt(time, trap.bindMs);
+            this.boundUntil.set(caught, time + trap.bindMs);
+            c.knockback.set(0, 0);
+            c.flash(0xd8f0b0);
+            this.host.popup(c.x, c.y - 150, '덫에 걸렸다', '#d8f0b0');
+            this.host.dust(c.x, c.y, 6, time, 60);
+            // 밭고랑의 덫 자리(서브 「카야의 덫」)는 사라지지 않고 잠시 뒤 다시 놓인다.
+            if (!trap.fixed) {
+              trap.art?.destroy();
+              continue;
+            }
+            trap.art?.setAlpha(.45);
+            trap.armAt = time + rearmMs;
+            this.traps[write++] = trap;
+            continue;
           }
-          trap.art?.setAlpha(.45);
-          trap.armAt = time + rearmMs;
-          return true;
         }
+        if (g) {
+          const a = armed ? 0.9 : 0.45;
+          const scene = this.host.scene;
+          if (scene.textures.exists(SNARE_TEXTURE)) {
+            trap.art ??= scene.add.image(trap.x, trap.y, SNARE_TEXTURE).setOrigin(.5, .76).setDepth(-46).setName(SNARE_TEXTURE);
+            trap.art.setScale(trap.radiusX * 2 / trap.art.width).setAlpha(a);
+            this.traps[write++] = trap;
+            continue;
+          }
+          this.trapsDirty = true;
+          g.lineStyle(4, 0x7a5a36, a).strokeEllipse(trap.x, trap.y, trap.radiusX * 2, trap.radiusY * 2);
+          g.lineStyle(2, 0x5f8a3a, a).strokeEllipse(trap.x, trap.y, trap.radiusX * 1.3, trap.radiusY * 1.3);
+          for (let i = 0; i < 6; i++) {
+            const angle = i / 6 * Math.PI * 2;
+            g.lineBetween(trap.x + Math.cos(angle) * trap.radiusX * 0.65, trap.y + Math.sin(angle) * trap.radiusY * 0.65,
+              trap.x + Math.cos(angle) * trap.radiusX, trap.y + Math.sin(angle) * trap.radiusY);
+          }
+        }
+        this.traps[write++] = trap;
       }
-      if (g) {
-        const a = armed ? 0.9 : 0.45;
-        const scene = this.host.scene;
-        if (scene.textures.exists(SNARE_TEXTURE)) {
-          trap.art ??= scene.add.image(trap.x, trap.y, SNARE_TEXTURE).setOrigin(.5, .76).setDepth(-46).setName(SNARE_TEXTURE);
-          trap.art.setScale(trap.radiusX * 2 / trap.art.width).setAlpha(a);
-          return true;
-        }
-        this.trapsDirty = true;
-        g.lineStyle(4, 0x7a5a36, a).strokeEllipse(trap.x, trap.y, trap.radiusX * 2, trap.radiusY * 2);
-        g.lineStyle(2, 0x5f8a3a, a).strokeEllipse(trap.x, trap.y, trap.radiusX * 1.3, trap.radiusY * 1.3);
-        for (let i = 0; i < 6; i++) {
-          const angle = i / 6 * Math.PI * 2;
-          g.lineBetween(trap.x + Math.cos(angle) * trap.radiusX * 0.65, trap.y + Math.sin(angle) * trap.radiusY * 0.65,
-            trap.x + Math.cos(angle) * trap.radiusX, trap.y + Math.sin(angle) * trap.radiusY);
-        }
-      }
-      return true;
-    });
+      this.traps.length = write;
+    }
     // 덫에 묶인 적의 발밑에 덩굴 올가미를 그린다(묶여 있는 동안).
     if (g && this.boundUntil.size) {
       for (const [enemy, until] of this.boundUntil) {

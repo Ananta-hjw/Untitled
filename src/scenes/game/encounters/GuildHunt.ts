@@ -81,7 +81,10 @@ export class GuildHuntEncounter implements Encounter<Enemy> {
       return;
     }
 
-    const alive = [...this.spawned].some(e => this.host.fighting(e));
+    let alive = false;
+    for (const e of this.spawned) {
+      if (this.host.fighting(e)) { alive = true; break; }
+    }
     if (alive) return;
 
     const nextWave = this.waveIndex + 1;

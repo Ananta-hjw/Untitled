@@ -256,6 +256,7 @@ export class Enemy {
   private footwork?: Footwork;
   private burrowReadyAt = 0;
   private burrowMark?: Phaser.GameObjects.Graphics;
+  private burrowMarkDirty = false;
   private burrowMound?: Phaser.GameObjects.Image;
   /** 수로지기: 지금까지 시작한 공격 수(짝수 번째는 물대포, 홀수 번째는 몸 굴리기)와 이번 공격이 굴러 오는지 */
   private keeperAttacks = 0;
@@ -1479,18 +1480,30 @@ export class Enemy {
   /** 눈 밑을 기어 오는 눈더미와, 튀어나오기 전 부푸는 범위 예고 (게임 시계) */
   private drawBurrowMark(time: number): void {
     const g = this.burrowMark!;
-    g.clear();
     const burrow = this.burrow;
-    const mound = this.burrowMound?.setVisible(false);
-    if (!burrow || this.state !== 'dive' || burrow.phase === 'rise' || burrow.phase === 'sink') return;
-    const c = this.character;
-    if (burrow.phase === 'travel') {
-      const wobble = 1 + 0.06 * Math.sin(time / 70);
-      mound?.setTexture(SNOW_MOLE_MOUND.travel).setPosition(c.x, c.y - 6).setDisplaySize(84 * wobble, 34).setVisible(true);
+    const active = !!burrow && this.state === 'dive' && burrow.phase !== 'rise' && burrow.phase !== 'sink';
+    if (!active) {
+      if (this.burrowMarkDirty) {
+        g.clear();
+        this.burrowMarkDirty = false;
+      }
+      if (this.burrowMound?.visible) this.burrowMound.setVisible(false);
       return;
     }
+    const c = this.character;
+    if (burrow.phase === 'travel') {
+      if (this.burrowMarkDirty) {
+        g.clear();
+        this.burrowMarkDirty = false;
+      }
+      const wobble = 1 + 0.06 * Math.sin(time / 70);
+      this.burrowMound?.setTexture(SNOW_MOLE_MOUND.travel).setPosition(c.x, c.y - 6).setDisplaySize(84 * wobble, 34).setVisible(true);
+      return;
+    }
+    g.clear();
+    this.burrowMarkDirty = true;
     const t = Math.min(1, (time - burrow.at) / SNOW_MOLE.telegraphMs);
-    mound?.setTexture(SNOW_MOLE_MOUND.mark).setPosition(c.x, c.y - 8).setDisplaySize(90 + t * 18, 47).setVisible(true);
+    this.burrowMound?.setTexture(SNOW_MOLE_MOUND.mark).setPosition(c.x, c.y - 8).setDisplaySize(90 + t * 18, 47).setVisible(true);
     const blink = 0.5 + 0.5 * Math.sin(time / 55);
     const { rx, ry } = SNOW_MOLE;
     g.fillStyle(0xdfe9f2, 0.35).fillEllipse(c.x, c.y, rx * 2, ry * 2);
@@ -2703,7 +2716,11 @@ export class Enemy {
     if (!punish) return;
     if (hp < this.pressureHp && !busy && !stunned) this.pressure = notePressureHit(this.pressure, time, punish);
     this.pressureHp = hp;
-    this.pressure = busy || stunned ? { ...this.pressure, closeSince: undefined } : noteCloseness(this.pressure, time, distance, punish);
+    if (busy || stunned) {
+      if (this.pressure.closeSince !== undefined) this.pressure = { ...this.pressure, closeSince: undefined };
+    } else {
+      this.pressure = noteCloseness(this.pressure, time, distance, punish);
+    }
   }
 
   /** 쳐낼 차례면 몸 둘레 휩쓸기를 시작하고 true */

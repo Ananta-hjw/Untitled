@@ -166,6 +166,11 @@ export class CompanionSystem {
     return c && c.visible && c.canFight ? [c] : [];
   }
 
+  fillFighters(out: Npc[]): void {
+    const c = this.npc;
+    if (c && c.visible && c.canFight) out.push(c);
+  }
+
   /**
    * 막아서기(브람·테온): 주인공에게 닿으려는 일격(source 쪽에서 오는)을 곁의 동료가 대신 막을 수 있으면, 그 동료를 주인공과 일격 사이로
    * 옮겨 세우고 돌려준다. 막아서기 기술이 없거나 쉴 차례이거나 멀면 undefined.

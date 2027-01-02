@@ -28,7 +28,7 @@ class GuildTownStage implements MapStage {
   private readonly groundG: Phaser.GameObjects.Graphics;
   private readonly propG: Phaser.GameObjects.Graphics;
   private readonly animG: Phaser.GameObjects.Graphics;
-  private readonly labels: Phaser.GameObjects.Text[] = [];
+  private readonly labels = new Map<string, Phaser.GameObjects.Text>();
   private readonly memberNpcs = new Map<GuildMemberId, Npc>();
   private readonly spotsList: Interactable[];
   private unsubscribe?: () => void;
@@ -93,8 +93,8 @@ class GuildTownStage implements MapStage {
     this.groundG.destroy();
     this.propG.destroy();
     this.animG.destroy();
-    for (const label of this.labels) label.destroy();
-    this.labels.length = 0;
+    for (const label of this.labels.values()) label.destroy();
+    this.labels.clear();
     for (const npc of this.memberNpcs.values()) this.ctx.removeNpc(npc);
     this.memberNpcs.clear();
   }
@@ -150,8 +150,6 @@ class GuildTownStage implements MapStage {
   private paintDynamic(state: GuildSave): void {
     const g = this.propG;
     g.clear();
-    for (const label of this.labels) label.destroy();
-    this.labels.length = 0;
 
     // 1) 시설 4채 (레벨에 따라 지붕 색·장식 크기 확장)
     this.drawHall(g, state.facilities.hall);
@@ -167,12 +165,17 @@ class GuildTownStage implements MapStage {
     this.drawCornerDecor(g, state.decor.corner);
   }
 
-  private addLabel(text: string, x: number, y: number, color = '#f6e7c4'): void {
+  private addLabel(key: string, text: string, x: number, y: number, color = '#f6e7c4'): void {
+    const existing = this.labels.get(key);
+    if (existing) {
+      existing.setText(text).setPosition(x, y).setColor(color);
+      return;
+    }
     const t = this.ctx.scene.add.text(x, y, text, {
       fontFamily: FONT, fontSize: '14px', fontStyle: 'bold', color,
       stroke: '#1d140e', strokeThickness: 3, resolution: 2,
     }).setOrigin(0.5).setDepth(-10);
-    this.labels.push(t);
+    this.labels.set(key, t);
   }
 
   private drawHall(g: Phaser.GameObjects.Graphics, level: number): void {
@@ -192,7 +195,7 @@ class GuildTownStage implements MapStage {
     // 지붕
     g.fillStyle(roofColor).fillTriangle(x - halfW - 18, y - 28, x + halfW + 18, y - 28, x, y - 106 - (level - 1) * 14);
     g.lineStyle(3, trim).strokeTriangle(x - halfW - 18, y - 28, x + halfW + 18, y - 28, x, y - 106 - (level - 1) * 14);
-    this.addLabel(`길드 회관 Lv.${level}`, x, y - 122 - (level - 1) * 12, '#f8e3a8');
+    this.addLabel('hall', `길드 회관 Lv.${level}`, x, y - 122 - (level - 1) * 12, '#f8e3a8');
   }
 
   private drawSmithy(g: Phaser.GameObjects.Graphics, level: number): void {
@@ -211,7 +214,7 @@ class GuildTownStage implements MapStage {
     // 지붕
     g.fillStyle(roof).fillRoundedRect(x - 86, y - 56, 172, 38, 10);
     g.lineStyle(2, 0x3b261b).strokeRoundedRect(x - 86, y - 56, 172, 38, 10);
-    this.addLabel(`별채 대장간 Lv.${level}`, x, y - 74);
+    this.addLabel('smithy', `별채 대장간 Lv.${level}`, x, y - 74);
   }
 
   private drawQuarters(g: Phaser.GameObjects.Graphics, level: number): void {
@@ -227,7 +230,7 @@ class GuildTownStage implements MapStage {
     // 지붕
     g.fillStyle(roof).fillRoundedRect(x - 84, y - 60, 168, 38, 12);
     g.lineStyle(2, 0x2f4338).strokeRoundedRect(x - 84, y - 60, 168, 38, 12);
-    this.addLabel(`숙소·식당 Lv.${level}`, x, y - 78);
+    this.addLabel('quarters', `숙소·식당 Lv.${level}`, x, y - 78);
   }
 
   private drawBoard(g: Phaser.GameObjects.Graphics, level: number): void {
@@ -237,14 +240,14 @@ class GuildTownStage implements MapStage {
     g.lineStyle(3, level >= 3 ? 0xf0cb85 : 0x452d1a).strokeRoundedRect(x - 62, y - 62, 124, 48, 6);
     // 의뢰서 종이들
     g.fillStyle(0xf7edd5).fillRect(x - 46, y - 52, 22, 28).fillRect(x - 14, y - 54, 24, 30).fillRect(x + 20, y - 50, 22, 26);
-    this.addLabel(`토벌 게시판 Lv.${level}`, x, y - 82, '#ffe19e');
+    this.addLabel('board', `토벌 게시판 Lv.${level}`, x, y - 82, '#ffe19e');
   }
 
   private drawExitGate(g: Phaser.GameObjects.Graphics): void {
     const { x, y } = GUILD_EXIT_SPOT;
     g.fillStyle(0x593d26).fillRect(x - 42, y - 66, 12, 70).fillRect(x + 30, y - 66, 12, 70);
     g.fillStyle(0x735032).fillRoundedRect(x - 50, y - 72, 100, 16, 6);
-    this.addLabel('본편 복귀', x, y - 92, '#f5afa0');
+    this.addLabel('exit', '본편 복귀', x, y - 92, '#f5afa0');
   }
 
   private drawCenterDecor(g: Phaser.GameObjects.Graphics, id: string): void {

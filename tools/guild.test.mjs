@@ -308,3 +308,29 @@ test('길드 토벌 적은 rewardless이고 kill 퀘스트 이벤트를 차단�
   encounter.destroy?.();
   assert.equal(floor, 0);
 });
+
+test('동일 ms 파견 중복 ID 방지 및 returnSpot 비유한 좌표 차단·herb/resonance 왕복', () => {
+  const s = {
+    ...defaultGuildSave(),
+    facilities: { hall: 2, smithy: 1, quarters: 1, board: 1 },
+    members: { sed: { xp: 0 }, lian: { xp: 0 } },
+    party: [],
+  };
+  const d1 = startDispatch(s, GUILD_DISPATCHES[0].id, 5000, ['sed']);
+  assert.equal(d1.ok, true); if (!d1.ok) return;
+  const d2 = startDispatch(d1.state, GUILD_DISPATCHES[0].id, 5000, ['lian']);
+  assert.equal(d2.ok, true); if (!d2.ok) return;
+  assert.notEqual(d2.state.dispatches[0].id, d2.state.dispatches[1].id);
+  const c1 = collectDispatch(d2.state, d2.state.dispatches[0].id, d2.state.dispatches[0].endsAt);
+  assert.equal(c1.ok, true); if (!c1.ok) return;
+  assert.equal(c1.state.dispatches.length, 1);
+
+  const badSpot = parseGuild('{"version":1,"returnSpot":{"map":"village","at":{"x":1e400,"y":100}}}');
+  assert.equal(badSpot.returnSpot, undefined);
+
+  const roundtrip = parseGuild(serializeGuild({
+    ...defaultGuildSave(),
+    returnSpot: { map: 'village', at: { x: 1000, y: 1120 }, hp: 85, herb: 24, resonance: 4500 },
+  }));
+  assert.deepEqual(roundtrip.returnSpot, { map: 'village', at: { x: 1000, y: 1120 }, hp: 85, herb: 24, resonance: 4500 });
+});

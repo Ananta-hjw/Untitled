@@ -243,6 +243,8 @@ export class CombatEffects {
     return undefined;
   }
 
+  private readonly paletteBuf = { outer: 0, outerAlpha: 0, inner: 0, innerAlpha: 0, core: 0, ink: 0, widthScale: 1 };
+
   private paletteOf(
     style: TrailStyle,
     weapon: WeaponId | null,
@@ -252,31 +254,30 @@ export class CombatEffects {
   ) {
     const base = TRAIL_PALETTE[style];
     const ws = weaponSmearStyle(weapon);
+    const out = this.paletteBuf;
     if (resPalette) {
       // 0단계 공명: 기존 흰색 궤적만 유지 / 1·3·5단계 공명: 승급 단계 전용 빛 팔레트로 덮어씌움
       if (style === 'resonance' || resPalette.glowWrap) {
-        return {
-          outer: resPalette.outer,
-          outerAlpha: Math.min(0.84, resPalette.outerAlpha + absorbTier * 0.025),
-          inner: resPalette.inner,
-          innerAlpha: Math.min(0.96, resPalette.innerAlpha + absorbTier * 0.02),
-          core: resPalette.core,
-          ink: resPalette.ink,
-          widthScale: resPalette.widthScale * ws.widthScale * (1 + absorbTier * 0.04),
-        };
+        out.outer = resPalette.outer;
+        out.outerAlpha = Math.min(0.84, resPalette.outerAlpha + absorbTier * 0.025);
+        out.inner = resPalette.inner;
+        out.innerAlpha = Math.min(0.96, resPalette.innerAlpha + absorbTier * 0.02);
+        out.core = resPalette.core;
+        out.ink = resPalette.ink;
+        out.widthScale = resPalette.widthScale * ws.widthScale * (1 + absorbTier * 0.04);
+        return out;
       }
     }
     const hasAbsorb = absorbTier > 0 && absorbColor !== undefined && style !== 'counter' && style !== 'riposte';
     const useWeaponTint = (style === 'stage1' || style === 'stage2') && !hasAbsorb;
-    return {
-      outer: hasAbsorb ? absorbColor! : useWeaponTint ? ws.outer : base.outer,
-      outerAlpha: Math.min(0.62, base.outerAlpha + absorbTier * 0.03),
-      inner: hasAbsorb ? 0xeef9ff : useWeaponTint ? ws.mid : base.inner,
-      innerAlpha: Math.min(0.88, base.innerAlpha + absorbTier * 0.03),
-      core: useWeaponTint ? ws.core : base.core,
-      ink: base.ink,
-      widthScale: base.widthScale * ws.widthScale * (1 + absorbTier * 0.05),
-    };
+    out.outer = hasAbsorb ? absorbColor! : useWeaponTint ? ws.outer : base.outer;
+    out.outerAlpha = Math.min(0.62, base.outerAlpha + absorbTier * 0.03);
+    out.inner = hasAbsorb ? 0xeef9ff : useWeaponTint ? ws.mid : base.inner;
+    out.innerAlpha = Math.min(0.88, base.innerAlpha + absorbTier * 0.03);
+    out.core = useWeaponTint ? ws.core : base.core;
+    out.ink = base.ink;
+    out.widthScale = base.widthScale * ws.widthScale * (1 + absorbTier * 0.05);
+    return out;
   }
 
   /**

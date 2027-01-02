@@ -49,11 +49,14 @@ export interface GuildSystemHost {
   readonly quests: QuestState;
   readonly walkArea: WalkArea;
   canStand(x: number, y: number): boolean;
+  canEnter?(): boolean;
+  herb?(): number | undefined;
+  resonance?(): number | undefined;
   gold(): number;
   adjustGold(delta: number): void;
   giveGear(ids: readonly GearId[]): void;
   callout(text: string): void;
-  reopenMap(map: MapId, at?: Point, hp?: number): void;
+  reopenMap(map: MapId, at?: Point, hp?: number, herb?: number, resonance?: number): void;
 }
 
 export interface GuildHuntFrame {
@@ -113,35 +116,46 @@ export class GuildSystem {
   }
 
   canOpenFromMenu(quests: QuestState = this.host.quests): boolean {
-    return this.isOpen(quests) && !this.isInTown && !this.borrowedActive;
+    if (!this.isOpen(quests) || this.isInTown || this.borrowedActive) return false;
+    if (this.isInHunt) return true;
+    return this.host.canEnter ? this.host.canEnter() : true;
   }
 
-  /** 일시정지 메뉴에서 별채 길드 터로 이동한다. */
-  enterTown(): void {
+  /** 일시정지 메뉴에서 별채 길드 터로 이동한다. 이동을 시작했으면 true. */
+  enterTown(): boolean {
     if (!this.isOpen()) {
       this.host.callout('15장 완료 후 별채 길드 터가 열립니다.');
-      return;
+      return false;
     }
     if (this.borrowedActive) {
       this.host.callout('연습·대련 중에는 길드 터에 들어갈 수 없습니다.');
-      return;
+      return false;
     }
     if (this.isInHunt) {
       this.retreatHunt();
-      return;
+      return true;
     }
-    if (this.isInTown) return;
+    if (this.isInTown) return false;
+    if (this.host.canEnter && !this.host.canEnter()) {
+      this.host.callout('전투나 연출 중에는 길드 터로 이동할 수 없습니다.');
+      return false;
+    }
     this.reload();
+    const herb = this.host.herb?.();
+    const resonance = this.host.resonance?.();
     this.state = {
       ...this.state,
       returnSpot: {
         map: this.host.mapId,
         at: { x: Math.round(this.host.hero.x), y: Math.round(this.host.hero.y) },
         hp: Math.max(1, Math.round(this.host.hero.hp)),
+        ...(herb && herb > 0 ? { herb } : {}),
+        ...(resonance && resonance > 0 ? { resonance } : {}),
       },
     };
     this.persist();
     this.host.reopenMap(GUILD_TOWN_ID);
+    return true;
   }
 
   /** 별채 길드 터에서 본편 원래 자리로 돌아간다. */
@@ -150,7 +164,7 @@ export class GuildSystem {
     this.state = clearActiveHunt({ ...this.state, returnSpot: undefined });
     this.persist();
     if (back && isMapId(back.map) && back.map !== GUILD_TOWN_ID && back.map !== GUILD_HUNT_ID) {
-      this.host.reopenMap(back.map, back.at, back.hp);
+      this.host.reopenMap(back.map, back.at, back.hp, back.herb, back.resonance);
     } else {
       this.host.reopenMap('village', { x: 1000, y: 1120 });
     }
@@ -274,7 +288,17 @@ export class GuildSystem {
 
   fighters(): Npc[] {
     if (!this.isInHunt) return [];
-    return this.partyFighters.map(pf => pf.npc).filter(n => n.visible && n.canFight);
+    const out: Npc[] = [];
+    this.fillFighters(out);
+    return out;
+  }
+
+  fillFighters(out: Npc[]): void {
+    if (!this.isInHunt) return;
+    for (let i = 0; i < this.partyFighters.length; i++) {
+      const n = this.partyFighters[i].npc;
+      if (n.visible && n.canFight) out.push(n);
+    }
   }
 
   update(time: number, dt: number, frame: GuildHuntFrame): void {

@@ -91,6 +91,8 @@ class SunlitRescue implements SunlitRescueStage {
   private readonly pot?: Phaser.GameObjects.Image;
   private readonly cellarSignal?: CellarSignalView;
   private readonly others: readonly Phaser.GameObjects.Image[];
+  private cellarDoor?: Phaser.GameObjects.Image;
+  private cellarDoorSearched = false;
   private spotsCache: readonly Interactable[] = TRACES.map(t => TRACE_SPOTS[t.id]);
 
   constructor(private readonly ctx: StageContext) {
@@ -228,8 +230,13 @@ class SunlitRescue implements SunlitRescueStage {
 
   /** 맵이 놓은 창고 그림을 문이 열린 그림으로 바꾼다 */
   private openCellar(open: boolean): void {
-    const door = this.ctx.scene.children.list.find(c => 'texture' in c && (c as Phaser.GameObjects.Image).texture.key === HOUSE_TEXTURES.cellar) as Phaser.GameObjects.Image | undefined;
-    if (!open || !door) return;
+    if (!open) return;
+    if (!this.cellarDoorSearched) {
+      this.cellarDoorSearched = true;
+      this.cellarDoor = this.ctx.scene.children.list.find(c => 'texture' in c && (c as Phaser.GameObjects.Image).texture.key === HOUSE_TEXTURES.cellar) as Phaser.GameObjects.Image | undefined;
+    }
+    const door = this.cellarDoor;
+    if (!door || !door.active) return;
     const width = door.displayWidth;
     door.setTexture(CELLAR_OPEN).setScale(1);
     door.setScale(width / door.width);

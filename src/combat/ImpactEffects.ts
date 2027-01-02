@@ -216,13 +216,14 @@ export class ImpactEffects {
       const core = scene.add.image(0, 0, TEX.slash).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
       this.iaidoCuts.push({ glow, core, born: -Infinity, holdMs: 110, fadeMs: 80, lengthScale: 3.2, thickScale: 1 });
     }
-    this.impactShade = scene.add.rectangle(0, 0, 4000, 4000, 0x050a16, 0)
+    const initW = scene.scale.gameSize.width || 1280;
+    this.impactShade = scene.add.rectangle(0, 0, initW, VIEW_HEIGHT, 0x050a16, 0)
       .setOrigin(0).setScrollFactor(0).setDepth(DEPTH_UI - 2).setVisible(false);
     this.thunderGraphic = scene.add.graphics()
       .setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_UI - 1.5);
-    this.screen = scene.add.rectangle(0, 0, 4000, 4000, 0xffffff, 0)
+    this.screen = scene.add.rectangle(0, 0, initW, VIEW_HEIGHT, 0xffffff, 0)
       .setOrigin(0).setScrollFactor(0).setDepth(DEPTH_UI - 1).setVisible(false);
-    this.viewWidth = scene.scale.gameSize.width || 1280;
+    this.viewWidth = initW;
     this.vignette = new RingArt(scene, TEX.hurtVignette, { __BASE: { inner: VIGNETTE_CLEAR * 2, outer: 1.5 } });
     this.vignette.rope.setName(TEX.hurtVignette).setScrollFactor(0).setDepth(DEPTH_UI - 1);
     for (let i = 0; i < MAX_SCREEN_ORBS; i++) {
@@ -788,6 +789,8 @@ export class ImpactEffects {
   /** 화면 크기가 바뀔 때 비네트 크기를 맞춘다. */
   layout(width: number): void {
     this.viewWidth = width;
+    this.impactShade.setSize(width, VIEW_HEIGHT);
+    this.screen.setSize(width, VIEW_HEIGHT);
   }
 
   /** 시온이 막지 못하고 정통으로 맞은 자리의 붉은 충격 섬광·참격선·방향성 스파크·충격 고리 */
@@ -1129,6 +1132,7 @@ export class ImpactEffects {
         }
       }
       if (p.followTarget && p.spin && dt > 0) p.rotation += p.spin * dt;
+      if (dt === 0 && !p.followTarget && now !== p.born) continue;
       const scale = p.scale0 + (p.scale1 - p.scale0) * t;
       const depth = p.depthOverride ?? p.y + p.depthOffset;
       const alpha = p.brighten
@@ -1198,24 +1202,13 @@ export class ImpactEffects {
         const t = Math.max(0, Math.min(1, (now - b.born) / b.life));
         const fade = (1 - t) * (1 - t * 0.4);
         const jitter = t < 0.35 ? (1 - t / 0.35) * 4 : 0;
-        const drawPoly = (pts: Array<{ x: number; y: number }>, width: number, color: number, alpha: number) => {
-          if (pts.length < 2) return;
-          this.thunderGraphic.lineStyle(width, color, alpha).beginPath();
-          this.thunderGraphic.moveTo(pts[0].x, pts[0].y);
-          for (let i = 1; i < pts.length; i++) {
-            const jx = i < pts.length - 1 && jitter > 0 ? (Math.random() - 0.5) * jitter : 0;
-            const jy = i < pts.length - 1 && jitter > 0 ? (Math.random() - 0.5) * jitter : 0;
-            this.thunderGraphic.lineTo(pts[i].x + jx, pts[i].y + jy);
-          }
-          this.thunderGraphic.strokePath();
-        };
         // 검붉은 혈홍 외곽 오라 → 선명한 진홍 코어 → 면도날 순백 중심선
-        drawPoly(b.main, 20 * (1 - t * 0.38), 0x8c0a22, 0.42 * fade);
-        drawPoly(b.main, 9.2 * (1 - t * 0.42), 0xff1e42, 0.88 * fade);
-        drawPoly(b.main, 3.2 * (1 - t * 0.48), 0xfff0f2, 0.96 * fade);
+        this.drawThunderPoly(b.main, 20 * (1 - t * 0.38), 0x8c0a22, 0.42 * fade, jitter);
+        this.drawThunderPoly(b.main, 9.2 * (1 - t * 0.42), 0xff1e42, 0.88 * fade, jitter);
+        this.drawThunderPoly(b.main, 3.2 * (1 - t * 0.48), 0xfff0f2, 0.96 * fade, jitter);
         for (const br of b.branches) {
-          drawPoly(br, 5.0 * (1 - t * 0.42), 0x9c0e2a, 0.58 * fade);
-          drawPoly(br, 1.8 * (1 - t * 0.48), 0xff8098, 0.88 * fade);
+          this.drawThunderPoly(br, 5.0 * (1 - t * 0.42), 0x9c0e2a, 0.58 * fade, jitter);
+          this.drawThunderPoly(br, 1.8 * (1 - t * 0.48), 0xff8098, 0.88 * fade, jitter);
         }
       }
     }
@@ -1639,6 +1632,18 @@ export class ImpactEffects {
     return this.scene.textures.exists(texture) && this.scene.textures.get(texture).has(frame);
   }
 
+  private drawThunderPoly(pts: Array<{ x: number; y: number }>, width: number, color: number, alpha: number, jitter: number): void {
+    if (pts.length < 2) return;
+    this.thunderGraphic.lineStyle(width, color, alpha).beginPath();
+    this.thunderGraphic.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      const jx = i < pts.length - 1 && jitter > 0 ? (Math.random() - 0.5) * jitter : 0;
+      const jy = i < pts.length - 1 && jitter > 0 ? (Math.random() - 0.5) * jitter : 0;
+      this.thunderGraphic.lineTo(pts[i].x + jx, pts[i].y + jy);
+    }
+    this.thunderGraphic.strokePath();
+  }
+
   private spawn(texture: string, now: number, o: {
     frame?: string; additive?: boolean;
     x: number; y: number; vx?: number; vy?: number; h?: number; vh?: number; gravity?: number; drag?: number;
@@ -1648,13 +1653,29 @@ export class ImpactEffects {
   }): void {
     const p = this.particles[this.next];
     this.next = (this.next + 1) % MAX_PARTICLES;
-    Object.assign(p, {
-      born: now, life: o.life, x: o.x, y: o.y, vx: o.vx ?? 0, vy: o.vy ?? 0, h: o.h ?? 0, vh: o.vh ?? 0,
-      gravity: o.gravity ?? 0, drag: o.drag ?? 0, scale0: o.scale0, scale1: o.scale1, flat: o.flat ?? 1,
-      alpha0: o.alpha0, align: o.align ?? false, rotation: o.rotation ?? 0, spin: o.spin ?? 0,
-      depthOffset: o.depthOffset ?? 0, depthOverride: o.depthOverride,
-      brighten: o.brighten ?? false, followTarget: o.followTarget, followOx: o.followOx, followOy: o.followOy,
-    });
+    p.born = now;
+    p.life = o.life;
+    p.x = o.x;
+    p.y = o.y;
+    p.vx = o.vx ?? 0;
+    p.vy = o.vy ?? 0;
+    p.h = o.h ?? 0;
+    p.vh = o.vh ?? 0;
+    p.gravity = o.gravity ?? 0;
+    p.drag = o.drag ?? 0;
+    p.scale0 = o.scale0;
+    p.scale1 = o.scale1;
+    p.flat = o.flat ?? 1;
+    p.alpha0 = o.alpha0;
+    p.align = o.align ?? false;
+    p.rotation = o.rotation ?? 0;
+    p.spin = o.spin ?? 0;
+    p.depthOffset = o.depthOffset ?? 0;
+    p.depthOverride = o.depthOverride;
+    p.brighten = o.brighten ?? false;
+    p.followTarget = o.followTarget;
+    p.followOx = o.followOx;
+    p.followOy = o.followOy;
     // 흙먼지·슬라임 파편·먹빛 인장/칼자국 바탕은 빛이 아니라서 더하기 합성을 쓰지 않는다.
     const additive = o.additive ?? (texture !== TEX.dust && texture !== TEX.drop && texture !== TEX.sealInk && texture !== TEX.slashInk);
     const initRot = o.align && (o.vx || o.vy) ? Math.atan2(o.vy ?? 0, o.vx ?? 0) : (o.rotation ?? 0);

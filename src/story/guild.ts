@@ -241,7 +241,7 @@ export interface GuildMemberDef {
 
 export const GUILD_MEMBERS: Record<GuildMemberId, GuildMemberDef> = {
   sed: {
-    id: 'sed', name: '세드', skin: 'bram', role: '방패 수호', height: 156, starter: true,
+    id: 'sed', name: '세드', skin: 'bram', role: '전열 수호', height: 156, starter: true,
     bio: '앞장서 어깨로 밀쳐 내고 동료 대신 공격을 받아 냅니다.', cost: {}, fightsBosses: true,
   },
   lian: {
@@ -253,8 +253,8 @@ export const GUILD_MEMBERS: Record<GuildMemberId, GuildMemberDef> = {
     bio: '직접 싸우지 않고 정화와 장막으로 파티를 지킵니다.', cost: { wood: 30, stone: 20, gold: 100 },
   },
   garen: {
-    id: 'garen', name: '가렌', skin: 'joan', role: '창술 근접', height: 144, hallLevel: 1,
-    bio: '긴 창으로 한 박자 앞서 찌르며 꾸준히 압박합니다.', cost: { wood: 45, stone: 35, seal: 1, gold: 160 }, fightsBosses: true,
+    id: 'garen', name: '가렌', skin: 'joan', role: '장병 근접', height: 144, hallLevel: 1,
+    bio: '긴 자루 무기로 한 박자 앞서 견제하며 꾸준히 압박합니다.', cost: { wood: 45, stone: 35, seal: 1, gold: 160 }, fightsBosses: true,
   },
   tabi: {
     id: 'tabi', name: '타비', skin: 'iris', role: '기동 · 갈고리', height: 145, hallLevel: 2,
@@ -344,7 +344,7 @@ export const GUILD_HUNTS: readonly GuildHuntDef[] = [
     id: 'h2-frost-pack',
     tier: 2,
     name: '서릿재 늑대 무리',
-    summary: '고개 아래로 내려온 늑대와 딱정벌레를 단원들과 쫓습니다.',
+    summary: '고개 아래로 내려온 서리 늑대와 딱정벌레를 단원들과 쫓습니다.',
     boardLevel: 1,
     recommendedLevel: 21,
     waves: [
@@ -385,7 +385,7 @@ export const GUILD_HUNTS: readonly GuildHuntDef[] = [
     id: 'h4-ruins-watch',
     tier: 4,
     name: '유적 석상 토벌',
-    summary: '깨어난 석상 병사와 결계 딱정벌레를 돌파하는 중급 토벌.',
+    summary: '깨어난 석상 병사와 결계 딱정벌레를 돌파하는 상급 토벌.',
     boardLevel: 2,
     recommendedLevel: 29,
     waves: [
@@ -405,7 +405,7 @@ export const GUILD_HUNTS: readonly GuildHuntDef[] = [
     id: 'h5-gorge-alpha',
     tier: 5,
     name: '협곡 정예 토벌',
-    summary: '길드 최상급 의뢰. 잿빛 사냥개와 서리갈기 곰의 연전.',
+    summary: '길드 최상급 의뢰. 잿빛 사냥개·잠복 마물·서리갈기 곰의 연전.',
     boardLevel: 3,
     recommendedLevel: 32,
     waves: [
@@ -465,6 +465,8 @@ export interface GuildReturnSpot {
   map: MapId;
   at: Point;
   hp?: number;
+  herb?: number;
+  resonance?: number;
 }
 
 export interface ActiveDispatch {
@@ -603,11 +605,15 @@ export function parseGuild(raw: string | null): GuildSave {
 
   let returnSpot: GuildReturnSpot | undefined;
   if (obj.returnSpot && typeof obj.returnSpot === 'object' && typeof obj.returnSpot.map === 'string'
-    && obj.returnSpot.at && typeof obj.returnSpot.at.x === 'number' && typeof obj.returnSpot.at.y === 'number') {
+    && obj.returnSpot.at
+    && typeof obj.returnSpot.at.x === 'number' && Number.isFinite(obj.returnSpot.at.x)
+    && typeof obj.returnSpot.at.y === 'number' && Number.isFinite(obj.returnSpot.at.y)) {
     returnSpot = {
       map: obj.returnSpot.map,
       at: { x: Math.round(obj.returnSpot.at.x), y: Math.round(obj.returnSpot.at.y) },
       ...(typeof obj.returnSpot.hp === 'number' && Number.isFinite(obj.returnSpot.hp) ? { hp: Math.max(1, Math.round(obj.returnSpot.hp)) } : {}),
+      ...(typeof obj.returnSpot.herb === 'number' && Number.isFinite(obj.returnSpot.herb) && obj.returnSpot.herb > 0 ? { herb: obj.returnSpot.herb } : {}),
+      ...(typeof obj.returnSpot.resonance === 'number' && Number.isFinite(obj.returnSpot.resonance) && obj.returnSpot.resonance > 0 ? { resonance: obj.returnSpot.resonance } : {}),
     };
   }
 
@@ -775,8 +781,11 @@ export function startDispatch(state: GuildSave, missionId: string, nowMs: number
   }
   const memberIds = picked.slice(0, mission.memberCount);
   const durationMs = Math.max(5000, Math.round(mission.durationSec * 1000 * b.dispatchTimeMult));
+  let dispatchId = `${missionId}-${nowMs}`;
+  let seq = 1;
+  while (state.dispatches.some(d => d.id === dispatchId)) dispatchId = `${missionId}-${nowMs}-${seq++}`;
   const dispatch: ActiveDispatch = {
-    id: `${missionId}-${nowMs}`,
+    id: dispatchId,
     missionId,
     memberIds,
     startedAt: nowMs,

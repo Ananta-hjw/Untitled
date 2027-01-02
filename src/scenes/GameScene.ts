@@ -1069,8 +1069,11 @@ export class GameScene extends Phaser.Scene {
     // 프레임이 끊겨도 이동 거리와 타이밍이 서로 어긋나지 않게 하기 위해서다.
     const step = Math.min(delta, 50);
     // 60/90/120Hz 화면이나 프레임 변동에서도 카메라 추적 속도를 일정하게 유지한다.
-    const camLerp = 1 - Math.pow(1 - 0.12, step / (1000 / 60));
-    this.cameras.main.setLerp(camLerp, camLerp);
+    if (step !== this.lastCamStep) {
+      this.lastCamStep = step;
+      this.lastCamLerp = 1 - Math.pow(1 - 0.12, step / (1000 / 60));
+      this.cameras.main.setLerp(this.lastCamLerp, this.lastCamLerp);
+    }
     // A rest shot owns the render clock while the game and inputs are frozen.
     if (this.transitions.update(step)) return;
     if (this.miniGame && !this.dialogue.isOpen) {
@@ -1202,12 +1205,14 @@ export class GameScene extends Phaser.Scene {
     }
     this.updateNpcCombat(time, dt);
     this.updateCompanion(time, dt);
-    this.guild.update(time, dt, {
-      enemies: this.enemies,
-      cutscene: !!this.opening,
-      acts: (npc, scale) => this.allyActs(npc, time, () => Math.max(1, Math.round(companionDamage(this.stats.damageMin, this.stats.damageMax, false) * scale))),
-      allies: () => this.combatAllies(),
-    });
+    if (this.guild.isInHunt) {
+      this.guild.update(time, dt, {
+        enemies: this.enemies,
+        cutscene: !!this.opening,
+        acts: (npc, scale) => this.allyActs(npc, time, () => Math.max(1, Math.round(companionDamage(this.stats.damageMin, this.stats.damageMax, false) * scale))),
+        allies: () => this.combatAllies(),
+      });
+    }
     this.allies.update(time, SNARE_REARM_MS);
     // 3·4장 일반 몬스터 무리 측면 포위 + 길찾기(실제로 NavGrid로 추격하는 적이 있을 때만 구축·갱신)
     let activeMobAttackers = 0;
@@ -1226,6 +1231,10 @@ export class GameScene extends Phaser.Scene {
       }
     }
     let flankSlot = 0;
+    const fighters = this.fightersBuf;
+    fighters.length = 0;
+    this.companions.fillFighters(fighters);
+    this.guild.fillFighters(fighters);
     for (const enemy of this.enemies) {
       // 발도에 베인 적은 칼집에 칼을 꽂을 때까지 그 자리에 멈춘다.
       if (this.hero.flash.holds(enemy)) {
@@ -1233,12 +1242,24 @@ export class GameScene extends Phaser.Scene {
         enemy.character.knockback.set(0, 0);
         continue;
       }
-      const defender = this.defenderTarget(enemy);
-      const pack = !enemy.boss && !enemy.midBoss && isMidLateMob(enemy.kind) && enemy.character.alive
-        ? { slot: flankSlot++, allyAttacking: activeMobAttackers > 0 && !enemy.midAttack }
-        : undefined;
+      const defender = this.defenderTarget(enemy, fighters);
+      let quarry: { x: number; y: number; alive: boolean } | undefined;
+      if (defender) {
+        this.defenderBuf.x = defender.x;
+        this.defenderBuf.y = defender.y;
+        this.defenderBuf.alive = defender.canFight;
+        quarry = this.defenderBuf;
+      } else {
+        quarry = this.encounters.quarry(enemy);
+      }
+      let pack: { slot: number; allyAttacking: boolean } | undefined;
+      if (!enemy.boss && !enemy.midBoss && isMidLateMob(enemy.kind) && enemy.character.alive) {
+        this.packBuf.slot = flankSlot++;
+        this.packBuf.allyAttacking = activeMobAttackers > 0 && !enemy.midAttack;
+        pack = this.packBuf;
+      }
       enemy.update(time, dt, this.player, this.walkArea, this.nav, this.onEnemyStrike, this.onBossHazard,
-        defender ? { x: defender.x, y: defender.y, alive: defender.canFight } : this.encounters.quarry(enemy), this.onEnemyGlint, pack);
+        quarry, this.onEnemyGlint, pack);
       if (enemy.takeSwingCue() && enemy.character.alive) this.cues.swing(enemy);
       const impactCue = enemy.takeBossImpactCue();
       if (impactCue && enemy.character.alive) this.cues.bossImpact(enemy, impactCue);
@@ -1399,14 +1420,14 @@ export class GameScene extends Phaser.Scene {
     this.resolveEnemyHit(enemy, died, dx, dy, push);
   }
 
-  private defenderTarget(enemy: Enemy): Npc | undefined {
+  private defenderTarget(enemy: Enemy, fighters?: readonly Npc[]): Npc | undefined {
     // 호통(손님 브람)에 시선이 끌린 적은 보스라도 그 사람을 노린다.
     const taunter = this.allies.tauntedBy(enemy, this.now);
     if (taunter) return taunter;
     // 보스와 중간 보스는 주인공만 노린다.
     if (enemy.boss || enemy.midBoss) return;
     const isRaid = this.raidEnemies.has(enemy);
-    const companions = this.companionFighters();
+    const companions = fighters ?? this.companionFighters();
     if (!isRaid && companions.length === 0) return;
     const c = enemy.character;
     const playerDistance = Math.hypot(this.player.x - c.x, this.player.y - c.y);
@@ -2091,7 +2112,7 @@ export class GameScene extends Phaser.Scene {
       get bramRematch() { return rematchOffered(parseBramDuel(scene.storage?.getItem(BRAM_DUEL_SAVE_KEY) ?? null), chapterFourMainOneDone(scene.quests)); },
       get renDebt() { return parseRenDebt(scene.storage?.getItem(REN_DEBT_KEY) ?? null); },
       get pieGuess() { return parsePieGuess(scene.storage?.getItem(PIE_GUESS_KEY)); },
-      guessPieThief: suspect => scene.storage?.setItem(PIE_GUESS_KEY, suspect),
+      guessPieThief: suspect => { try { scene.storage?.setItem(PIE_GUESS_KEY, suspect); } catch { /* 저장소가 막히면 이번 실행 동안만 */ } },
       get apparition() { return !!scene.fogApparition; },
       get choosing() { return !!scene.panels?.choice.made?.isOpen; },
       choose: (yes, prompt, no, extra) => this.storyChoice?.open(yes, prompt, no, extra),
@@ -4565,6 +4586,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   private readonly breakTargetsBuf: Array<{ x: number; y: number; groundY: number; inRange: boolean }> = [];
+  private readonly fightersBuf: Npc[] = [];
+  private readonly groundedBodiesBuf: { x: number; y: number }[] = [];
+  private readonly defenderBuf = { x: 0, y: 0, alive: false };
+  private readonly packBuf = { slot: 0, allyAttacking: false };
+  private lastCamStep = -1;
+  private lastCamLerp = 0.12;
 
   /** 태세가 무너진 적에게 처형 조준 표식을 띄운다 */
   private updateBreakReticle(time: number): void {
@@ -4574,15 +4601,25 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     const targets = this.breakTargetsBuf;
-    targets.length = 0;
+    let count = 0;
     for (const enemy of this.enemies) {
       if (!breakable(enemy)) continue;
       const { x, y } = enemy.character;
-      targets.push({
-        x, y: y - Math.round((enemy.stats.height || 100) * 0.52), groundY: y,
-        inRange: breakDistance(enemy, this.player) <= STYLE_COMBAT.breakFinisherRange,
-      });
+      const ty = y - Math.round((enemy.stats.height || 100) * 0.52);
+      const inRange = breakDistance(enemy, this.player) <= STYLE_COMBAT.breakFinisherRange;
+      let slot = targets[count];
+      if (!slot) {
+        slot = { x, y: ty, groundY: y, inRange };
+        targets.push(slot);
+      } else {
+        slot.x = x;
+        slot.y = ty;
+        slot.groundY = y;
+        slot.inRange = inRange;
+      }
+      count++;
     }
+    targets.length = count;
     this.breakReticle.draw(time, targets);
   }
 
@@ -4866,12 +4903,22 @@ export class GameScene extends Phaser.Scene {
 
   /** 떨어진 돌이 덮치면 끼어 버릴 몸: 주인공과 살아 있는 적 */
   private groundedBodies(): { x: number; y: number }[] {
-    return [this.player, ...this.enemies.filter(e => e.character.alive).map(e => e.character)];
+    const out = this.groundedBodiesBuf;
+    out.length = 0;
+    out.push(this.player);
+    for (let i = 0; i < this.enemies.length; i++) {
+      const c = this.enemies[i].character;
+      if (c.alive) out.push(c);
+    }
+    return out;
   }
 
   /** 적이 노리거나 칠 수 있는 동료 (쓰러져 있거나 숨어 있으면 없음) */
   private companionFighters(): Npc[] {
-    return [...this.companions.fighters(), ...this.guild.fighters()];
+    const out: Npc[] = [];
+    this.companions.fillFighters(out);
+    this.guild.fillFighters(out);
+    return out;
   }
 
   private guildHost(): GuildSystemHost {
@@ -4884,12 +4931,21 @@ export class GameScene extends Phaser.Scene {
       get quests() { return scene.quests; },
       get walkArea() { return scene.walkArea; },
       canStand: (x, y) => scene.npcCanStand(x, y),
+      canEnter: () => !!scene.player?.alive && !scene.opening && !scene.boss && !scene.arena && !scene.stages.stealth && !scene.inCombat(),
+      herb: () => scene.heroHurt.herb,
+      resonance: () => scene.resonance.carryMs(scene.now),
       gold: () => scene.economy.gold,
-      adjustGold: delta => scene.economy.changeGold(delta),
+      adjustGold: delta => { scene.economy.changeGold(delta); scene.refreshInventory(); },
       giveGear: ids => scene.economyUi.giveRewards(0, [], ids),
       callout: text => scene.hud.showCallout(text),
-      reopenMap: (map, at, hp) => {
-        scene.restartWithFade({ map, ...(at ? { at: { ...at } } : {}), ...(hp === undefined ? {} : { hp }) });
+      reopenMap: (map, at, hp, herb, resonance) => {
+        scene.restartWithFade({
+          map,
+          ...(at ? { at: { ...at } } : {}),
+          ...(hp === undefined ? {} : { hp }),
+          ...(herb === undefined ? {} : { herb }),
+          ...(resonance === undefined ? {} : { resonance }),
+        });
       },
     };
   }

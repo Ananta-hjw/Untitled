@@ -216,7 +216,7 @@ export class NotebookPanel {
       const { full, total } = notebookTotals(this.save, this.quests);
       const next = nextNotebookMilestone(this.save);
       const msg = next
-        ? `전체 ${full}/${total}종 · 다음 ${next.count}종 (${next.summary})`
+        ? `전체 ${full}/${total}종 · 다음 ${next.count}종 (${next.summary}${next.count > total ? ', 추후 지역 포함' : ''})`
         : `전체 ${full}/${total}종 · 누적 보상 모두 달성`;
       this.fit(this.milestoneLabel.setText(msg), 15, Math.max(180, center - 154 - (left + 26)))
         .setPosition(left + 26, FOOTER);

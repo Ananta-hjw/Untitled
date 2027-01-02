@@ -49,7 +49,7 @@ export class MindTraining {
     const { host } = this;
     if (this.met) { this.pickTrial(); return; }
     host.showLines(MIND_INTRO_LINES, () => {
-      host.storage?.setItem(MIND_TRAINING_SAVE_KEY, serializeMindRecords({ ...this.records, met: true }));
+      try { host.storage?.setItem(MIND_TRAINING_SAVE_KEY, serializeMindRecords({ ...this.records, met: true })); } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
       this.pickTrial();
     });
   }

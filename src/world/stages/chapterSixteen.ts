@@ -118,6 +118,7 @@ const CLERK_RUN = { from: -210, ms: 720, frameMs: 105, height: 128 } as const;
 class RunningClerk {
   private readonly sprite: Phaser.GameObjects.Image;
   private elapsed: number | undefined;
+  private lastFrameIdx = -1;
 
   constructor(private readonly ctx: StageContext) {
     this.sprite = ctx.scene.add.image(0, 0, SPARROW_ART.clerkRunFirst.key).setOrigin(0.5, 1).setVisible(false).setName('running-clerk');
@@ -131,9 +132,13 @@ class RunningClerk {
     const t = Math.min(1, this.elapsed / CLERK_RUN.ms), { x, y } = STREET_CLERK_AT;
     if (t === 1) { this.stop(); return; }
     this.ctx.npcById('graben-clerk')?.setVisible(false);
-    const frame = Math.floor(this.elapsed / CLERK_RUN.frameMs) % 2 ? SPARROW_ART.clerkRunSecond : SPARROW_ART.clerkRunFirst;
-    this.sprite.setTexture(frame.key).setPosition(x + CLERK_RUN.from * (1 - t), y).setDepth(y + 1).setVisible(true);
-    this.sprite.setScale(CLERK_RUN.height / this.sprite.height);
+    const idx = Math.floor(this.elapsed / CLERK_RUN.frameMs) % 2;
+    this.sprite.setPosition(x + CLERK_RUN.from * (1 - t), y).setDepth(y + 1).setVisible(true);
+    if (idx !== this.lastFrameIdx) {
+      this.lastFrameIdx = idx;
+      const frame = idx ? SPARROW_ART.clerkRunSecond : SPARROW_ART.clerkRunFirst;
+      this.sprite.setTexture(frame.key).setScale(CLERK_RUN.height / this.sprite.height);
+    }
   }
 
   destroy(): void { this.stop(); this.sprite.destroy(); }
@@ -141,6 +146,7 @@ class RunningClerk {
   private stop(): void {
     if (this.elapsed === undefined) return;
     this.elapsed = undefined;
+    this.lastFrameIdx = -1;
     this.sprite.setVisible(false);
     this.ctx.npcById('graben-clerk')?.setVisible(true);
   }

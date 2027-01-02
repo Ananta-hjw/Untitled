@@ -382,6 +382,7 @@ export const GEAR: Record<GearId, GearDef> = {
   'untied-knot': { id: 'untied-knot', name: '안 푼 매듭', description: '라젠이 묶은 작은 가죽 매듭. 아직 아무도 풀지 못했다고 한다. 궁금해도 풀지 않는 사람에게만 어울린다.', kind: 'accessory', stats: { dex: 8, def: 6 }, passive: { label: '정밀 패링 여유 +20ms', parryWindowBonusMs: 20 }, sellPrice: 0 },
   // 15장: 팔 수 없다. 멀리까지 닿는 볕(힘)과 휘어도 다시 펴지는 버팀(체력)을 준다.
   'sunlit-shard': { id: 'sunlit-shard', name: '볕이 드는 조각', description: '휜 거울에서 떨어져 나온 유리 조각에 요른이 테를 둘러 주었다. 볕이 없는 데서도 조금 빛난다.', kind: 'accessory', stats: { str: 8, vit: 7 }, passive: { label: '패링 공명 충전 +1조각', resonanceGainBonus: 1 }, sellPrice: 0 },
+  // 16장: 팔 수 없다.
   'yoke-ring': { id: 'yoke-ring', name: '물지게 고리', description: '한나가 물지게에서 남은 쇠고리를 다듬어 준 것. 무거운 것을 지고 비탈을 오를 때 어깨가 덜 흔들린다.', kind: 'accessory', stats: { vit: 8, def: 7 }, passive: { label: '내상 회복 효율 +20%', rallyRecoverBonus: 0.2 }, sellPrice: 0 },
   // 숨은 구역 고유 장신구 (능력 잠금 구역에서만 획득, 팔 수 없다)
   'stream-pebble-charm': { id: 'stream-pebble-charm', name: '급류 조약돌 부적', description: '동쪽 개울가 급류 너머 섬에서 주운 매끈한 조약돌 부적. 거센 물살을 버텨 낸 듯 발걸음이 가벼워진다.', kind: 'accessory', stats: { dex: 8, vit: 6 }, passive: { label: '저스트 회피 감속 +0.15초', justDodgeSlowBonusMs: 150 }, sellPrice: 0 },

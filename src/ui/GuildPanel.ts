@@ -87,7 +87,10 @@ export class GuildPanel {
     this.summary = menuText(scene, DEPTH + 2, '', 15, MENU_COLOR.muted).setOrigin(0, 0.5);
     this.feedback = menuText(scene, DEPTH + 2, '', 15, MENU_COLOR.gold).setOrigin(0, 0.5);
     this.leaveBtn = menuButton(scene, DEPTH + 2, '본편 복귀', () => {
-      this.close();
+      // restartWithFade() 전에 onResume()이 불리지 않도록 조용히 숨긴다.
+      this.openState = false;
+      this.clearDynamic();
+      this.setVisible(false);
       this.actions.leaveTown();
     }, 15);
     this.closeBtn = menuButton(scene, DEPTH + 2, '닫기', () => this.close(), 16);
@@ -165,8 +168,9 @@ export class GuildPanel {
     this.timerTexts = [];
   }
 
-  private trackText(content: string, x: number, y: number, size: number, color = MENU_COLOR.ink, bold = false): Phaser.GameObjects.Text {
+  private trackText(content: string, x: number, y: number, size: number, color = MENU_COLOR.ink, bold = false, wrapWidth?: number): Phaser.GameObjects.Text {
     const t = menuText(this.scene, DEPTH + 2, content, size, color, bold).setPosition(x, y);
+    if (wrapWidth !== undefined) t.setStyle({ wordWrap: { width: wrapWidth } });
     this.dynamicObjects.push(t);
     return t;
   }
@@ -259,7 +263,7 @@ export class GuildPanel {
       const lv = state.facilities[id];
       drawMenuCard(g, cx, cy, cardW, cardH, lv >= MAX_FACILITY_LEVEL);
       this.trackText(`${def.name} · Lv.${lv}/${MAX_FACILITY_LEVEL}`, cx + 18, cy + 16, 20, MENU_COLOR.gold, true);
-      this.trackText(def.role, cx + 18, cy + 46, 14, MENU_COLOR.muted).setWordWrapWidth(cardW - 36);
+      this.trackText(def.role, cx + 18, cy + 46, 14, MENU_COLOR.muted, false, cardW - 36);
       this.trackText(`현재: ${def.levelSummary(lv)}`, cx + 18, cy + 84, 15, MENU_COLOR.ink);
       if (lv < MAX_FACILITY_LEVEL) {
         const cost = def.upgradeCosts[lv - 1];
@@ -338,7 +342,7 @@ export class GuildPanel {
       this.trackText(def.name, cx + 16, cy + 14, 19, MENU_COLOR.ink, true);
       this.trackText(`${status}${member ? ` · Lv.${memberLevelForXp(member.xp)}` : ''}`, cx + cardW - 16, cy + 17, 13, statusColor, true).setOrigin(1, 0);
       this.trackText(def.role, cx + 16, cy + 42, 13, MENU_COLOR.gold);
-      this.trackText(def.bio, cx + 16, cy + 64, 13, MENU_COLOR.muted).setWordWrapWidth(cardW - 32);
+      this.trackText(def.bio, cx + 16, cy + 64, 13, MENU_COLOR.muted, false, cardW - 32);
 
       if (!member) {
         const req = (def.hallLevel ?? 1) > state.facilities.hall ? `회관 Lv.${def.hallLevel} 필요` : formatCost(def.cost);

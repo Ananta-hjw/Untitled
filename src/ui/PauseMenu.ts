@@ -36,7 +36,7 @@ export interface PauseMenuOptions {
 
 export interface GuildMenuOptions {
   open: () => boolean;
-  enter: () => void;
+  enter: () => boolean | void;
 }
 
 export interface RematchMenuOptions {
@@ -259,7 +259,7 @@ export class PauseMenu {
 
   private enterGuild(): void {
     this.show('closed');
-    this.options.guild?.enter();
+    if (this.options.guild?.enter() === false) this.options.onResume();
   }
 
   private startPractice(id: string): void {

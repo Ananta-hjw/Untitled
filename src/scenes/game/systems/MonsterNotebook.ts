@@ -105,6 +105,6 @@ export class MonsterNotebook {
 
   private keep(save: NotebookSave): void {
     this.save = save;
-    this.host.storage?.setItem(NOTEBOOK_SAVE_KEY, serializeNotebook(save));
+    try { this.host.storage?.setItem(NOTEBOOK_SAVE_KEY, serializeNotebook(save)); } catch { /* 저장소가 막히면 이번 실행 동안만 */ }
   }
 }
