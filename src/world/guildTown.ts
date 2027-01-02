@@ -6,7 +6,7 @@ import { GUILD_HUNT_ID, GUILD_NIGHT_ID, GUILD_TOWN_ID } from '../story/guild.ts'
  * 혼자 키우는 「별채 길드 터」와 실시간 동행 토벌터 「길드 토벌 터」.
  * - 별채 길드 터(guild-town): south-field의 탁 트인 초원 그림(3432×2288) 위에
  *   아담한 석재 광장·목책 울타리·4개 시설 부스·4개 꾸미기 슬롯을 무대(stages/guildTown.ts)가 직접 그린다.
- * - 길드 토벌 터(guild-hunt): mind-ring의 둥근 터 그림(1536×1024)을 빌려 전투를 벌인다.
+ * - 길드 토벌 터(guild-hunt): 전용 둥근 터 그림(1536×1024)에 토벌별 소품을 따로 놓는다.
  * - Phaser를 쓰지 않아 tools/maps.test.mjs · tools/guild.test.mjs가 직접 불러 검사한다.
  */
 export const GUILD_CENTER: Point = { x: 1520, y: 1200 };
@@ -91,7 +91,7 @@ export const GUILD_NIGHT_MAP: GameMap = {
   spawn: { x: GUILD_CENTER.x, y: GUILD_CENTER.y + 90 },
 };
 
-// ---------------------------------------------------------------- 길드 토벌 터 (mind-ring 그림 1536×1024 공유)
+// ---------------------------------------------------------------- 길드 토벌 터 (전용 바닥 1536×1024)
 
 export const GUILD_HUNT_CENTER: Point = { x: 768, y: 512 };
 export const GUILD_HUNT_RING = { rx: 600, ry: 350 } as const;

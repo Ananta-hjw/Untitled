@@ -36,7 +36,16 @@ test('방향별 몬스터 시트에는 실사용 WebP와 프레임 좌표가 있
     const root = foundry ? new URL(`../src/assets/chapter2/${kind}/`, import.meta.url) : base;
     const data = JSON.parse(readFileSync(new URL('animation_frames.json', base)));
     const directions = ['down', 'left', 'right', 'up', 'down-left', 'down-right', 'up-left', 'up-right'];
-    const attackDirections = ['frost-mane', 'kargas', 'stone-clad', 'wall-descender'].includes(kind) ? [] : directions;
+    const attackDirections = ['frost-mane', 'kargas', 'stone-clad', 'wall-descender', 'step-mimic'].includes(kind) ? [] : directions;
+    if (kind === 'step-mimic') {
+      assert.ok(existsSync(new URL('sd_idle.webp', root)));
+      for (const direction of directions) {
+        for (const [move, count] of [['cut', 2], ['roll', 2], ['guard', 1], ['heavy', 2], ['open', 1]]) {
+          const frames = data.frames.filter(frame => frame.animation === `mimic-${move}` && frame.direction === direction);
+          assert.equal(frames.length, count, `${move} ${direction}`);
+        }
+      }
+    }
     if (kind === 'stone-clad') {
       for (const direction of directions) {
         for (const [move, count] of [['clad-paw', 2], ['clad-tail', 2], ['clad-rise', 1], ['clad-exhausted', 1]]) {

@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import type { Character } from '../../entities/Character';
-import { bakeTexture } from '../../world/bakedTexture';
+import echoUrl from '../../assets/chapter13/effects/stone-knock-echo.webp?url';
+import echoData from '../../assets/chapter13/effects/stone-knock-echo-frames.json';
+import { guildEffect, preloadGuildEffects } from '../guildEffectArt';
 import { STEP_MIMIC, SQUASH, type MimicStep } from '../stepMimic';
 import type { Vec } from './BossSkills';
 import type { MimicCast } from './StepMimicSkills';
@@ -19,63 +21,31 @@ export interface MimicView {
 }
 
 const GROUND = -45;
-const NOTE = 64;
-const SLASH = 'mimic-slash', SLASH_SIZE = 200;
-const noteKey = (step: MimicStep): string => `mimic-note-${step}`;
+const ECHO = 'mimic-echo-dust';
+const SLASH = guildEffect('follow-cut');
+const noteKey = (step: MimicStep): string => guildEffect(`note-${step}`);
+const NOTE_NAMES = ['cut', 'roll', 'guard', 'heavy'] as const;
+const [echoFrame] = echoData.frames;
 /** 걸음마다의 색은 안광의 색과 같다: 금빛은 패링, 보랏빛은 회피, 붉은빛은 차지 패링. 막기는 건드리지 말라는 푸른빛 */
 const COLOR: Readonly<Record<MimicStep, number>> = { cut: 0xffdf8a, roll: 0xb48cff, guard: 0x9fd6ff, heavy: 0xff705a };
 const CAUGHT_MS = 260;
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
-/** 머리 위의 표식: 둥근 바탕에 한 획 */
-const NOTES: Readonly<Record<MimicStep, (pen: CanvasRenderingContext2D) => void>> = {
-  cut(pen) { pen.moveTo(18, 46); pen.quadraticCurveTo(38, 40, 46, 17); },
-  roll(pen) { pen.moveTo(14, 40); pen.quadraticCurveTo(26, 16, 46, 30); pen.moveTo(36, 20); pen.lineTo(47, 31); pen.lineTo(33, 38); },
-  guard(pen) { pen.moveTo(20, 18); pen.lineTo(44, 18); pen.lineTo(44, 33); pen.quadraticCurveTo(42, 43, 32, 48); pen.quadraticCurveTo(22, 43, 20, 33); pen.closePath(); },
-  heavy(pen) { pen.arc(32, 32, 14, -0.4, Math.PI * 1.5); pen.moveTo(24, 12); pen.lineTo(34, 18); pen.lineTo(25, 26); },
-};
+export function preloadStepMimicEffects(scene: Phaser.Scene): void {
+  preloadGuildEffects(scene, [...NOTE_NAMES.map(name => `note-${name}`), 'follow-cut']);
+  if (!scene.textures.exists(ECHO)) scene.load.image(ECHO, echoUrl);
+}
 
-/** 나타나기 전에 구워 둘 그림 (한 걸음에 한 장) */
-export const stepMimicArt = (textures: Phaser.Textures.TextureManager): Array<() => void> => [
-  ...warnArt(textures),
-  ...(Object.keys(NOTES) as MimicStep[]).map(step => () => {
-    bakeTexture(textures, noteKey(step), NOTE, NOTE, pen => {
-      pen.fillStyle = 'rgba(18,20,30,0.78)';
-      pen.beginPath();
-      pen.arc(NOTE / 2, NOTE / 2, 29, 0, Math.PI * 2);
-      pen.fill();
-      pen.strokeStyle = '#ffffff';
-      pen.lineCap = pen.lineJoin = 'round';
-      pen.lineWidth = 6;
-      pen.beginPath();
-      NOTES[step](pen);
-      pen.stroke();
-    });
-  }),
-  () => {
-    // 한쪽이 두툼한 초승달
-    bakeTexture(textures, SLASH, SLASH_SIZE, SLASH_SIZE, pen => {
-      const c = SLASH_SIZE / 2;
-      const shade = pen.createRadialGradient(c - 26, c, 50, c, c, 96);
-      shade.addColorStop(0, 'rgba(255,255,255,0)');
-      shade.addColorStop(0.75, 'rgba(255,255,255,0.55)');
-      shade.addColorStop(1, 'rgba(255,255,255,1)');
-      pen.fillStyle = shade;
-      pen.beginPath();
-      pen.arc(c, c, 94, -1.25, 1.25);
-      pen.arc(c - 34, c, 86, 1.05, -1.05, true);
-      pen.closePath();
-      pen.fill();
-    });
-  },
-];
+/** 보스 공용 판정 고리 */
+export const stepMimicArt = warnArt;
 
 /** 흉내 내는 자의 그림: 외운 걸음의 표식, 되돌려 치는 칼과 길, 소리 고리 */
 export class StepMimicPainter {
   private readonly ground: Phaser.GameObjects.Graphics;
   private readonly rings: ArtPool;
   private readonly discs: ArtPool;
+  private readonly dust: ArtPool;
   private readonly slash: Phaser.GameObjects.Image;
   private readonly marks: readonly Phaser.GameObjects.Image[];
   private drawn = false;
@@ -88,6 +58,9 @@ export class StepMimicPainter {
     this.ground = scene.add.graphics().setDepth(GROUND).setName('mimic-ground');
     this.rings = new ArtPool(() => scene.add.image(0, 0, WARN_RING).setDepth(GROUND).setName('mimic-ring').setVisible(false));
     this.discs = new ArtPool(() => scene.add.image(0, 0, WARN_DISC).setDepth(GROUND).setName('mimic-disc').setVisible(false));
+    const dust = scene.textures.get(ECHO);
+    for (const { name, x, y, w, h } of echoData.frames) if (!dust.has(name)) dust.add(name, 0, x, y, w, h);
+    this.dust = new ArtPool(() => scene.add.image(0, 0, ECHO, 'knock-pulse').setDepth(GROUND - 1).setName('mimic-echo-dust'));
     this.slash = scene.add.image(0, 0, SLASH).setName('mimic-slash').setVisible(false);
     this.marks = Array.from({ length: STEP_MIMIC.notes + 1 }, () => scene.add.image(0, 0, noteKey('cut')).setName('mimic-note').setVisible(false));
   }
@@ -102,6 +75,7 @@ export class StepMimicPainter {
     if (this.drawn) { this.ground.clear(); this.drawn = false; }
     this.rings.begin();
     this.discs.begin();
+    this.dust.begin();
     this.drawNotes(view, now);
     const { cast } = view;
     let slashing = false;
@@ -115,6 +89,7 @@ export class StepMimicPainter {
     }
     this.rings.end();
     this.discs.end();
+    this.dust.end();
   }
 
   /** 예고 그림만 지운다 */
@@ -122,6 +97,7 @@ export class StepMimicPainter {
     if (this.drawn) { this.ground.clear(); this.drawn = false; }
     this.rings.clear();
     this.discs.clear();
+    this.dust.clear();
     this.slash.setVisible(false);
   }
 
@@ -134,6 +110,7 @@ export class StepMimicPainter {
     this.ground.destroy();
     this.rings.destroy();
     this.discs.destroy();
+    this.dust.destroy();
     this.slash.destroy();
     for (const mark of this.marks) mark.destroy();
   }
@@ -150,7 +127,7 @@ export class StepMimicPainter {
       const key = noteKey(step), current = i === turn;
       if (mark.texture.key !== key) mark.setTexture(key);
       mark.setPosition(left + i * gap, y - (current ? 8 + Math.sin(now / 70) * 3 : 0)).setDepth(body.y + 8)
-        .setScale(current ? 0.86 : 0.64).setTint(COLOR[step]).setAlpha(turn >= 0 && i < turn ? 0.3 : current ? 1 : 0.85);
+        .setDisplaySize(current ? 45 : 34, current ? 45 : 34).setTint(COLOR[step]).setAlpha(turn >= 0 && i < turn ? 0.3 : current ? 1 : 0.85);
     });
   }
 
@@ -189,7 +166,7 @@ export class StepMimicPainter {
     if (cast.step !== 'strike') return false;
     const p = clamp(elapsed / STEP_MIMIC.cut.strikeMs), { reach } = STEP_MIMIC.cut;
     this.slash.setPosition(x + aim.x * reach * 0.7, y + aim.y * reach * 0.5 - height * 0.38).setDepth(y + 7)
-      .setRotation(Math.atan2(aim.y * 0.7, aim.x)).setFlipY(cast.round % 2 === 1).setScale(0.8 + 0.35 * p, 1.05).setTint(COLOR.cut).setAlpha(1 - p * 0.45);
+      .setRotation(Math.atan2(aim.y * 0.7, aim.x)).setFlipY(cast.round % 2 === 1).setDisplaySize(165 + 65 * p, 178).setTint(COLOR.cut).setAlpha(1 - p * 0.45);
     return true;
   }
 
@@ -209,7 +186,11 @@ export class StepMimicPainter {
       this.drawn = true;
       // 큰 고리를 그림으로 늘이면 빈 속까지 칠하게 되므로 선으로 그린다.
       const alpha = (ring.met ? 0.3 : 0.95) * (1 - r / maxR * 0.5);
-      this.ground.lineStyle(ring.met ? 4 : 9, COLOR.cut, alpha).strokeEllipse(x, y, r * 2, r * 2 * SQUASH, 40);
+      this.dust.next().setFrame(ring.met ? 'echo-settled' : 'knock-pulse').setPosition(x, y)
+        .setDisplaySize(r * echoFrame.w / echoFrame.radiusX, r * SQUASH * echoFrame.h / echoFrame.radiusY)
+        .setTint(ring.met ? 0xb4cfff : COLOR.cut).setAlpha(alpha * .56);
+      this.ground.lineStyle(ring.met ? 4 : 7, ring.met ? 0xc3d4fb : COLOR.cut, alpha)
+        .strokeEllipse(x, y, r * 2, r * 2 * SQUASH, 40);
     }
   }
 }

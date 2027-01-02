@@ -28,6 +28,7 @@ import { HEARTH_QUIET, YARD_TALES, type YardTaleId } from '../../story/guildTale
 import type { Interactable } from '../interactables';
 import { preloadNpcs, type Npc } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
+import { preloadGuildDecor } from './guildDecorArt';
 import { GuildYardArt } from './guildYardArt';
 import type { MapStage, StageDefinition } from './MapStage';
 
@@ -206,10 +207,10 @@ class GuildTownStage implements MapStage, GuildYardPainter {
     this.ctx.openGuild?.(tabMap[spotId] ?? 'facilities');
   }
 
-  update(_now: number, dt: number): void {
+  update(now: number, dt: number): void {
     this.greet();
     this.followMembers();
-    this.yard.update(dt);
+    this.yard.update(now);
     this.watchPatch(dt);
   }
 
@@ -273,6 +274,7 @@ class GuildTownStage implements MapStage, GuildYardPainter {
 export const GUILD_TOWN_STAGE: StageDefinition<GuildTownStage> = {
   id: 'guild-town',
   preload(scene) {
+    preloadGuildDecor(scene);
     preloadNpcs(scene, GUILD_MEMBER_IDS.map((id, idx) => {
       const def = GUILD_MEMBERS[id];
       const spot = GUILD_MEMBER_SPOTS[idx % GUILD_MEMBER_SPOTS.length];

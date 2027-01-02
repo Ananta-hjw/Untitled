@@ -3,6 +3,7 @@
 import type { Enemy } from '../../../combat/Enemy';
 import { ART_RULES, ArtClock, GUILD_ARTS, type ArtCue } from '../../../combat/guildArts.ts';
 import { KNOCKBACK_DAMPING } from '../../../config.ts';
+import type { GuildEffectCue } from './GuildArtsView';
 import type { Npc } from '../../../entities/Npc';
 import type { GuildMemberId } from '../../../story/guild.ts';
 import type { Point } from '../../../world/maps.ts';
@@ -23,6 +24,8 @@ export interface GuildArtsHost {
   rally(): void;
   canStand(x: number, y: number): boolean;
   popup(x: number, y: number, text: string, color: string): void;
+  effect?(cue: GuildEffectCue, now: number, from: Point, to?: Point): void;
+  musician?(npc: Npc, now: number): void;
   dust(x: number, y: number, count: number, spread: number): void;
 }
 
@@ -65,8 +68,12 @@ export class GuildArts {
         return true;
       case 'moa': return this.burst(now);
       case 'garen': return !!foe && this.gather(foe, now);
-      case 'tabi': return this.follow(npc);
-      case 'hein': host.rally(); return true;
+      case 'tabi': return this.follow(npc, now);
+      case 'hein':
+        host.rally();
+        host.musician?.(npc, now);
+        host.effect?.('rally', now, npc);
+        return true;
     }
   }
 
@@ -78,6 +85,7 @@ export class GuildArts {
       enemy.interrupt(now, stunMs);
       this.move(enemy, (c.x - hero.x) / d * push, (c.y - hero.y) / d * push);
     }
+    this.host.effect?.('smoke', now, hero);
     this.host.dust(hero.x, hero.y, 16, 150);
     return true;
   }
@@ -92,13 +100,14 @@ export class GuildArts {
       if (!pull) continue;
       enemy.interrupt(now, stunMs);
       this.move(enemy, (to.x - c.x) / d * pull, (to.y - c.y) / d * pull);
+      if (!enemy.elite) this.host.effect?.('gather', now, c, to);
       this.host.dust(c.x, c.y, 4, 50);
     }
     return true;
   }
 
   /** 따라 베기: 시온 앞의 적 등 뒤로 달려가 벤다 */
-  private follow(npc: Npc): boolean {
+  private follow(npc: Npc, now: number): boolean {
     const { host } = this, { range, scale, behind } = ART_RULES.follow, { hero } = host;
     const target = this.around(hero, range).sort((a, b) => far(a.character, hero) - far(b.character, hero))[0];
     if (!target) return false;
@@ -106,6 +115,7 @@ export class GuildArts {
     const at = { x: c.x + (c.x - hero.x) / d * behind, y: c.y + (c.y - hero.y) / d * behind * 0.6 };
     host.dust(npc.x, npc.y, 6, 60);
     if (host.canStand(at.x, at.y)) npc.placeAt(at.x, at.y);
+    host.effect?.('follow', now, npc, c);
     host.strike('tabi', target, scale);
     return true;
   }

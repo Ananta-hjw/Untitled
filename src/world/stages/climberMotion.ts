@@ -25,6 +25,7 @@ interface Cue {
   x: number;
   y: number;
   from: number;
+  edge?: Point;
 }
 
 /** 벽과 바닥 사이의 자세는 전투 판정과 별개로 그린다. */
@@ -39,9 +40,9 @@ export class ClimberMotion {
     this.dust = new BossEffectBursts(scene, QUARRY_EFFECTS);
   }
 
-  play(motion: Motion, at: Point, now: number): void {
+  play(motion: Motion, at: Point, now: number, edge?: Point): void {
     const cue = this.cues.find(cue => !cue.motion) ?? this.make();
-    Object.assign(cue, { motion, x: at.x, y: at.y, from: now });
+    Object.assign(cue, { motion, x: at.x, y: at.y, from: now, edge });
     this.draw(cue, now);
   }
 
@@ -75,6 +76,15 @@ export class ClimberMotion {
       return;
     }
     const poses = dropping ? DESCENT : RECOIL;
+    if (cue.edge) {
+      const shift = dropping ? (1 - p) ** 2 : p;
+      art.setFrame(poses[Math.min(2, Math.floor(p * 3))]!).setScale(132 / art.frame.realWidth)
+        .setPosition(x + (cue.edge.x - x) * shift,
+          y + (cue.edge.y - y) * shift - (dropping ? 0 : Math.sin(p * Math.PI) * 32))
+        .setDepth(y + 1).setFlipX(dropping ? cue.edge.x < x : cue.edge.x > x)
+        .setAlpha(dropping ? 1 : Math.min(1, (1 - p) * 2.7)).setVisible(true);
+      return;
+    }
     const away = x < SIGNAL_STAND.x ? -1 : 1;
     const wallY = VILLAGE_CLIFF_FOOT - 18;
     art.setFrame(poses[Math.min(2, Math.floor(p * 3))]!).setScale(132 / art.frame.realWidth)

@@ -1,0 +1,32 @@
+{
+  "bodyHeight": 370,
+  "frames": [
+    {
+      "name": "guild-drum-0",
+      "x": 62,
+      "y": 30,
+      "w": 196,
+      "h": 370,
+      "originX": 0.5,
+      "originY": 1
+    },
+    {
+      "name": "guild-drum-1",
+      "x": 392,
+      "y": 30,
+      "w": 176,
+      "h": 370,
+      "originX": 0.5,
+      "originY": 1
+    },
+    {
+      "name": "guild-drum-2",
+      "x": 715,
+      "y": 30,
+      "w": 170,
+      "h": 370,
+      "originX": 0.5,
+      "originY": 1
+    }
+  ]
+}

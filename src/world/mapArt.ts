@@ -18,6 +18,7 @@ import store from '../assets/village/rowen/interiors/store.webp?url';
 import smithy from '../assets/village/rowen/interiors/smithy.webp?url';
 import inn from '../assets/village/rowen/interiors/inn.webp?url';
 import field from '../assets/maps/south-field/ground.webp?url';
+import guildHuntGround from '../assets/guild/arena/ground.webp?url';
 import mindRingGround from '../assets/maps/mind-ring/ground.webp?url';
 import swamp from '../assets/maps/reed-swamp/ground.webp?url';
 import foundry from '../assets/maps/abandoned-foundry/ground.webp?url';
@@ -85,7 +86,7 @@ const URLS: Record<string, string> = {
   'mind-ring': mindRingGround,
   'guild-town': field,
   'guild-night': field,
-  'guild-hunt': mindRingGround,
+  'guild-hunt': guildHuntGround,
   [GRABEN_BARRACKS]: barracksGround,
   [JORN_CELLAR]: cellarGround,
   [STATION_OFFICE_ID]: stationOfficeGround,

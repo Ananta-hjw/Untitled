@@ -60,6 +60,7 @@ import { isMapId, type MapId, type Point } from '../../../world/maps.ts';
 import type { NpcDef } from '../../../world/npcs';
 import type { WalkArea } from '../../../world/walkArea';
 import type { AllySystem } from './AllySystem';
+import { GuildArtsView } from './GuildArtsView';
 import { GuildArts } from './GuildArts';
 
 const PACIFIST_STAY = PACIFIST_STAY_DISTANCE;
@@ -120,6 +121,7 @@ export class GuildSystem {
   /** 마지막 이야기를 들어 기술을 익힌 동행 단원 */
   private artists: GuildMemberId[] = [];
   private arts?: GuildArts;
+  private artsView?: GuildArtsView;
   private frame?: GuildHuntFrame;
   private now = 0;
   private listeners = new Set<() => void>();
@@ -399,7 +401,10 @@ export class GuildSystem {
       this.partyFighters.push({ id, npc, damageScale: stats.damageScale });
     });
     this.artists = crew.filter(id => artLearned(this.state, id));
-    if (this.artists.length) this.arts = this.makeArts();
+    if (this.artists.length) {
+      this.artsView = new GuildArtsView(this.host.scene);
+      this.arts = this.makeArts();
+    }
   }
 
   clearHuntParty(): void {
@@ -407,6 +412,8 @@ export class GuildSystem {
     this.partyFighters = [];
     this.artists = [];
     this.arts = undefined;
+    this.artsView?.destroy();
+    this.artsView = undefined;
     this.frame = undefined;
   }
 
@@ -446,8 +453,12 @@ export class GuildSystem {
       },
       shoot: (id, enemy, scale, travelMs) => {
         const idx = this.frame!.enemies.indexOf(enemy);
-        if (idx >= 0) hit(id, scale).shoot?.(idx, 0, travelMs);
+        if (idx < 0) return;
+        this.artsView?.archer(fighter(id).npc, this.now);
+        hit(id, scale).shoot?.(idx, 0, travelMs);
       },
+      musician: (npc, now) => this.artsView?.drumbeat(npc, now),
+      effect: (cue, now, from, to) => this.artsView?.play(cue, now, from, to),
       draw: (npc, enemy, ms) => this.frame!.support.draw(npc, enemy, this.now, ms),
       ward: ms => this.frame!.support.wardHero(this.now, ms),
       rally: () => this.frame!.support.blessAll(this.now),
@@ -517,6 +528,7 @@ export class GuildSystem {
       const goal = followSpot({ x: hero.x, y: hero.y + offsetY }, { x: hero.facing || 1, y: 0.25 });
       c.followHero(hero, dt, PLAYER_SPEED, walkArea, followPlan(c, goal), goal);
     });
+    this.artsView?.update(time, frame.cutscene);
   }
 
   destroy(): void {

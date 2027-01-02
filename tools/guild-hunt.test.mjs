@@ -119,6 +119,7 @@ test('덫으로 몰기의 불티 늑대는 덫에 걸렸거나 꿰뚫는 칼에�
       return foe;
     },
     fighting: () => true, snared: foe => snared.has(foe),
+    stage: () => undefined,
     setHeroFloor() {}, callout() {}, dust() {}, holdoutBar() {}, hideBossBar() {}, vanish() {},
   };
   const encounter = GUILD_HUNT_ENCOUNTER.create(host);

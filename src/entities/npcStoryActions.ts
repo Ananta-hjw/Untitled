@@ -1,3 +1,5 @@
+import heinDrumUrl from '../assets/guild/effects/hein-drum.webp?url';
+import heinDrum from '../assets/guild/effects/hein-drum-frames.json';
 import jornSignalUrl from '../assets/characters/jorn/mirror-work.webp?url';
 import jornSignalData from '../assets/characters/jorn/mirror-work-frames.json';
 import noraSignalUrl from '../assets/characters/nora/sun-song.webp?url';
@@ -412,6 +414,8 @@ const ACTIONS: Partial<Record<NpcSkin, Record<string, StoryAction>>> = {
       fps: name === 'repair' ? 2 : 1, bodyHeight: skin === 'teon' ? 304 : 380,
       labelOffset: skin === 'teon' ? undefined : 125, onTalk: 'pause' as const,
     }])),
+      ...(skin === 'teon' ? { 'guild-drum': { key: 'npc-hein-drum', url: heinDrumUrl, frames: heinDrum.frames,
+        bodyHeight: heinDrum.bodyHeight, fps: 5, loop: false, onTalk: 'keep' as const, deferred: true } } : {}),
     }])),
   rick: {
     'oak-hide': {

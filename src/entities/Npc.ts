@@ -778,6 +778,15 @@ export class Npc extends Phaser.GameObjects.Container {
     return this.figure;
   }
 
+  /** 단원 고유기에서만 기존 전투 자세 위에 잠깐 보여 주는 원화. 전투 상태는 건드리지 않는다. */
+  showBattleArt(name: string, index = 0): void {
+    const action = npcStoryAction(this.skin, name);
+    if (action && this.visible && this.canFight && this.scene.textures.exists(action.key)) {
+      const flip = this.skin === 'kaya' ? (this.fighter?.facingX ?? 0) > 0 : this.direction.includes('left');
+      this.showActionFrame(action, index, flip);
+    }
+  }
+
   private showActionFrame(action: StoryAction, index: number, flip: boolean): void {
     const f = action.frames[index]!;
     this.setFigureTexture(action.key, f.name).setAlpha(1).setY(0).setFlipX(flip).setOrigin(flip ? 1 - f.originX : f.originX, f.originY)

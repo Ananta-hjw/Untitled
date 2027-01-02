@@ -8,6 +8,7 @@ import { FIERCE, GUILD_SAVE_KEY, findHunt, huntLevel, parseGuild, raidHelp, type
 import type { QuestEvent } from '../../../story/quests.ts';
 import { GUILD_CENTER, GUILD_HUNT_CENTER } from '../../../world/guildTown.ts';
 import type { Point } from '../../../world/maps.ts';
+import type { RaidSide } from '../../../world/guildHuntPainter.ts';
 import { MIMIC_ARENA, StepMimicHunt } from './StepMimic.ts';
 import type { Encounter, EncounterDefinition, EncounterHost, Quarry, SnareLayout } from './Encounter.ts';
 
@@ -30,7 +31,8 @@ const POST_REACH = 0.82;
 /** 불 항아리: 등불 둘레의 적이 입는 피해와 얼이 빠져 있는 시간 */
 const POT = { scale: 2.2, reach: 190, stunMs: 1300 } as const;
 const SIDES = { east: '동쪽', west: '서쪽', north: '북쪽', south: '남쪽' } as const;
-const sideOf = ({ dx, dy }: HuntWaveSpawn): string => Math.abs(dx) > Math.abs(dy) * 1.1 ? (dx > 0 ? SIDES.east : SIDES.west) : dy > 0 ? SIDES.south : SIDES.north;
+const sideOf = ({ dx, dy }: HuntWaveSpawn): RaidSide => Math.abs(dx) > Math.abs(dy) * 1.1
+  ? (dx > 0 ? 'east' : 'west') : dy > 0 ? 'south' : 'north';
 
 interface Foe { readonly enemy: Enemy; readonly leader: boolean; snared: boolean; readonly order: number }
 
@@ -160,12 +162,15 @@ export class GuildHuntEncounter implements Encounter<Enemy> {
     const { host } = this, hunt = this.hunt!;
     switch (event.kind) {
       case 'wave':
+        host.stage('hunt')?.clearOmen?.(now);
         (hunt.waves[event.wave] ?? []).forEach((spawn, order) => this.raise(spawn, now, order));
         return false;
       case 'omen': {
         const wave = hunt.waves[event.wave] ?? [];
-        host.stage('hunt')?.omen?.(wave.map(({ dx, dy }) => this.place({ x: dx * 0.9, y: dy * 0.9 })), now, this.help.omenMs);
-        host.callout(`${[...new Set(wave.map(sideOf))].join('과 ')}에서 온다!`);
+        host.stage('hunt')?.omen?.(wave.map(spawn => ({
+          ...this.place({ x: spawn.dx, y: spawn.dy }), side: sideOf(spawn), climber: spawn.key === 'wall-climber',
+        })), now, this.help.omenMs);
+        host.callout(`${[...new Set(wave.map(spawn => SIDES[sideOf(spawn)]))].join('과 ')}에서 온다!`);
         host.sound?.('warn');
         return false;
       }
@@ -189,6 +194,7 @@ export class GuildHuntEncounter implements Encounter<Enemy> {
         host.dust(this.center.x, this.center.y, 10, now, 90);
         return true;
       case 'over':
+        host.stage('hunt')?.clearOmen?.(now);
         for (const { enemy } of this.foes) {
           host.dust(enemy.character.x, enemy.character.y, 6, now, 60);
           host.vanish(enemy);
@@ -217,6 +223,7 @@ export class GuildHuntEncounter implements Encounter<Enemy> {
       if (Math.hypot(x - at.x, (y - at.y) * 1.5) > POT.reach) continue;
       host.blowFrom?.({ x: at.x, y: at.y + 1 }, enemy, POT.scale);
       if (host.fighting(enemy)) enemy.interrupt(now, POT.stunMs);
+      else if (enemy.kind === 'wall-climber') host.stage('hunt')?.climberRecoil?.({ x, y }, now);
     }
   }
 
@@ -252,7 +259,7 @@ export class GuildHuntEncounter implements Encounter<Enemy> {
       });
     }
     enemy.wake(now);
-    host.dust(x, y, 8, now, 80);
+    if (!this.hunt!.yard || key !== 'wall-climber') host.dust(x, y, 8, now, 80);
     this.foes.push({ enemy, leader: !!leader, snared: false, order });
   }
 }

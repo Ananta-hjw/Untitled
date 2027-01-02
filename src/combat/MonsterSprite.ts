@@ -218,6 +218,9 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
       continue;
     }
     if (kind === 'hagel' && !scene.textures.exists(idleKey(kind))) scene.load.image(idleKey(kind), hagelIdleUrl);
+    if (kind === 'step-mimic' && !scene.textures.exists(idleKey(kind))) {
+      scene.load.image(idleKey(kind), URLS['../assets/monsters/step-mimic/sd_idle.webp']);
+    }
     if (kind === 'frost-mane') {
       preloadBossEffect(scene, FROST_MANE_EFFECT_ART);
       preloadBossEffect(scene, FROST_MANE_SLAM_ART);
@@ -812,12 +815,13 @@ export class MonsterSprite extends Phaser.GameObjects.Container {
       this.appliedFlip = posed.flip;
       return;
     }
-    if (this.kind === 'hagel' && this.motion === 'idle' && this.direction.startsWith('down')) {
+    if (this.motion === 'idle' && (this.kind === 'hagel' && this.direction.startsWith('down')
+        || this.kind === 'step-mimic' && this.direction === 'down')) {
       const key = idleKey(this.kind), flip = this.direction.endsWith('left');
       if (this.appliedKey !== key || this.appliedFrame !== '__BASE' || this.appliedFlip !== flip) {
         const frame = this.scene.textures.getFrame(key);
         this.image.setTexture(key).setOrigin(.5, 1)
-          .setScale(MONSTERS.hagel.height / frame.cutHeight).setFlipX(flip);
+          .setScale(MONSTERS[this.kind].height / frame.cutHeight).setFlipX(flip);
         this.appliedKey = key; this.appliedFrame = '__BASE'; this.appliedFlip = flip;
       }
       return;

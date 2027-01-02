@@ -386,6 +386,7 @@ export class StepMimicSkills extends SkillCaster<MimicCast> {
     if (!cast) return;
     this.painter.settle();
     this.next(cast, 'open', time, { skill: 'open', why, openMs });
+    this.body.sprite?.showPose('mimic-open', 0);
     this.body.character.flash(0xfff0c8);
   }
 
@@ -414,11 +415,15 @@ export class StepMimicSkills extends SkillCaster<MimicCast> {
   private pose(time: number): void {
     const { cast, body: { sprite } } = this;
     if (!sprite) return;
-    if (this.opened) sprite.showPose('attack', 3);
-    else if (!cast || cast.step === 'listen' || cast.step === 'breath') sprite.endPose();
-    else if (cast.step === 'strike') sprite.showPose('attack', cast.skill === 'echo' ? 0 : 2);
-    else if (cast.step === 'gap') sprite.showPose('attack', time - cast.at < 90 ? 2 : 3);
-    else if (cast.step === 'leap') sprite.showPose('attack', 2);
-    else sprite.showPose('attack', this.beat === 'guard' ? 0 : 1);
+    if (this.opened) { sprite.showPose('mimic-open', 0); return; }
+    if (!cast || cast.step === 'listen' || cast.step === 'breath') { sprite.endPose(); return; }
+    const swing = cast.step === 'strike' || cast.step === 'gap' && time - cast.at < 90;
+    if (cast.skill === 'echo') {
+      sprite.showPose(cast.step === 'leap' ? 'mimic-roll' : 'mimic-heavy', swing ? 1 : 0);
+    } else if (cast.step === 'riposte' || swing && this.beat === 'guard') {
+      sprite.showPose('mimic-cut', 1);
+    } else {
+      sprite.showPose(`mimic-${this.beat ?? 'guard'}`, swing ? 1 : 0);
+    }
   }
 }
