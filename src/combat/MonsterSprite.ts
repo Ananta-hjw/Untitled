@@ -3,6 +3,7 @@ import { bountySheetKey } from './bountyArt';
 import type { BountyId } from '../story/bounties';
 import { KARGAS_EMBER_ART, KARGAS_GROUND_ART, KARGAS_FIRE_ART, BEAR_BRAM_MOTION_ART, BRAM_CATCH_ART, BRAM_SLASH_ART, FROST_MANE_EFFECT_ART, FROST_MANE_SLAM_ART, MUD_EFFECT_ART, EXECUTIONER_ATTACK_ART, EXECUTIONER_COMBO_ART, GARDEN_WHIP_ART, LOTUS_ATTACK_ART, LOTUS_REBLOOM_ART, LOTUS_VINE_ART, FROST_BAT_IMPACT_ART, EMBER_WOLF_BITE_ART, PILLAR_WARDEN_ART, WARDEN_RESONANCE_ART, PLATEAU_IMPACT_ART, ROCK_COUNTER_ART, RUAN_SWEEP_ART, preloadBossEffect, preloadBossImpact, registerBossEffect } from './bossEffectArt';
 import { preloadStoneClad } from './stoneCladArt';
+import { preloadEarlyMonsterStrikes } from './EarlyMonsterStrike';
 import { preloadWallDescender } from './wallDescenderArt';
 import { BORROWED_ART, BORROWED_TINT, FROST_SHELL, MONSTERS, hasShell, monsterKind, ownArt, isWaterShooter, type EnemyKey, type MonsterKind } from './monsterTypes';
 import { WHITE_FLOWER_STAFF_TEXTURE } from '../world/riverRoad';
@@ -176,6 +177,7 @@ export function preloadFrostBehemoth(scene: Phaser.Scene): void {
 /** Load only species that inhabit the current map; textures are reused on revisits. */
 export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: EnemyKey }[]): void {
   const kinds = new Set(spawns.map(s => monsterKind(s.key)).filter((k): k is MonsterKind => !!k).map(ownArt));
+  preloadEarlyMonsterStrikes(scene, kinds);
   if (kinds.has('lotus-mother')) {
     preloadBossEffect(scene, LOTUS_ATTACK_ART);
     preloadBossEffect(scene, LOTUS_VINE_ART);
@@ -199,7 +201,7 @@ export function preloadMonsters(scene: Phaser.Scene, spawns: readonly { key: Ene
     preloadBossEffect(scene, PILLAR_WARDEN_ART);
     preloadBossEffect(scene, WARDEN_RESONANCE_ART);
   }
-  if (kinds.has('ash-roller')) preloadBossEffect(scene, PLATEAU_IMPACT_ART);
+  if (kinds.has('ash-roller') || kinds.has('cliff-hawk')) preloadBossEffect(scene, PLATEAU_IMPACT_ART);
   if (kinds.has('rock-shell')) preloadBossEffect(scene, ROCK_COUNTER_ART);
   if (kinds.has('bram-duelist') || kinds.has('ruan-duelist')) {
     preloadBossEffect(scene, RUAN_SWEEP_ART);

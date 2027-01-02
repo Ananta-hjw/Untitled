@@ -63,6 +63,7 @@ import dryGullyGround from '../assets/maps/dry-gully/ground.json';
 import foundryCaveGround from '../assets/maps/foundry-cave/ground.webp?url';
 import ridgeCaveGround from '../assets/maps/ridge-cave/ground.webp?url';
 import forestCaveGround from '../assets/maps/forest-cave/ground.webp?url';
+import passCaveGround from '../assets/maps/pass-cave/ground.webp?url';
 import gorgeCaveGround from '../assets/maps/gorge-cave/ground.webp?url';
 import hiddenCaveGround from '../assets/maps/hidden-cave/ground.json';
 import { OLD_MINE, STONE_GORGE } from './stoneGorge';
@@ -80,7 +81,7 @@ import type { GameMap } from './maps';
 
 const URLS: Record<string, string> = {
   'foundry-cave': foundryCaveGround, 'ridge-cave': ridgeCaveGround,
-  'forest-cave': forestCaveGround, 'gorge-cave': gorgeCaveGround,
+  'forest-cave': forestCaveGround, 'pass-cave': passCaveGround, 'gorge-cave': gorgeCaveGround,
   'mind-ring': mindRingGround,
   [GRABEN_BARRACKS]: barracksGround,
   [JORN_CELLAR]: cellarGround,

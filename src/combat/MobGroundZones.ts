@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import type { Obstacle } from '../world/obstacles';
 import { bakeTexture } from '../world/bakedTexture';
 import { createHawkStoneArt } from './cliffHawkArt';
+import { BossEffectBursts } from './BossEffectBursts';
+import { PLATEAU_IMPACT_ART, ROLLER_CRASH_FRAMES, registerBossEffect } from './bossEffectArt';
 import { FALLEN_STONE, StoneField } from './plateauFoes';
 import { DRIFTING_WEIGHT, SNAIL_TRAIL, insideMobEllipse } from './mobPatterns';
 import slimeUrl from '../assets/effects/monster-ground/spring-snail-slime.webp?url';
@@ -49,6 +51,7 @@ export class MobGroundZones {
   private readonly stones = new StoneField();
   private readonly stoneImages: Phaser.GameObjects.Image[] = [];
   private readonly stoneArt: Phaser.GameObjects.Graphics[] = [];
+  private stoneImpacts?: BossEffectBursts;
   /** 그림 조각은 풀에 두고 다시 쓴다(그림이 없으면 코드 타원만 그린다). */
   private readonly decals: Record<keyof typeof MOB_GROUND_ART, Phaser.GameObjects.Image[]> = { slick: [], gravity: [] };
 
@@ -68,6 +71,11 @@ export class MobGroundZones {
 
   addStone(x: number, y: number, now: number): void {
     this.stones.add(x, y, now);
+    // 돌이 바닥에 닿을 때마다 재생한다. 시온이 맞았는지와는 별개다.
+    if (!this.stoneImpacts && registerBossEffect(this.scene, PLATEAU_IMPACT_ART)) {
+      this.stoneImpacts = new BossEffectBursts(this.scene, PLATEAU_IMPACT_ART);
+    }
+    this.stoneImpacts?.play(ROLLER_CRASH_FRAMES, x, y + 8, y + 7, now, 340, FALLEN_STONE.rx * 3.6, 0.5, 0.88);
   }
 
   /** 미끄러운 물길 위라면 회피 거리 배율 반환 */
@@ -94,6 +102,7 @@ export class MobGroundZones {
   private hadStones = false;
 
   update(now: number, world: StoneWorld): void {
+    this.stoneImpacts?.update(now);
     const hasStones = this.stones.stones.length > 0;
     if (hasStones) this.stones.update(now, world.obstacles, world.bodies());
     if (hasStones || this.hadStones) {
@@ -190,6 +199,7 @@ export class MobGroundZones {
   }
 
   clear(): void {
+    this.stoneImpacts?.clear();
     this.slicks = [];
     this.gravities = [];
     this.g.clear();
@@ -197,6 +207,7 @@ export class MobGroundZones {
   }
 
   destroy(): void {
+    this.stoneImpacts?.destroy();
     for (const g of this.stoneArt) g.destroy();
     for (const image of this.stoneImages) image.destroy();
     for (const shadow of this.stoneShadows) shadow.destroy();

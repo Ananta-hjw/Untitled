@@ -1,6 +1,7 @@
 // 16장 「참새 세 마리」가 이미 있는 맵에 더하는 무대 (docs/story-part4.md). 놀이를 열고, 소품을 놓고, 안내 문구와 길을 정한다.
 // 사람은 맵마다 원래 무대가 세운다(chapterSixteenNpcs를 함께 맞춘다). 새 맵 「마른 물골」은 stages/dryGully.ts.
 import type Phaser from 'phaser';
+import { MUD_EFFECT_ART, preloadBossEffect } from '../../combat/bossEffectArt';
 import { preloadNpcs } from '../../entities/Npc';
 import type { StageContext } from '../../scenes/game/GameContext';
 import { chapterFiveNpcs } from '../../story/chapterFive';
@@ -20,7 +21,7 @@ import type { Interactable } from '../interactables';
 import { BARRACKS_DESK } from '../graben';
 import type { Point } from '../maps';
 import { PATROL_FIRE } from '../plateauFoot';
-import { LinesTable } from '../tableGames/LinesTable';
+import { LinesTable, preloadLinesClues } from '../tableGames/LinesTable';
 import { RouteTable } from '../tableGames/RouteTable';
 import { SparrowTable } from '../tableGames/SparrowTable';
 import { WaterYokeStage } from '../WaterYokeStage';
@@ -186,7 +187,10 @@ export const STREET_ERRANDS_STAGE: StageDefinition = {
 export const MAP_TABLE_STAGE: StageDefinition = {
   id: 'map-table',
   active: jornVisit,
-  preload: scene => loadSparrowArt(scene, 'traceMap', 'notebook'),
+  preload(scene) {
+    loadSparrowArt(scene, 'traceMap', 'notebook');
+    preloadLinesClues(scene);
+  },
   create(ctx) {
     const parts = [
       grabenProp(ctx.scene, 'camp', 'roster-table', MAP_TABLE.x, MAP_TABLE.y, 150, 'map-table'),
@@ -244,7 +248,10 @@ export const GULLY_ROCKS_STAGE: StageDefinition = {
 export const WATER_YOKE_STAGE: StageDefinition = {
   id: 'water-yoke',
   active: chapterSixteenStarted,
-  preload: scene => loadSparrowArt(scene, ...YOKE_ART),
+  preload(scene) {
+    loadSparrowArt(scene, ...YOKE_ART);
+    preloadBossEffect(scene, MUD_EFFECT_ART);
+  },
   create(ctx) {
     const yoke = placeWaterYoke(ctx.scene, { x: WATER_YOKE_AT.x, y: WATER_YOKE_AT.y - 34 });
     const show = () => { yoke.setVisible(waterStep(ctx.quests) === 0); };

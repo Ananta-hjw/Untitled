@@ -4,9 +4,11 @@ import Phaser from 'phaser';
 import { DEPTH_UI, VIEW_HEIGHT } from '../config';
 import festivalEveUrl from '../assets/chapter1/cards/festival-eve.webp?url';
 import ferryDawnUrl from '../assets/chapter2/cards/ferry-dawn.webp?url';
+import snowyProcessionUrl from '../assets/chapter4/cards/snowy-procession.webp?url';
 import springPromiseUrl from '../assets/chapter5/cards/spring-promise.webp?url';
 import rowenNightUrl from '../assets/chapter6/cards/rowen-night.webp?url';
 import rowenHomecomingUrl from '../assets/chapter6/rowen-homecoming.webp?url';
+import ruinsArrivalUrl from '../assets/chapter7/cards/ruins-arrival.webp?url';
 import lastLanternUrl from '../assets/chapter8/cards/last-lantern.webp?url';
 import wardLanternUrl from '../assets/chapter10/cards/ward-lantern.webp?url';
 import grabenDayUrl from '../assets/chapter12/cards/day.webp?url';
@@ -26,9 +28,11 @@ const DEPTH = DEPTH_UI + 85;
 const CARD_ART: Partial<Record<ChapterCardId, { readonly key: string; readonly url: string }>> = {
   'start-1': { key: 'chapter-card-festival-eve', url: festivalEveUrl },
   'end-2': { key: 'chapter-card-ferry-dawn', url: ferryDawnUrl },
+  'start-4': { key: 'chapter-card-snowy-procession', url: snowyProcessionUrl },
   'end-5': { key: 'chapter-card-spring-promise', url: springPromiseUrl },
   'start-6': { key: 'dialogue-rowen-homecoming', url: rowenHomecomingUrl },
   'end-6': { key: 'chapter-card-rowen-night', url: rowenNightUrl },
+  'start-7': { key: 'chapter-card-ruins-arrival', url: ruinsArrivalUrl },
   'end-8': { key: 'chapter-card-last-lantern', url: lastLanternUrl },
   'end-10': { key: 'chapter-card-ward-lantern', url: wardLanternUrl },
   'end-11': GRABEN_ILLUSTRATIONS['graben-overlook'],

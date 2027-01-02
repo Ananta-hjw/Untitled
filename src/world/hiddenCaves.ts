@@ -4,7 +4,7 @@ import type { GameMap, MapEnemySpawn, MapId, Point } from './maps.ts';
 
 /**
  * 여섯 탐색 능력으로 여는 숨은 굴·석실 22곳 (docs/metroidvania-design.md).
- * 이끼 굴, 가마 뒤 곳간, 서리 바위 굴, 뜨거운 잿굴에는 전용 바닥이 있다. 안쪽 끝의 상자는 world/hiddenCaches.ts,
+ * 파쇄 일격으로 여는 첫 다섯 굴에는 전용 바닥이 있다. 안쪽 끝의 상자는 world/hiddenCaches.ts,
  * 정예 수호자가 지키는 굴은 scenes/game/encounters/HiddenCaveGuardian.ts가 맡는다.
  */
 export type HiddenCaveId =
@@ -69,7 +69,7 @@ export const HIDDEN_CAVES: readonly HiddenCave[] = [
   {
     id: 'pass-cave', wall: 'east-pass-cracked-wall', name: '절벽 속 굴',
     hint: '절벽 속 굴 · 숨을 쉴 때마다 하얗게 김이 난다',
-    outside: { map: 'east-pass', at: { x: 3290, y: 1040 } }, tint: 0xb9cfe4,
+    outside: { map: 'east-pass', at: { x: 3290, y: 1040 } },
     enemies: [{ key: 'frost-bat', x: 400, y: 360 }, { key: 'frost-bat', x: 1100, y: 360 }],
   },
   {
