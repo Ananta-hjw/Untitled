@@ -1686,7 +1686,8 @@ export class GameScene extends Phaser.Scene {
       parryProjectile: (_from, dir, damage, _source, chargeOnly, label) => this.hero.parry.projectile({ dir, damage, chargeOnly: !!chargeOnly, label }),
       heroAct: () => {
         const swing = this.hero.blade.trace, { flash } = this.hero;
-        if (flash.active || this.shatterSkill.active) return { step: 'heavy', at: 0 };
+        if (flash.active) return { step: 'heavy', at: flash.startedAt ?? this.now };
+        if (this.shatterSkill.active) return { step: 'heavy', at: this.shatterSkill.startedAt };
         if (this.dodge.dodging(this.now) && this.dodge.startedAt !== undefined) return { step: 'roll', at: this.dodge.startedAt };
         if (swing) return { step: swing.counter || swing.dash || swing.stage === PLAYER.combo.length - 1 ? 'heavy' : 'cut', at: swing.startedAt };
         return this.guard.blocking ? { step: 'guard', at: this.guard.parryStartedAt } : undefined;
@@ -1712,8 +1713,6 @@ export class GameScene extends Phaser.Scene {
       heroLevel: () => this.progress.level,
       snared: enemy => this.allies.trapBound(enemy, this.now),
       blowFrom: (from, enemy, scale) => this.allyStrike(from, enemy, this.stats.damageMax * scale, this.now),
-      hunt: () => this.stages.get(GUILD_HUNT_STAGE) ?? this.stages.get(GUILD_NIGHT_STAGE),
-      yard: () => this.stages.get(GUILD_TOWN_STAGE),
       finishDrill: score => this.guild.finishDrill(score),
       returnToGuildTown: () => this.restartWithFade({ map: GUILD_TOWN_ID, ...(this.player ? { hp: this.player.maxHp } : {}) }),
       hurtCompanionIn: (inside, source, damage) => {
@@ -2429,6 +2428,8 @@ export class GameScene extends Phaser.Scene {
     mine: () => this.stages.get(OLD_MINE_STAGE),
     shutter: () => this.stages.get(SUNLIT_VILLAGE_STAGE),
     rescue: () => this.stages.get(SUNLIT_RESCUE_STAGE),
+    hunt: () => this.stages.get(GUILD_HUNT_STAGE) ?? this.stages.get(GUILD_NIGHT_STAGE),
+    yard: () => this.stages.get(GUILD_TOWN_STAGE),
   };
 
   private encounterStage<K extends keyof EncounterPainters>(key: K): EncounterPainters[K] | undefined {

@@ -75,6 +75,8 @@ export interface EncounterPainters {
   readonly mine: MinePainter;
   readonly shutter: ShutterPainter;
   readonly rescue: RescuePainter;
+  readonly hunt: GuildHuntPainter;
+  readonly yard: GuildYardPainter;
 }
 
 /** 사건이 장면에서 빌려 쓰는 것. E는 장면의 적(Enemy). 묶음마다 필요한 만큼만 늘린다. */
@@ -230,11 +232,7 @@ export interface EncounterHost<E> {
   snared?(enemy: E): boolean;
   /** 길드 마당의 불 항아리처럼 사람이 아닌 것이 적을 친다. scale은 주인공의 한 칼에 견준 배율 */
   blowFrom?(from: Point, enemy: E, scale: number): void;
-  /** 토벌 터와 밤의 마당 무대가 그리는 짐수레·문양·등불 (길드 토벌이 아니면 undefined) */
-  hunt?(): GuildHuntPainter | undefined;
   returnToGuildTown?(): void;
-  /** 낮의 길드 마당 무대 (guild-town이 아니면 undefined) */
-  yard?(): GuildYardPainter | undefined;
   /** 허수아비를 벤 기록을 적고, 화면에 띄울 글을 돌려준다 */
   finishDrill?(score: DrillScore): string;
 }

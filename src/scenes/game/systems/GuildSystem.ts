@@ -440,8 +440,14 @@ export class GuildSystem {
       get hero() { return host.hero; },
       get enemies() { return system.frame?.enemies ?? []; },
       artist: id => { const npc = fighter(id)?.npc; return npc?.visible && npc.canFight ? npc : undefined; },
-      strike: (id, enemy, scale) => hit(id, scale).strike(this.frame!.enemies.indexOf(enemy), 0),
-      shoot: (id, enemy, scale, travelMs) => hit(id, scale).shoot?.(this.frame!.enemies.indexOf(enemy), 0, travelMs),
+      strike: (id, enemy, scale) => {
+        const idx = this.frame!.enemies.indexOf(enemy);
+        if (idx >= 0) hit(id, scale).strike(idx, 0);
+      },
+      shoot: (id, enemy, scale, travelMs) => {
+        const idx = this.frame!.enemies.indexOf(enemy);
+        if (idx >= 0) hit(id, scale).shoot?.(idx, 0, travelMs);
+      },
       draw: (npc, enemy, ms) => this.frame!.support.draw(npc, enemy, this.now, ms),
       ward: ms => this.frame!.support.wardHero(this.now, ms),
       rally: () => this.frame!.support.blessAll(this.now),

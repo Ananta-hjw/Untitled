@@ -54,6 +54,7 @@ class GuildTownStage implements MapStage, GuildYardPainter {
   /** 새로 들려줄 이야기가 있는 단원 */
   private waiting = new Set<GuildMemberId>();
   private talkSpots: { -readonly [K in keyof Interactable]: Interactable[K] }[] = [];
+  private cachedSpots: Interactable[] = [];
   private unsubscribe?: () => void;
   private greeted: boolean;
   private tale?: YardTaleId;
@@ -99,6 +100,7 @@ class GuildTownStage implements MapStage, GuildYardPainter {
       spots.push({ id: DUMMY, ...CORNER, radius: 100, markerHeight: 104, act: { button: '재어 보기', marker: state.drill ? `허수아비 · 기록 ${state.drill.damage}` : '허수아비' } });
     }
     this.decorSpots = spots;
+    this.rebuildLiveSpots();
   }
 
   /** 텃밭은 실제 시간으로 자란다: 눈에 띄게 자랐을 때만 다시 그린다 */
@@ -141,7 +143,11 @@ class GuildTownStage implements MapStage, GuildYardPainter {
   }
 
   get liveSpots(): readonly Interactable[] {
-    return this.drilling ? NO_SPOTS : [...this.spotsList, ...this.decorSpots, ...this.talkSpots];
+    return this.drilling ? NO_SPOTS : this.cachedSpots;
+  }
+
+  private rebuildLiveSpots(): void {
+    this.cachedSpots = [...this.spotsList, ...this.decorSpots, ...this.talkSpots];
   }
 
   /** 단원은 마당을 거닌다: 말 거는 자리가 따라간다 */
@@ -220,6 +226,7 @@ class GuildTownStage implements MapStage, GuildYardPainter {
 
   private refreshState(): void {
     const state = this.currentState();
+    this.tale ??= waitingYardTale(state);
     this.yard.paint(state);
     this.syncDecorSpots(state);
     this.syncMembers(state);
@@ -259,6 +266,7 @@ class GuildTownStage implements MapStage, GuildYardPainter {
       id: `${TALK_SPOT}${id}`, x: npc.x, y: npc.y, radius: 84, markerHeight: GUILD_MEMBERS[id].height + 40,
       act: { button: '대화', marker: this.waiting.has(id) ? `${GUILD_MEMBERS[id].name} · 할 이야기가 있다` : GUILD_MEMBERS[id].name },
     }));
+    this.rebuildLiveSpots();
   }
 }
 

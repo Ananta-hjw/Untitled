@@ -25,7 +25,7 @@ export class DummyDrill implements Encounter<Enemy> {
   event(event: QuestEvent): boolean { return !!this.run && (event.type === 'kill' || event.type === 'finisher'); }
 
   update(now: number, dt: number): void {
-    const { host } = this, yard = host.yard?.(), hero = host.hero();
+    const { host } = this, yard = host.stage('yard'), hero = host.hero();
     if (!yard || !hero) return;
     const asked = yard.takeDrill();
     if (asked && !this.run) this.begin(asked, now);
@@ -56,14 +56,16 @@ export class DummyDrill implements Encounter<Enemy> {
     this.at = at;
     this.body = body;
     this.run = new DrillRun();
-    host.yard!()!.drilling = true;
+    const yard = host.stage('yard');
+    if (yard) yard.drilling = true;
   }
 
   private stop(): void {
     const { host, body } = this;
     if (body) host.vanish(body);
     host.hideBossBar();
-    host.yard!()!.drilling = false;
+    const yard = host.stage('yard');
+    if (yard) yard.drilling = false;
     this.destroy();
   }
 }

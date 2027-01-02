@@ -115,7 +115,7 @@ export class GuildArts {
     if (!enemy.elite) enemy.character.knockback.set(x, y);
   }
 
-  private alive(enemy: Enemy): boolean { return enemy.character.alive && !enemy.untouchable; }
+  private alive(enemy: Enemy): boolean { return enemy.character.alive && !enemy.untouchable && this.host.enemies.includes(enemy); }
   private around(at: Point, range: number): Enemy[] {
     return this.host.enemies.filter(enemy => this.alive(enemy) && far(enemy.character, at) <= range);
   }

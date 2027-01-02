@@ -144,9 +144,9 @@ export class GuildHuntEncounter implements Encounter<Enemy> {
     });
     let bitten = false;
     for (const event of events) bitten = this.play(event, now) || bitten;
-    if (run.cart !== undefined) host.hunt?.()?.cart?.(run.cart / HUNT.cart.health, bitten, now);
-    if (run.onSeal !== undefined) host.hunt?.()?.seal?.(run.progress, run.onSeal);
-    if (run.lamps) host.hunt?.()?.lamps?.(run.lamps, now);
+    if (run.cart !== undefined) host.stage('hunt')?.cart?.(run.cart / HUNT.cart.health, bitten, now);
+    if (run.onSeal !== undefined) host.stage('hunt')?.seal?.(run.progress, run.onSeal);
+    if (run.lamps) host.stage('hunt')?.lamps?.(run.lamps, now);
     if (!run.result) host.holdoutBar(run.progress, hunt.name, run.detail);
   }
 
@@ -164,7 +164,7 @@ export class GuildHuntEncounter implements Encounter<Enemy> {
         return false;
       case 'omen': {
         const wave = hunt.waves[event.wave] ?? [];
-        host.hunt?.()?.omen?.(wave.map(({ dx, dy }) => this.place({ x: dx * 0.9, y: dy * 0.9 })), now, this.help.omenMs);
+        host.stage('hunt')?.omen?.(wave.map(({ dx, dy }) => this.place({ x: dx * 0.9, y: dy * 0.9 })), now, this.help.omenMs);
         host.callout(`${[...new Set(wave.map(sideOf))].join('과 ')}에서 온다!`);
         host.sound?.('warn');
         return false;

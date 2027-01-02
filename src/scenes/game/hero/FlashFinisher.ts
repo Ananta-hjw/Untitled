@@ -71,6 +71,7 @@ export class FlashFinisher {
 
   /** 발도가 진행 중: 주인공은 다른 동작을 하지 않는다 */
   get active(): boolean { return !!this.run; }
+  get startedAt(): number | undefined { return this.run?.startedAt; }
 
   /** 발도에 베인 적은 칼집에 칼을 꽂을 때까지 그 자리에 멈춘다 */
   holds(enemy: Enemy): boolean {

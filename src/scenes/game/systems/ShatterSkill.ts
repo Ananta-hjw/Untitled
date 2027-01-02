@@ -39,6 +39,7 @@ export class ShatterSkill {
   private readonly mark: Phaser.GameObjects.Graphics;
   private readonly charge: Phaser.GameObjects.Image;
   private readonly burst: Phaser.GameObjects.Image;
+  private lastStartedAt = -1;
   /** 모으기를 시작할 때 본 쪽과, 내려치는 자세를 틀었는지 (기존 공격 상태는 그에 맞춰 켠다) */
   private look: Facing = 'right';
   private posed = false;
@@ -52,6 +53,7 @@ export class ShatterSkill {
 
   /** 모으거나 내려치는 중: 주인공은 움직이지도, 다른 동작을 하지도 않는다 */
   get active(): boolean { return this.swing.active; }
+  get startedAt(): number { return this.lastStartedAt; }
 
   /** 내려친 뒤 후딜 후반부에서 회피·막기로 매끄럽게 캔슬할 수 있는지 */
   canCancel(time: number): boolean { return this.swing.canCancel(time); }
@@ -69,6 +71,7 @@ export class ShatterSkill {
       ? movementFacing(input.x, input.y, hero.sprite.lookDirection, false)
       : hero.sprite.lookDirection;
     if (!this.swing.start(time, attackVector(look), quickCancel)) return false;
+    this.lastStartedAt = time;
     this.look = look;
     this.posed = false;
     if (Math.abs(this.swing.dir.x) > 0.05) hero.face(this.swing.dir.x);

@@ -78,7 +78,7 @@ export const HEARTH_TALES: readonly HearthTale[] = [
     ],
   },
   {
-    id: 'drumstick', who: ['tabi', 'hein'], after: { hein: 2 }, lines: [
+    id: 'drumstick', who: ['tabi', 'hein', 'sed'], after: { hein: 2 }, lines: [
       tabi('아저씨, 북 한 번만 쳐 봐도 돼? 딱 한 번만!'),
       hein('그러시오. 다만 둥, 둥둥은 안 되오. 그건 물러나라는 가락이오.'),
       tabi('알았어! 둥, 둥둥!'),

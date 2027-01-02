@@ -433,20 +433,30 @@ export class GuildPanel {
     this.trackText(hunt.name, left, y + 40, 21, MENU_COLOR.ink, true);
     this.trackText(hunt.summary, left, y + 72, 14, MENU_COLOR.muted, false, wrap);
     this.trackText(`${text.name} · 적 Lv.${huntLevel(hunt, this.actions.heroLevel())}`, left, y + 122, 16, MENU_COLOR.gold, true);
-    this.trackText(text.how, left, y + 146, 14, MENU_COLOR.ink, false, wrap);
-    if (hunt.yard) this.trackText(raidHelpText(state), left, y + 166, 13, '#b8d7a3', false, wrap);
+    const howText = this.trackText(text.how, left, y + 146, 14, MENU_COLOR.ink, false, wrap);
+    let cursorY = Math.max(y + 168, Math.ceil(howText.y + howText.height) + 4);
+    if (hunt.yard) {
+      const helpText = this.trackText(raidHelpText(state), left, cursorY, 13, '#b8d7a3', false, wrap);
+      cursorY = Math.ceil(helpText.y + helpText.height) + 6;
+    } else {
+      cursorY = Math.max(cursorY + 4, y + 190);
+    }
+    const starStep = hunt.yard ? 22 : 25;
     ['이기기', '한 번도 다치지 않기', text.feat].forEach((label, i) => {
       const got = !!((record?.stars ?? 0) & STAR_ORDER[i]!);
-      this.trackText(`${got ? '★' : '☆'}  ${label}`, left, y + 192 + i * 26, 15, got ? MENU_COLOR.gold : MENU_COLOR.ink);
+      this.trackText(`${got ? '★' : '☆'}  ${label}`, left, cursorY + i * starStep, 14, got ? MENU_COLOR.gold : MENU_COLOR.ink, false, wrap);
     });
-    const best = record?.bestMs ? `가장 빠른 기록 ${(record.bestMs / 1000).toFixed(1)}초` : '아직 기록이 없다';
-    this.trackText(`${best} · 2·3번째 별은 처음 얻을 때 인장 +${STAR_PRIZE.seal}, ${STAR_PRIZE.gold}G`, left, y + 276, 13, MENU_COLOR.muted);
+    const bestY = Math.max(y + 272, cursorY + starStep * 3 + 4);
+    const best = record?.bestMs ? `최고 ${(record.bestMs / 1000).toFixed(1)}초` : '기록 없음';
+    const bestText = this.trackText(`${best} · 2·3번째 별 최초 인장 +${STAR_PRIZE.seal}, ${STAR_PRIZE.gold}G`, left, bestY, 12, MENU_COLOR.muted, false, wrap);
+    const rewardY = Math.max(y + 298, Math.ceil(bestText.y + bestText.height) + 6);
     const haul = haulOf(hunt.reward, bonuses);
-    const gear = hunt.reward.firstGear && !state.claimedGear.includes(hunt.reward.firstGear) ? ' · 장신구(처음 한 번)' : '';
-    this.trackText(`보상  목재 ${haul.wood} · 석재 ${haul.stone} · 인장 ${hunt.reward.seal + bonuses.huntSealBonus} · ${hunt.reward.gold}G${gear}`, left, y + 300, 13, MENU_COLOR.ink, false, wrap);
+    const gear = hunt.reward.firstGear && !state.claimedGear.includes(hunt.reward.firstGear) ? ' · 장신구(최초)' : '';
+    const rewardText = this.trackText(`보상  목재 ${haul.wood} · 석재 ${haul.stone} · 인장 ${hunt.reward.seal + bonuses.huntSealBonus} · ${hunt.reward.gold}G${gear}`, left, rewardY, 13, MENU_COLOR.ink, false, wrap);
     if (giftOpen(state, 'fierce')) {
-      const fierce = huntReward(hunt, true), prize = record?.fierce ? '' : ` · 처음 이기면 인장 +${FIERCE.prize.seal}, ${FIERCE.prize.gold}G 더`;
-      this.trackText(record ? `거친 의뢰  적 Lv.${huntLevel(hunt, this.actions.heroLevel(), true)} · ${fierce.gold}G${prize}` : '거친 의뢰는 한 번 이긴 뒤에 나설 수 있다', left, y + 330, 13, '#ffb48c', false, wrap);
+      const fierceY = Math.max(y + 326, Math.ceil(rewardText.y + rewardText.height) + 4);
+      const fierce = huntReward(hunt, true), prize = record?.fierce ? '' : ` · 최초 인장 +${FIERCE.prize.seal}, ${FIERCE.prize.gold}G`;
+      this.trackText(record ? `거친 의뢰  적 Lv.${huntLevel(hunt, this.actions.heroLevel(), true)} · ${fierce.gold}G${prize}` : '거친 의뢰는 한 번 이긴 뒤에 나설 수 있다', left, fierceY, 12, '#ffb48c', false, wrap);
     }
     const send = (fierce: boolean) => this.run(this.actions.startHunt(hunt.id, fierce), true);
     this.sheetButtons(g, x, y, colW, [
@@ -576,7 +586,7 @@ export class GuildPanel {
       drawMenuCard(g, rx, ry, colW, 40);
       const sec = Math.round(m.durationSec * b.dispatchTimeMult);
       this.trackText(`${m.name} (${m.memberCount}명 · ${formatRemaining(sec * 1000)})`, rx + 12, ry + 4, 13, locked ? MENU_COLOR.faint : MENU_COLOR.ink, true);
-      this.trackText(`목재 ${haulOf(m.reward, b).wood} · 석재 ${haulOf(m.reward, b).stone} · 인장 ${m.reward.seal + b.dispatchSealBonus} · ${m.reward.gold}G · 찾는 특기 ${traitText(m.wants)}`, rx + 12, ry + 21, 11, MENU_COLOR.muted);
+      this.trackText(`목재 ${haulOf(m.reward, b).wood} · 석재 ${haulOf(m.reward, b).stone} · 인장 ${m.reward.seal + b.dispatchSealBonus} · ${m.reward.gold}G · ${m.wants.map(t => TRAIT_LABEL[t]).join('·')}`, rx + 12, ry + 21, 11, MENU_COLOR.muted);
       const btn = this.trackButton(lock ?? '파견', () => { if (!locked) this.show({ kind: 'send', mission: m, picked: [] }); }, 12);
       placeMenuButton(g, btn, rx + colW - 44, ry + 20, 72, 28, locked ? 'disabled' : 'quiet');
     });

@@ -160,6 +160,7 @@ test('모닥불 이야기는 그 일을 단원에게 직접 들은 뒤에, 마�
   assert.deepEqual(open(grown(3)), ['salt', 'dishes', 'bandage', 'lantern']);
   assert.ok(['sneeze', 'stars'].every(id => open(knowing(1)).includes(id)));
   assert.ok(['bakery', 'drumstick'].every(id => !open(knowing(1)).includes(id) && open(knowing(2)).includes(id)));
+  assert.ok(!open({ ...knowing(2), dispatches: [out('sed')] }).includes('drumstick'), '세드가 파견 중이면 세드가 언급되는 모닥불 이야기도 나오지 않는다');
   assert.deepEqual(open({ ...grown(3), dispatches: [out('sed')] }), ['dishes']);
 });
 
