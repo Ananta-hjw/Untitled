@@ -177,7 +177,7 @@ export const CHAPTER_FOURTEEN_INSPECTIONS: Record<string, DialogueLine[]> = {
   ],
   'story-letter-desk': [
     { ...scene('숙소 책상', '촛불을 켜고 종이를 편다. 받는 사람은 로웬의 베르넬.'), illustration: 'chapter14-letter-desk' },
-    hero('"베르넬 아저씨. 지난번에 베껴 주신 서신, 반은 읽었어요. 나머지 반은 이름이 빠져서 못 읽는대요."'),
+    hero('"베르넬 씨. 지난번에 베껴 주신 서신, 반은 읽었어요. 나머지 반은 이름이 빠져서 못 읽는대요."'),
     hero('"이름은 깊게 눌러 쓴 글자라서, 모양만 옮기면 안 보인대요. 원본을 탁본으로 떠 주실 수 있어요?"'),
     hero('"급한 건 아니에요."'),
     scene('숙소 책상', '펜이 멈춘다. …깨어나거든, 그 아이를 이곳으로 데려오라.'),
@@ -344,6 +344,9 @@ export function chapterFourteenDialogue(npc: NpcId, state: QuestState): Dialogue
   switch (npc) {
     case 'iris': return irisTalk(state);
     case 'jorn': return jornTalk(sun);
+    case 'fern':
+      // 서신을 반 읽은 뒤에만. 그 전에는 10장의 말이 이어진다.
+      return letter === undefined || letter < 3 ? undefined : [say(npc, '페른', '라젠을 만났다며? 오래된 편지 얘기는 내가 흘렸어. 옛날 글자를 읽는다는 사람이길래. …나쁜 장사는 아니었지?'), hero('덕분에 반은 읽었어요. 고마워요, 페른 아저씨.')];
     case 'nora': return sun === 7
       ? [nora('또 와! 다음엔 노래 뒷부분도 가르쳐 줄게. 내가 지은 거야!'), hero('응, 꼭 다시 들으러 올게, 노라.')]
       : [nora('지붕 아래 점 하나, 콩알만 한 우리 아이! …또 불러 줘?'), hero('응, 한 번 더 들려 줘. 목소리가 참 좋네.')];

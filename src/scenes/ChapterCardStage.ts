@@ -18,7 +18,6 @@ import windowDawnUrl from '../assets/chapter14/cards/window-dawn.webp?url';
 import villageDawnUrl from '../assets/chapter15/cards/start.webp?url';
 import villageReliefUrl from '../assets/chapter15/cards/end.webp?url';
 import type { ChapterCardId, ChapterCardView } from '../story/chapterCards';
-import { GRABEN_ILLUSTRATIONS } from '../world/grabenDetailArt';
 
 const FONT = 'system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
 const DEPTH = DEPTH_UI + 85;
@@ -31,7 +30,6 @@ const CARD_ART: Partial<Record<ChapterCardId, { readonly key: string; readonly u
   'end-6': { key: 'chapter-card-rowen-night', url: rowenNightUrl },
   'end-8': { key: 'chapter-card-last-lantern', url: lastLanternUrl },
   'end-10': { key: 'chapter-card-ward-lantern', url: wardLanternUrl },
-  'end-11': GRABEN_ILLUSTRATIONS['graben-overlook'],
   'start-12': { key: 'chapter-card-graben-day', url: grabenDayUrl },
   'end-12': { key: 'chapter-card-graben-night', url: grabenNightUrl },
   'start-13': { key: 'chapter-card-quarry-day', url: quarryDayUrl },

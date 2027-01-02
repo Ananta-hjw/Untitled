@@ -1853,6 +1853,7 @@ export class GameScene extends Phaser.Scene {
         inspected: spot => this.recordInspection(spot),
       },
       stageGameTools: {
+        clearSpotMarkers: () => this.spotMarkers.clear(),
         strideHero: (x, y, speed, stepMs) => this.strideInMiniGame(x, y, speed, stepMs),
         cue: kind => {
           if (kind === 'tap') this.combatAudio.playUi('click');
@@ -3436,7 +3437,9 @@ export class GameScene extends Phaser.Scene {
 
   /** 메뉴를 닫을 때 메뉴를 누르던 입력이 공격·회피·대화로 이어지지 않게 비운다. */
   private onResume(): void {
-    const keepControlsHidden = !!(this.dialogue?.isOpen || this.upgradeCelebration?.isOpen || this.miniGame);
+    // 고르기 창이 닫히며 상점을 열었을 때도 단추는 그 상점이 닫힐 때까지 감춰 둔다.
+    const panelOpen = this.panels?.items.made?.isOpen || this.panels?.character.made?.isOpen;
+    const keepControlsHidden = !!(this.dialogue?.isOpen || this.upgradeCelebration?.isOpen || this.miniGame || panelOpen);
     this.attackButton.setVisible(!keepControlsHidden);
     this.heroInput.suppressAttack();
     this.pauseButton.setVisible(!keepControlsHidden);

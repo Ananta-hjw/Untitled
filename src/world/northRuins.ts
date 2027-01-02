@@ -146,7 +146,7 @@ export const NORTH_RUINS_OUTER: GameMap = {
       radius: 115,
       markerHeight: 130,
       inspect: {
-        label: '오르웬 이중 봉인 서고',
+        label: '이중 봉인 서고',
         text: '북쪽 벽에 서로 다른 두 고리가 포개진 석문이 박혀 있다. 유적의 다른 봉인보다 훨씬 깊은 울림이 잠들어 있다.',
       },
     },

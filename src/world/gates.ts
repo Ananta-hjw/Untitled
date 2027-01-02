@@ -55,7 +55,7 @@ export const HIDDEN_GATES: Gate[] = [
   // ⑤ 근원의 울림 (37장 해금 · 빛+허무 이중 봉인, 4곳)
   { id: 'blizzard-origin-seal', kind: 'hidden-area', label: '이중 문양의 설벽 문', needs: 'origin-pulse' },
   { id: 'spring-origin-gate', kind: 'hidden-area', label: '샘터 너머 이중 봉인문', needs: 'origin-pulse' },
-  { id: 'ruins-origin-vault', kind: 'hidden-area', label: '오르웬 이중 봉인 서고', needs: 'origin-pulse' },
+  { id: 'ruins-origin-vault', kind: 'hidden-area', label: '이중 봉인 서고', needs: 'origin-pulse' },
   { id: 'plateau-origin-gate', kind: 'hidden-area', label: '절벽 속 이중 봉인문', needs: 'origin-pulse' },
   // ⑥ 시간 감속 (43장 근원의 울림 업그레이드 해금 · 시간제한/고속 닫힘 석문, 3곳)
   { id: 'willow-time-gate', kind: 'hidden-area', label: '빠르게 닫히는 옛 석문', needs: 'time-slow' },

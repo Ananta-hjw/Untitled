@@ -5673,7 +5673,10 @@ test('2장 남문의 수레: 광장에 페른과 삭은 수레가 서고, 들판
     const goods = () => { if (s.storyChoice.isOpen) s.storyChoice.choose(0); };
     goods();
     const shop = { open: s.itemPanel.isOpen, title: s.itemPanel.title.text };
+    const controls = () => [s.attackButton.visible, s.pauseButton.visible, s.characterButton.visible];
+    const behindShop = controls();
     s.itemPanel.close();
+    const afterShop = controls();
     const done = s.quests['fern-cart']?.status, herbs = s.inventory.items['antidote-herb'] ?? 0;
     // 남문의 수레 뒤 첫 대화는 서브 퀘스트 "행상인의 짐" 제안, 그다음 평소 대화 뒤에 수레가 열린다
     s.openDialogue(fern2.spot); flush();
@@ -5684,7 +5687,7 @@ test('2장 남문의 수레: 광장에 페른과 삭은 수레가 서고, 들판
     s.openDialogue(fern2.spot); flush(); goods();
     const again = cover === 'active' && s.itemPanel.isOpen; s.itemPanel.close();
     __saves.removeItem('untitled-rpg.quests'); __saves.removeItem('untitled-rpg.inventory');
-    return { hint, hasFern: !!fern, fernName: fern?.def.name, cart: !!cart, blocked, quest, firstSpeaker, afterTalk, moths: moths.length, afterHunt, shop, done, herbs, again };
+    return { hint, hasFern: !!fern, fernName: fern?.def.name, cart: !!cart, blocked, quest, firstSpeaker, afterTalk, moths: moths.length, afterHunt, shop, behindShop, afterShop, done, herbs, again };
   })()`);
   assert.equal(result.hasFern, true);
   assert.equal(result.fernName, '페른');
@@ -5696,6 +5699,8 @@ test('2장 남문의 수레: 광장에 페른과 삭은 수레가 서고, 들판
   assert.match(result.hint, /남은 잿빛 나방/);
   assert.equal(result.afterHunt.step, 2);
   assert.deepEqual(result.shop, { open: true, title: '페른의 수레' });
+  assert.deepEqual(result.behindShop, [false, false, false], '고르기에서 연 상점 뒤에도 단추가 남지 않는다');
+  assert.deepEqual(result.afterShop, [true, true, true], '상점을 닫으면 돌아온다');
   assert.equal(result.done, 'done');
   assert.equal(result.herbs, 2, '보상 해독 약초 둘');
   assert.equal(result.again, true, '그 뒤 평소 대화 뒤에도 수레가 열린다');
@@ -13387,14 +13392,15 @@ test('16장 서브: 여섯 집을 한 번씩 지나는 길을 짜고, 박자를 
     await open('graben-camp', 'pail-and-half', { x: 760, y: 1760, step: 0 });
     const gold = s.inventory.gold;
     talk('story-water-yoke'); step(4);
+    const marks = s.storyMarkers.length;
     let held = false;
     for (let i = 0; i < 4000 && game(); i++) { const { run } = game(); if (run.phase > 0.94 && !held) { held = true; run.press(); } else if (run.phase < 0.5) held = false; step(1); if (run.done) break; }
     // 다 올라온 뒤에 그만두기를 눌러도 지고 온 물은 그대로다
     press('그만두기'); const kept = !!game(); await played();
     step(4);
-    const water = { kept, step: stepOf('pail-and-half'), bonus: s.inventory.gold - gold };
+    const water = { kept, marks, step: stepOf('pail-and-half'), bonus: s.inventory.gold - gold };
     talk('npc-hanna'); flush(); step(2);
     return { paper, stuck, routed, route, water, end: stepOf('pail-and-half'), ring: s.character.gear.bag['yoke-ring'] };
   })()`, 105000);
-  assert.deepEqual(result, { paper: true, stuck: 1, routed: 1, route: 'done', water: { kept: true, step: 1, bonus: 150 }, end: 'done', ring: 1 });
+  assert.deepEqual(result, { paper: true, stuck: 1, routed: 1, route: 'done', water: { kept: true, marks: 0, step: 1, bonus: 150 }, end: 'done', ring: 1 });
 });

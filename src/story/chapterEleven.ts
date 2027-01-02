@@ -290,6 +290,8 @@ export function chapterElevenDialogue(npc: NpcId, state: QuestState): DialogueLi
     case 'lumiera': return [lumiera('다음에 또 만나면, 그때는 앉아서 얘기해요.')];
     case 'lily-abbess': return visitor < Infinity ? undefined
       : [say(npc, '수녀 원장', '천사님은 아무 때나 오셨다 가세요. 그래서 창을 안 잠가 둔답니다.')];
+    case 'lily-priest': return gate !== Infinity ? undefined
+      : [say(npc, '순례 사제', '그라벤까지 다녀왔구려. 나는 젊을 때 맞는 조항을 못 찾아서 사흘을 문밖에서 잤다오. …아가씨는 오늘도 창가에서 볕을 쬐고 있소.')];
     case 'iris': return gate !== Infinity ? undefined
       : [iris('기사는 조가 짜여야 성벽 밖에 나갈 수 있어. 신청서는 벌써 냈는데… 처리되는 데 며칠 걸린대. 조금만 기다려 줘.')];
     case 'kairen': return gate !== Infinity ? undefined : [kairen('불편한 것이 있으면 말씀하십시오. 제9조에 따라 손님께는 담요가 두 장입니다.')];

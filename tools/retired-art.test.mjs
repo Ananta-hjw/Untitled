@@ -10,6 +10,10 @@ test('지나간 그림: 그 퀘스트를 마친 뒤에만 부르지 않는다', 
   assert.equal(retiredArt({ 'night-bell': { status: 'active', count: 0, step: 3 } })('npc-finn-night-watch'), false);
   const retired = retiredArt(done('night-bell'));
   assert.equal(retired('npc-finn-night-watch'), true);
+  for (const key of ['night-fog-path', 'night-fog-ripple']) {
+    assert.equal(retired(key), true, key);
+    assert.ok(readFileSync('src/scenes/NightBellStage.ts', 'utf8').includes(`'${key}'`), key);
+  }
   assert.equal(retired('npc-finn-cardinal'), false, '걷는 그림은 계속 쓴다');
   assert.equal(retired('npc-joan-cocoon-awaken'), false);
 });

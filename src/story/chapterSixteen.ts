@@ -311,6 +311,12 @@ export const ROUTE_TABLE_TEXT = {
 
 // ---------------------------------------------------------------- 평소 말
 
+/** 14장에서 부탁한 탁본은 아직 오지 않았다 (5부에서 온다) */
+const ROWEN_LETTER: readonly DialogueLine[] = [
+  hero('로웬에서 온 편지는 아직이에요?'),
+  say('graben-clerk', '서기관', '아직입니다. 강과 고개를 넘어야 하는 길이라 기한을 적을 수가 없습니다. 닿으면 제가 먼저 뛰겠습니다.'),
+];
+
 const AFTER: Partial<Record<NpcId, readonly [speaker: string, text: string]>> = {
   iris: ['이리스', '순찰 지도 새로 그리자고 했어. 「막힘」 자리에 뭘 적을지는 아직 못 정했대. …일단 밥부터 먹고 정하자.'],
   kairen: ['카이렌', '물을 곳에 물었습니다. 답을 기다리고 있습니다. 답이 오면 시온 님께 먼저 말씀드리겠습니다.'],
@@ -347,8 +353,13 @@ export function chapterSixteenDialogue(npc: NpcId, state: QuestState): DialogueL
       return [razen(lines <= 1 ? '삼백. 아니면 얘기 하나. 어느 쪽이든 새 소식이야.' : '가장자리까지가 내가 아는 전부야. 그 뒤는 네가 가서 나한테 팔아.')];
     case 'jorn': return jornVisit(state) || lines === 4 || gully !== undefined ? [say(npc, '요른', gully !== undefined ? '벽 밑에 갔었냐. 공책에 적어 뒀다. 불빛 둘, 하고.' : '적어 둔 건 다 보여 줬다. 국 먹고 가라.')] : undefined;
     case 'graben-clerk':
-      if (routeStep(state) === Infinity) return [say(npc, '서기관', '정오 종이 울리기 전에 끝난 것은 오늘이 처음입니다. 남는 시간 칸을 새로 그었습니다. 아직은 비어 있습니다.')];
-      return [say(npc, '서기관', '하얀 샘으로 보내실 편지는 제 책상에 바로 두십시오. 검사 책상까지는 제가 뛰겠습니다.')];
+      if (routeStep(state) === Infinity && !chapterSixteenDone(state)) return [say(npc, '서기관', '정오 종이 울리기 전에 끝난 것은 오늘이 처음입니다. 남는 시간 칸을 새로 그었습니다. 아직은 비어 있습니다.')];
+      return [say(npc, '서기관', '하얀 샘으로 보내실 편지는 제 책상에 바로 두십시오. 검사 책상까지는 제가 뛰겠습니다.'), ...ROWEN_LETTER];
+    // 통금 밤에 본 일(12장)은 브람이 먼저 꺼낼 때까지 묻지 않는다. 무슨 일인지는 여기서 밝히지 않는다.
+    case 'bram': return lines === undefined ? undefined
+      : [say(npc, '브람', '물어볼 게 있는 얼굴이군. …아직 말할 때가 아니다. 때가 되면 내가 먼저 꺼내마.'), hero('네. 기다릴게요.')];
+    case 'lily-priest': return sparrowStep(state) !== Infinity ? undefined
+      : [say(npc, '순례 사제', '편지는 잘 닿았소? 나는 봉투만 맡았다오. 뭐라고 쓰셨는지는 묻지 않으리다.'), hero('네, 잘 받았어요. 고맙습니다, 사제님.')];
     case 'hanna': return waterStep(state) === Infinity ? [say(npc, '한나', '요즘은 저도 박자를 세면서 올라와요. 하나, 둘. 그래도 한 통 하고 조금 더예요.')] : undefined;
     case 'pio': return waterStep(state) === Infinity ? [say(npc, '피오', '형, 나도 물통 하나 졌어! 반 통짜리! …반의 반 통 됐어.')] : undefined;
     default: return undefined;

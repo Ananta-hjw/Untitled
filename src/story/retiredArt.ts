@@ -16,7 +16,7 @@ const RETIRED: readonly RetiredArt[] = [
   // 1장 습격과 뒷수습: 6장부터 로웬은 되살아난 마을이고 시아는 없다
   { until: 'white-spring-promise', keys: ['npc-sia-', 'npc-village-relief', 'npc-defender-recovery', 'npc-serena-nursing', 'npc-eila-treatment'] },
   // 2장: 여관의 첫날 밤, 갈대밭의 종지기, 종의 혀, 안개섬
-  { until: 'night-bell', keys: ['npc-finn-night-watch', 'npc-fog-innkeeper-river-wake'] },
+  { until: 'night-bell', keys: ['npc-finn-night-watch', 'npc-fog-innkeeper-river-wake', 'night-fog-path', 'night-fog-ripple'] },
   { until: 'two-bells', keys: ['npc-bell-ringer-caught', 'npc-bell-ringer-ring'] },
   { until: 'bell-tongue', keys: ['npc-marta-bell-repair', 'npc-mill-apprentice-bell-strike', 'npc-mill-apprentice-head-bowed'] },
   { until: 'rising-boat', keys: [

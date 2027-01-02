@@ -4,7 +4,10 @@ import type { StageGameHost } from '../GameContext';
 import type { CutsceneHost } from './Cutscenes';
 import { hideScreenUi, restoreScreenUi, type Hideable } from './screenUi';
 
-export type StageGameTools = Pick<StageGameHost, 'cue' | 'strideHero'>;
+export interface StageGameTools extends Pick<StageGameHost, 'cue' | 'strideHero'> {
+  /** 땅 위의 ◆ 표시를 지운다. 놀이가 끝나면 refreshQuests가 다시 그린다. */
+  clearSpotMarkers(): void;
+}
 
 export class StageGame {
   /** 지금 떠 있는 놀이 화면 */
@@ -20,6 +23,7 @@ export class StageGame {
     host.stopJoystick();
     host.clearCallouts();
     host.hero.setMotion(false);
+    tools.clearSpotMarkers();
     this.hidden = hideScreenUi(host.scene, host.shade);
     const stage: MiniGame = open({
       scene: host.scene, cue: tools.cue, strideHero: tools.strideHero,

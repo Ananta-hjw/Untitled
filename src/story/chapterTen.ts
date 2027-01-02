@@ -257,6 +257,9 @@ export function chapterTenDialogue(npc: NpcId, state: QuestState): DialogueLine[
         return [priest('아가씨는 잘 들어갔소? 나는 바퀴에 낀 재부터 털어야겠소.'), hero('네, 미렐 님께서 창가 자리에 눕혀 주셨어요. 정말 고맙습니다, 사제님.')];
       }
       return [priest(ward === 0 ? '미렐 님이 벌써 나와 계시는구려. 아가씨 곁에 있어 주시오. 짐은 내가 내리리다.' : '그라벤 쪽 길은 나도 젊을 때 두어 번 가 봤을 뿐이라오. 물은 넉넉히 가져가시오.')];
+    case 'fern':
+      return ward === undefined || ward < 7 ? undefined
+        : [say(npc, '페른', '아가씨가 창가 자리에 잘 누웠다며? 하얀 수레 쪽 사람들한테 들었어. 나는 안개도 걷혔겠다, 한철은 여기서 팔 생각이야. 필요한 거 있으면 골라 봐.')];
     case 'linea': return ward === undefined ? undefined : lineaLines(ward);
     case 'mirel': return chapterTenDone(state) ? [mirel('아침은 먹었어요. 정말이에요. …반은요.')] : undefined;
     case 'lily-abbess':

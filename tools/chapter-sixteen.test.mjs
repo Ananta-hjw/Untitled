@@ -206,3 +206,29 @@ test('겹친 편지를 읽은 뒤 병실의 리네아는 그 이야기를 작게
   assert.match(said(DONE), /발자국/);
   for (const state of [read, DONE]) assert.doesNotMatch(said(state), /시아/, '이름은 입 밖에 내지 않는다');
 });
+
+test('앞 장의 사람들도 그 뒤의 일을 안다: 페른, 순례 사제, 서기관, 브람', () => {
+  const said = (npc, state) => (chapterTwoDialogue(npc, state) ?? []).map(l => l.text).join(' ');
+  const upTo = id => Object.fromEntries(mains.slice(0, mains.findIndex(q => q.id === id) + 1).map(q => [q.id, doneOf(q)]));
+  // 9장의 배웅 말은 10장 뒤로 남지 않고, 편지 얘기는 서신을 반 읽은 뒤에만 한다
+  assert.match(said('fern', upTo('over-the-pass')), /하얀 수레가 나보다/);
+  assert.match(said('fern', upTo('white-ward')), /창가 자리/);
+  assert.doesNotMatch(said('fern', upTo('sun-village')), /라젠/);
+  for (const id of ['half-read-letter', 'blocked-gully']) assert.match(said('fern', upTo(id)), /라젠을 만났다며/, id);
+  assert.match(said('lily-priest', upTo('white-ward')), /두어 번 가 봤을 뿐/);
+  assert.match(said('lily-priest', upTo('carved-gate')), /그라벤까지 다녀왔구려/);
+  assert.match(said('lily-priest', DONE), /봉투만 맡았다오/);
+  assert.match(said('graben-clerk', DONE), /아직입니다/);
+  assert.match(said('bram', DONE), /아직 말할 때가 아니다/);
+  assert.doesNotMatch(said('bram', DONE), /루안|부관|쪽문/);
+});
+
+test('시온은 가는 곳마다 리네아에게 편지를 한 장씩 쓴다 (11·12·13·15장)', () => {
+  for (const id of ['carved-gate', 'ten-bells', 'stone-wearer', 'three-days']) {
+    const q = quest(id), letter = [...q.done, ...q.steps.flatMap(s => s.lines ?? [])].filter(l => l.speaker === '시온의 편지');
+    assert.match(letter[0]?.text ?? '', /^리네아에게\./, id);
+    assert.match(letter.at(-1).text, /시온\.$/, id);
+    for (const line of letter) assert.doesNotMatch(line.text, /계승자|시아가 왔|부관/, id);
+  }
+  assert.equal(quest('three-days').done.at(-1).speaker, '그라벤 종탑', '3부는 종탑의 불로 끝난다');
+});
