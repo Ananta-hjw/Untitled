@@ -132,6 +132,8 @@ import { AFTERGLOW_TRAINING_NOTE, AfterglowSystem } from './game/systems/Aftergl
 import { ResonanceSystem } from './game/systems/ResonanceSystem';
 import { EconomySystem } from './game/systems/EconomySystem';
 import { CompanionSystem, type CompanionHost } from './game/systems/CompanionSystem';
+import { GuildSystem, type GuildSystemHost } from './game/systems/GuildSystem';
+import { GUILD_TOWN_ID } from '../story/guild';
 import { BossArenaSystem, type BossArenaHost } from './game/systems/BossArenaSystem';
 import { AllySystem, type AllyHost, type AllyTrap } from './game/systems/AllySystem';
 import { ShatterSkill, type ShatterHost } from './game/systems/ShatterSkill';
@@ -317,6 +319,8 @@ export class GameScene extends Phaser.Scene {
   private leavingNpcs = new Map<Npc, Point>();
   /** 동료와 함께 싸우는 손님 (scenes/game/systems/CompanionSystem.ts) */
   private companions!: CompanionSystem;
+  /** 혼자 키우는 별채 길드 터 & 동행 토벌 파티 (scenes/game/systems/GuildSystem.ts) */
+  private guild!: GuildSystem;
   /** 초반 전투 가이드(story/tutorial.ts): 안내 창과 이미 본 안내 */
   private guideCard?: GuideCard;
   /** 전투 가이드의 범위 보기·연습 중 범위 그림(ui/RangeGuide.ts) */
@@ -620,6 +624,7 @@ export class GameScene extends Phaser.Scene {
     this.defenderInjuries = loadDefenderInjuries(this.storage, this.quests);
     this.economy = new EconomySystem(this.storage, this.registry.get('quick-item-cooldown'));
     this.companions = new CompanionSystem(this.companionHost, this.storage);
+    this.guild = new GuildSystem(this.guildHost(), import.meta.env.DEV && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('guild') === '1');
     this.arenas = new BossArenaSystem(this.arenaHost);
     this.bossFight = new BossFight(this.bossFightHost(), BOSS.warningMs);
     this.mindTraining = this.createMindTraining();
@@ -910,6 +915,7 @@ export class GameScene extends Phaser.Scene {
         : []),
       ...(this.companionId ? [companionNpcDef(this.companionId, { x: 0, y: 0 })] : []),
       ...(this.resumeEastBankCrossing && this.companionId !== 'joan' ? [companionNpcDef('joan', { x: 0, y: 0 })] : []),
+      ...this.guild.partyNpcDefs(),
     ];
     preloadNpcs(this, neededNpcs, !!preview);
     if (isFerryArtPreview(preview)) preloadFerryArtPreview(this, preview);
@@ -955,6 +961,8 @@ export class GameScene extends Phaser.Scene {
     this.loadCompanion();
     this.loadSkills();
     this.companions.spawn();
+    this.guild.spawnHuntParty();
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.guild.destroy());
     this.drawChapterShade(this.scale.gameSize.width);
     if (chapterPhase(this.quests) === 'raid') {
       this.player.invulnerableUntil = 1500;
@@ -1066,7 +1074,13 @@ export class GameScene extends Phaser.Scene {
     // A rest shot owns the render clock while the game and inputs are frozen.
     if (this.transitions.update(step)) return;
     if (this.miniGame && !this.dialogue.isOpen) {
-      if (this.pauseKeys.some(key => Phaser.Input.Keyboard.JustDown(key))) this.onBackButton();
+      const pauseHit = this.pauseKeys.some(key => Phaser.Input.Keyboard.JustDown(key));
+      const notebook = this.panels?.notebook.made;
+      if (notebook?.isOpen) {
+        if (pauseHit) notebook.close();
+        return;
+      }
+      if (pauseHit) this.onBackButton();
       if (this.panels?.pause.made?.isOpen) return;
       frameRate.fps = PLAY_FPS;
       const pressed = this.attackKeys.map(key => Phaser.Input.Keyboard.JustDown(key)).some(Boolean);
@@ -1188,6 +1202,12 @@ export class GameScene extends Phaser.Scene {
     }
     this.updateNpcCombat(time, dt);
     this.updateCompanion(time, dt);
+    this.guild.update(time, dt, {
+      enemies: this.enemies,
+      cutscene: !!this.opening,
+      acts: (npc, scale) => this.allyActs(npc, time, () => Math.max(1, Math.round(companionDamage(this.stats.damageMin, this.stats.damageMax, false) * scale))),
+      allies: () => this.combatAllies(),
+    });
     this.allies.update(time, SNARE_REARM_MS);
     // 3·4장 일반 몬스터 무리 측면 포위 + 길찾기(실제로 NavGrid로 추격하는 적이 있을 때만 구축·갱신)
     let activeMobAttackers = 0;
@@ -1367,6 +1387,11 @@ export class GameScene extends Phaser.Scene {
     if (!enemy.character.alive || enemy.untouchable) return;
     const c = enemy.character, distance = Math.hypot(c.x-npc.x, c.y-npc.y) || 1;
     const dx = (c.x-npc.x)/distance, dy = (c.y-npc.y)/distance;
+    const scripted = enemy.scriptedContact(npc.x, npc.y, false, { x: c.x, y: c.y - 65, time });
+    if (scripted?.blocked) {
+      if (scripted.popup) this.feedback.popup(c.x, c.y - 135, scripted.popup, scripted.color ?? '#bfe8ff');
+      return;
+    }
     const taken = monsterDamageTaken(Math.round(damage * staggerDamageMultiplier(enemy.stagger) * (enemy.damageTakenScale ?? 1)), enemy.stats.defense);
     const died = c.hurt(taken);
     this.feedback.damage(c.x, c.y-95, taken, '#bfe9ff', 26);
@@ -1750,7 +1775,11 @@ export class GameScene extends Phaser.Scene {
       turnTo: (at, map, caption) => this.transitionToMorning(at, map, caption),
       speak: (lines, done) => { if (!this.bossRematch.returning) this.speak(lines, done); },
       groundHit: hit => this.groundHit(hit),
-      placeHero: at => { this.player.x = at.x; this.player.y = at.y; },
+      placeHero: at => {
+        this.dodge.stop();
+        this.player.setDodging(false);
+        this.player.placeAt(at.x, at.y);
+      },
       sound: cue => {
         if (cue === 'heavy') this.combatAudio.playHeavyImpact(true);
         else if (cue === 'frost-crack') this.combatAudio.playFrostCrack();
@@ -1776,8 +1805,11 @@ export class GameScene extends Phaser.Scene {
         this.player.endAttack();
         this.heroHurt.clearInternal();
         this.heroHurt.cleanse();
+        this.mobGroundZones?.clear(this.walkArea.obstacles);
         this.drawHud();
       },
+      finishGuildHunt: won => this.guild.finishHunt(won),
+      returnToGuildTown: () => this.restartWithFade({ map: GUILD_TOWN_ID, ...(this.player ? { hp: this.player.maxHp } : {}) }),
       hurtCompanionIn: (inside, source, damage) => {
         let hurt = false;
         for (const npc of this.companionFighters()) {
@@ -2391,6 +2423,10 @@ export class GameScene extends Phaser.Scene {
         if (xp > 0 && scene.player) scene.gainXp(xp, scene.player.x, scene.player.y - 185);
         scene.economyUi.giveRewards(gold, items ?? [], gear ?? []);
       },
+      guildState: () => scene.guild.save,
+      subscribeGuild: listener => scene.guild.subscribe(listener),
+      openGuild: tab => scene.openGuildPanel(tab),
+      leaveGuild: () => scene.guild.leaveTown(),
       speak: (lines, done) => scene.speak(lines, done),
       get previewing() { return !!scene.previewNpcGroup; },
       get npcs() { return scene.npcs; },
@@ -2489,12 +2525,14 @@ export class GameScene extends Phaser.Scene {
         this.enterDoor(door);
       },
       pauseMenu: {
+        miniGameOpen: () => !!this.miniGame,
         onCharacter: tab => this.openCharacterPanel(tab, false, true),
         chapters: {
           list: () => this.transitions.replayableChapters(),
           play: n => this.transitions.replayChapter(n as ChapterNumber),
         },
         notebook: { owned: () => this.monsterNotebook.owned, open: () => this.openNotebook() },
+        guild: { open: () => this.guild.canOpenFromMenu(this.quests), enter: () => this.guild.enterTown() },
         rematch: {
           list: () => this.bossRematch.list(),
           start: id => this.startBossRematch(id as BossPracticeId),
@@ -2536,6 +2574,19 @@ export class GameScene extends Phaser.Scene {
         buy: (id) => ui.tradeGear(id, 'buy'),
         sell: (id) => ui.tradeGear(id, 'sell'),
         close: () => ui.closeCharacterPanel(),
+      },
+      guildActions: {
+        state: () => this.guild.save,
+        gold: () => this.economy.gold,
+        inTown: () => this.guild.isInTown,
+        upgradeFacility: id => this.guild.upgradeFacility(id),
+        selectDecor: (slot, optionId) => this.guild.selectDecor(slot, optionId),
+        recruit: id => this.guild.recruit(id),
+        toggleParty: id => this.guild.toggleParty(id),
+        startDispatch: id => this.guild.startDispatch(id),
+        collectDispatch: id => this.guild.collectDispatch(id),
+        startHunt: id => this.guild.startHunt(id),
+        leaveTown: () => this.guild.leaveTown(),
       },
       itemAction: action => ui.onItemAction(action),
       resume: () => this.onResume(),
@@ -2822,6 +2873,10 @@ export class GameScene extends Phaser.Scene {
       else if (input.escape) journal.back();
     }, journal => journal.back()),
     overlay(() => this.panels?.notebook.made, (notebook, input) => { if (input.escape) notebook.close(); }, notebook => notebook.close()),
+    overlay(() => this.panels?.guild.made, (guild, input) => {
+      guild.update();
+      if (input.escape) guild.close();
+    }, guild => guild.close()),
   ]);
 
   private updateGuide(guide: GuideCard | RangeGuide, input: OverlayInput): void {
@@ -4334,6 +4389,10 @@ export class GameScene extends Phaser.Scene {
     this.panels?.notebook.get().open(this.monsterNotebook.pages, this.quests);
   }
 
+  private openGuildPanel(tab?: import('../story/guild').GuildTab): void {
+    this.panels?.guild.get().open(tab ?? this.guild.defaultTab());
+  }
+
   private notebookHost(): NotebookHost {
     const scene = this;
     return {
@@ -4734,8 +4793,12 @@ export class GameScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- 동료
 
-  /** 저장된 동료를 읽는다. 개발 빌드에서는 ?companion=joan으로 정할 수 있다(?companion=none은 해제). */
+  /** 저장된 동료를 읽는다. 별채 길드 터·길드 토벌 터에서는 본편 동료를 불러오지 않는다(저장은 유지). */
   private loadCompanion(): void {
+    if (this.guild.isInTown || this.guild.isInHunt) {
+      this.companions.id = undefined;
+      return;
+    }
     this.companions.load({
       urlCompanion: import.meta.env.DEV ? new URLSearchParams(location.search).get('companion') : undefined,
       // 3장 메인 2에서 강길 끝 나루터에 닿은 뒤로 조안은 동료가 아니다(나루터에 서 있다가 나루로 돌아간다).
@@ -4807,7 +4870,27 @@ export class GameScene extends Phaser.Scene {
 
   /** 적이 노리거나 칠 수 있는 동료 (쓰러져 있거나 숨어 있으면 없음) */
   private companionFighters(): Npc[] {
-    return this.companions.fighters();
+    return [...this.companions.fighters(), ...this.guild.fighters()];
+  }
+
+  private guildHost(): GuildSystemHost {
+    const scene = this;
+    return {
+      scene,
+      storage: this.storage,
+      get mapId() { return scene.mapId; },
+      get hero() { return scene.player; },
+      get quests() { return scene.quests; },
+      get walkArea() { return scene.walkArea; },
+      canStand: (x, y) => scene.npcCanStand(x, y),
+      gold: () => scene.economy.gold,
+      adjustGold: delta => scene.economy.changeGold(delta),
+      giveGear: ids => scene.economyUi.giveRewards(0, [], ids),
+      callout: text => scene.hud.showCallout(text),
+      reopenMap: (map, at, hp) => {
+        scene.restartWithFade({ map, ...(at ? { at: { ...at } } : {}), ...(hp === undefined ? {} : { hp }) });
+      },
+    };
   }
 
   /** 주인공이 패링·저스트 회피로 휘청이게 한 적을 동료가 먼저 노린다. */

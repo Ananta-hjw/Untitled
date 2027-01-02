@@ -55,12 +55,49 @@ export function registerItemIcons(scene: Phaser.Scene): void {
 }
 
 /** 코드로 그리는 장신구. 원화(ui/icons.ts가 따로 싣는 그림)가 있으면 그 그림이 이기고, 이 그림은 그 파일을 못 읽었을 때의 대체 그림이다. 그 밖의 장신구는 그림이 없으면 이름 두 글자로 보인다. */
-const DRAWN_GEAR: readonly string[] = ['mercenary-crest'];
+const DRAWN_GEAR: readonly string[] = ['mercenary-crest', 'guild-bronze-crest', 'guild-mason-signet', 'guild-captain-seal'];
 
 /** 원화가 없는 아이템의 임시 그림. */
 function drawCustomIcon(ctx: CanvasRenderingContext2D, x: number, y: number, id: string): boolean {
   const cx = x + TILE / 2, cy = y + TILE / 2;
   ctx.save();
+  if (id === 'guild-bronze-crest' || id === 'guild-mason-signet' || id === 'guild-captain-seal') {
+    const outer = id === 'guild-captain-seal' ? '#e8c46a' : id === 'guild-mason-signet' ? '#8ec2d4' : '#c98a52';
+    const inner = id === 'guild-captain-seal' ? '#6c2f24' : id === 'guild-mason-signet' ? '#2c4654' : '#4b2d18';
+    ctx.fillStyle = outer;
+    ctx.strokeStyle = '#241811';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 42);
+    ctx.lineTo(cx + 34, cy - 22);
+    ctx.lineTo(cx + 26, cy + 20);
+    ctx.lineTo(cx, cy + 44);
+    ctx.lineTo(cx - 26, cy + 20);
+    ctx.lineTo(cx - 34, cy - 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = inner;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 28);
+    ctx.lineTo(cx + 20, cy - 14);
+    ctx.lineTo(cx + 15, cy + 12);
+    ctx.lineTo(cx, cy + 28);
+    ctx.lineTo(cx - 15, cy + 12);
+    ctx.lineTo(cx - 20, cy - 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#f8e6b4';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 16);
+    ctx.lineTo(cx + 8, cy);
+    ctx.lineTo(cx, cy + 16);
+    ctx.lineTo(cx - 8, cy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    return true;
+  }
   if (id === 'wildflower-bracelet') {
     // 엮은 초록 줄기 고리 + 하늘색 들꽃 세 송이
     ctx.strokeStyle = '#538a4a';

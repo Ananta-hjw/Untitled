@@ -54,7 +54,7 @@ export interface GameUiHost {
   /** 출구 안내의 문을 눌렀을 때 */
   tapDoor(door: Interactable): void;
   /** 일시정지 메뉴 가운데 장면이 정하는 것 (캐릭터 창, 보스 연습, 기억 대련, 지난 장, 마물 수첩 …) */
-  readonly pauseMenu: Pick<PauseMenuOptions, 'onCharacter' | 'practice' | 'debugWeaponRank' | 'chapters' | 'notebook' | 'rematch'>;
+  readonly pauseMenu: Pick<PauseMenuOptions, 'onCharacter' | 'practice' | 'debugWeaponRank' | 'chapters' | 'notebook' | 'rematch' | 'guild' | 'miniGameOpen'>;
 }
 
 /** 이 키들의 새 누름을 하나도 남기지 않고 비운다. 하나라도 눌렸으면 true */

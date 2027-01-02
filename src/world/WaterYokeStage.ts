@@ -1,5 +1,6 @@
 // 16장 서브 「물 한 통 반」의 화면 (규칙은 story/waterYoke.ts). 시온이 물지게를 지고 비탈을 오르고, 발밑의 고리가 겹칠 때 누른다.
 import type Phaser from 'phaser';
+import { MUD_EFFECT_ART, registerBossEffect } from '../combat/bossEffectArt';
 import { DEPTH_UI } from '../config';
 import type { StageGameHost } from '../scenes/game/GameContext';
 import { WaterYokeRun, type StepEvent } from '../story/waterYoke';
@@ -12,6 +13,7 @@ const DEPTH = DEPTH_UI + 12;
 const READY_MS = 1000;
 const END_MS = 1200;
 const SPLASH_MS = 420;
+const SPLASH_FRAMES = ['jet-splash', 'jet-spread'] as const;
 const WALK_SPEED = 150;
 const BAR = { x: -230, y: 78, w: 460, h: 16 } as const;
 const GRADES = { good: { text: '착!', color: '#a8e4ff' }, fair: { text: '찰랑', color: '#ffe9a8' }, miss: { text: '첨벙!', color: '#ff9a86' } } as const;
@@ -28,7 +30,7 @@ export class WaterYokeStage implements MiniGame {
   private readonly bars: Phaser.GameObjects.Graphics;
   private readonly status: Phaser.GameObjects.Text;
   private readonly carrier: YokeCarrier;
-  private readonly splash: Phaser.GameObjects.Graphics;
+  private readonly splashes: readonly Phaser.GameObjects.Image[];
   private readonly rings: Phaser.GameObjects.Graphics;
   private readonly length: number;
   private elapsed = -READY_MS;
@@ -56,7 +58,9 @@ export class WaterYokeStage implements MiniGame {
       .setScrollFactor(0).setDepth(DEPTH).setName('water-yoke-ui');
     this.rings = scene.add.graphics().setDepth(-40).setName('water-yoke-rings');
     this.carrier = new YokeCarrier(scene, hero.armorStage);
-    this.splash = scene.add.graphics().setName('water-yoke-splash');
+    this.splashes = registerBossEffect(scene, MUD_EFFECT_ART) ? [-1, 1].map(side =>
+      scene.add.image(0, 0, MUD_EFFECT_ART, SPLASH_FRAMES[0]).setName('water-yoke-splash')
+        .setOrigin(0.5, 0.62).setFlipX(side < 0).setVisible(false)) : [];
     hero.show(false);
     scene.input.on('pointerdown', this.press, this);
     this.host.strideHero(this.at.x, this.at.y, WALK_SPEED, 16);
@@ -70,7 +74,8 @@ export class WaterYokeStage implements MiniGame {
     this.elapsed += stepMs;
     if (input.pressed) this.beat();
     if (this.elapsed >= 0 && this.doneAt === undefined) {
-      for (const event of this.run.step(stepMs)) this.land(event);
+      const dt = Math.min(stepMs, this.elapsed);
+      for (const event of this.run.step(dt)) this.land(event);
       if (this.run.done) this.doneAt = this.elapsed;
     }
     this.at = this.along(this.run.progress);
@@ -81,7 +86,10 @@ export class WaterYokeStage implements MiniGame {
 
   destroy(): void {
     this.host.scene.input.off('pointerdown', this.press, this);
-    for (const part of [this.ui, this.rings, this.carrier, this.splash]) part.destroy();
+    for (const part of [this.ui, this.rings, this.carrier, ...this.splashes]) part.destroy();
+    if (this.doneAt === undefined && this.path[0]) {
+      this.host.strideHero(this.path[0].x, this.path[0].y, WALK_SPEED, 0);
+    }
     this.hero.show(true);
   }
 
@@ -113,7 +121,7 @@ export class WaterYokeStage implements MiniGame {
     const { run, last } = this, since = last ? this.elapsed - last.at : Infinity;
     const { x, y, w, h } = BAR, b = this.bars.clear();
     b.fillStyle(0x3a2f26).fillRoundedRect(x, y, w, h, 7).fillRoundedRect(x, y + 25, w, h - 4, 6);
-    b.fillStyle(0x6fc0ea).fillRoundedRect(x, y, Math.max(h, w * run.pails / 2), h, 7);
+    if (run.pails > 0) b.fillStyle(0x6fc0ea).fillRoundedRect(x, y, Math.max(h, w * run.pails / 2), h, 7);
     b.lineStyle(2, 0xffe9a8, 0.9).lineBetween(x + w * 0.75, y - 3, x + w * 0.75, y + h + 3);
     if (run.progress > 0.02) b.fillStyle(0x8fc48a).fillRoundedRect(x, y + 25, w * run.progress, h - 4, 6);
     const status = this.elapsed < 0 ? '물통 둘을 졌다. 하나, 둘…' : run.done ? '다 올라왔다!' : last && since < 380 ? GRADES[last.event.grade].text : `${run.pails.toFixed(1)}통`;
@@ -136,12 +144,18 @@ export class WaterYokeStage implements MiniGame {
   private drawCarrier(since: number): void {
     const { run, last } = this, { x, y } = this.at, bob = Math.abs(Math.sin(run.phase * Math.PI)) * 5;
     this.carrier.show(x, y - bob, this.elapsed < 0 || run.done ? undefined : run.steps, Math.sin(this.elapsed / 150) * (0.012 + run.swing * 0.06));
-    const g = this.splash.clear().setDepth(y + 2);
-    if (!last || last.event.spilled <= 0 || since >= SPLASH_MS) return;
+    if (!last || last.event.spilled <= 0 || since >= SPLASH_MS) {
+      for (const splash of this.splashes) splash.setVisible(false);
+      return;
+    }
     const t = since / SPLASH_MS;
-    g.fillStyle(0x9ad8f6, 1 - t);
-    for (const pail of this.carrier.pails) for (let i = 0; i < 4; i++) {
-      g.fillCircle(pail.x + pail.side * (8 + i * 9) * t * 2, pail.y - 26 * Math.sin(t * Math.PI) + 40 * t * t + i * 3, 4.5 - i * 0.6);
+    const pails = this.carrier.pails;
+    for (const [index, splash] of this.splashes.entries()) {
+      const pail = pails[index]!;
+      const width = (last.event.grade === 'miss' ? 43 : 28) * (0.76 + t * 0.4);
+      splash.setFrame(SPLASH_FRAMES[t < 0.34 ? 0 : 1]).setScale(width / splash.frame.width)
+        .setPosition(pail.x + pail.side * (4 + t * 14), pail.y - 6 - 12 * Math.sin(t * Math.PI) + 19 * t * t)
+        .setDepth(y + 2).setAlpha(1 - t ** 1.3).setVisible(true);
     }
   }
 }

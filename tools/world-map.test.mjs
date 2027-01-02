@@ -14,8 +14,8 @@ test('실내는 각 건물이 있는 마을의 지역으로 기록된다', () =>
     else if (id.startsWith('in-white-spring-')) assert.equal(region, 'white-spring-town', id);
     else if (id.startsWith('in-sunlit-')) assert.equal(region, 'sunlit-village', id);
     else if (id === 'in-graben-barracks' || id === 'graben-street') assert.equal(region, 'graben', id);
-    // 마음속 수련의 자리(mind-ring)는 어디에도 없는 곳이라 로웬으로 친다.
-    else if (id.startsWith('in-') || id === 'village-north' || id === 'mind-ring') assert.equal(region, 'village', id);
+    // 마음속 수련의 자리(mind-ring)와 별채 길드 터·토벌 터는 본편 지도 밖이라 로웬으로 친다.
+    else if (id.startsWith('in-') || id === 'village-north' || id === 'mind-ring' || id === 'guild-town' || id === 'guild-hunt') assert.equal(region, 'village', id);
     // 북쪽 유적의 안쪽 성소는 외곽 회랑과 한 칸을 쓴다.
     else if (id === 'north-ruins-sanctum') assert.equal(region, 'north-ruins', id);
     // 옛 갱도와 금 간 벽 너머의 굴은 바깥 맵과 한 칸을 쓴다.

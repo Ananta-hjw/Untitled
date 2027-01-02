@@ -218,6 +218,9 @@ export interface EncounterHost<E> {
   heroGuard?(): { readonly blocking: boolean; readonly perfect: boolean };
   /** 무손실 재시작 시 주인공 체력을 되돌린다 */
   healHero?(): void;
+  /** 별채 길드 터 동행 토벌 결과 처리 (승리 시 보상 지급, 패배 시 무손실) 및 복귀 */
+  finishGuildHunt?(won: boolean): string;
+  returnToGuildTown?(): void;
 }
 
 /** 적이 아닌 것이 주인공을 칠 때 */

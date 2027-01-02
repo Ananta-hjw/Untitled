@@ -39,8 +39,8 @@ export class StageGame {
     restoreScreenUi(this.hidden);
     this.hidden = [];
     host.clearAttackInput();
-    host.resume();
     host.refreshQuests();
     after?.();
+    host.resume();
   }
 }

@@ -98,6 +98,13 @@ export class NightBellStage {
     }
   }
 
+  destroy(): void {
+    this.haze.destroy();
+    this.rings.destroy();
+    this.fog?.destroy();
+    for (const ripple of this.ripples) ripple.destroy();
+  }
+
   private drawBell(elapsed: number): void {
     this.haze.clear();
     this.rings.clear();

@@ -554,6 +554,11 @@ export class Npc extends Phaser.GameObjects.Container {
     this.showFrame(this.walk.idlePose, true);
   }
 
+  /** 길드 단원 성장·시설 배율을 체력에 반영한다. */
+  scaleCombatHp(scale: number): void {
+    this.fighter?.scaleMaxHp(scale);
+  }
+
   /** 동료: 지금 싸울 상대가 있는지(싸우는 동작 중이거나 노릴 적이 가까이 있다) */
   get fighting(): boolean { return !!this.fighter && this.fighter.pose !== 'guard'; }
 

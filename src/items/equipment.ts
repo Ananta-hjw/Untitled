@@ -125,9 +125,14 @@ export function slotDisplayName(slot: EnhanceSlotId, enhance: number, rank: numb
  */
 export function slotIconId(slot: EnhanceSlotId, rank: number, armorSet = 0): string {
   const r = appearanceStage(rank);
-  if (slot === 'weapon') return r === 0 ? 'wooden-sword' : r === 1 ? 'iron-sword' : 'tempered-sword';
+  if (slot === 'weapon') {
+    if (r === 5) return 'radiant-sword';
+    return r === 0 ? 'wooden-sword' : r === 1 ? 'iron-sword' : 'tempered-sword';
+  }
   if (slot === 'body') {
-    return ({ 0: 'worn-tunic', 1: 'leather-armor', 3: 'scale-armor' } as Record<number, string>)[appearanceStage(armorSet)] ?? 'travel-cloak';
+    const stage = appearanceStage(armorSet);
+    if (stage === 5) return 'radiant-armor';
+    return stage === 0 ? 'worn-tunic' : stage === 1 ? 'leather-armor' : 'scale-armor';
   }
   if (slot === 'head') return r >= 3 ? 'bronze-helm' : 'cloth-hood';
   if (slot === 'hands') return r >= 1 ? 'bronze-bracers' : 'leather-gloves';
@@ -281,7 +286,9 @@ export type GearId =
   // 메트로배니아 숨은 구역 고유 장신구 (팔 수 없다)
   | 'stream-pebble-charm' | 'old-ferry-seal' | 'void-iron-ring'
   | 'origin-echo-pendant' | 'twin-seal-band'
-  | 'hourglass-charm' | 'stasis-crest';
+  | 'hourglass-charm' | 'stasis-crest'
+  // 별채 길드 터 전용 장신구 (팔 수 없다)
+  | 'guild-bronze-crest' | 'guild-mason-signet' | 'guild-captain-seal';
 
 export interface GearPassive {
   /** 캐릭터 창·상점에 표시할 한 줄 설명 */
@@ -384,6 +391,10 @@ export const GEAR: Record<GearId, GearDef> = {
   'twin-seal-band': { id: 'twin-seal-band', name: '이중 봉인 팔찌', description: '바위 고원 절벽 속 단련실에서 거둔 팔찌. 밝은 고리와 어두운 고리가 엮여 굳건한 버팀을 준다.', kind: 'accessory', stats: { str: 12, def: 10, vit: 10 }, passive: { label: '물약 회복량 +25 HP', flaskHealBonus: 25 }, sellPrice: 0 },
   'hourglass-charm': { id: 'hourglass-charm', name: '모래시계 부적', description: '버들밭 시간봉인 석실에서 찾은 작은 유리 모래시계. 모래가 아주 천천히 떨어져 찰나의 틈을 읽게 해 준다.', kind: 'accessory', stats: { str: 10, dex: 13, vit: 8 }, passive: { label: '저스트 회피 감속 +0.2초', justDodgeSlowBonusMs: 200 }, sellPrice: 0 },
   'stasis-crest': { id: 'stasis-crest', name: '정지된 찰나의 문장', description: '고대 시간 무기고를 지키던 수호자 너머에서 얻은 청은 문장. 흔들림 없는 호흡과 날카로운 반격을 이끌어 낸다.', kind: 'accessory', stats: { str: 14, dex: 13, def: 10, vit: 10 }, passive: { label: '발도 반격 피해 +18%', riposteDamageBonus: 0.18 }, sellPrice: 0 },
+  // 별채 길드 터 전용 장신구 (팔 수 없다)
+  'guild-bronze-crest': { id: 'guild-bronze-crest', name: '길드 동빛 문장', description: '단원들과 함께 첫 늑대 무리를 쫓아낸 증표. 굳센 방패처럼 태세 붕괴를 노리게 돕는다.', kind: 'accessory', stats: { str: 6, def: 6, vit: 5 }, passive: { label: '태세 붕괴 피해 +15%', staggerDamageBonus: 0.15 }, sellPrice: 0 },
+  'guild-mason-signet': { id: 'guild-mason-signet', name: '별채 석공의 인장', description: '유적 석상을 함께 쓰러뜨린 기념 인장. 다친 숨을 고르는 데 든든한 온기가 밴다.', kind: 'accessory', stats: { def: 9, vit: 8 }, passive: { label: '내상 회복 효율 +25%', rallyRecoverBonus: 0.25 }, sellPrice: 0 },
+  'guild-captain-seal': { id: 'guild-captain-seal', name: '길드 대장의 인장', description: '별채 길드 최상급 토벌을 마친 이의 인장. 단원들의 믿음이 깃들어 칼끝이 흔들리지 않는다.', kind: 'accessory', stats: { str: 10, dex: 9, def: 8, vit: 8 }, passive: { label: '정밀 패링 여유 +20ms', parryWindowBonusMs: 20 }, sellPrice: 0 },
 };
 
 /** 착용 중인 장신구 2칸의 고유 패시브를 모두 합산한다. */

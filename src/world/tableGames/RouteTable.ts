@@ -31,7 +31,11 @@ export class RouteTable extends TableGame {
       const { x, y } = at(id);
       this.button(name, x, y, 118, 48, () => this.go(id));
     }
-    this.button('다시 짜기', 0, TABLE.height / 2 - 40, 180, 50, () => { this.route.reset(); this.draw(); });
+    this.button('다시 짜기', 0, TABLE.height / 2 - 40, 180, 50, () => {
+      this.route.reset();
+      this.note('청사에서 떠나 여섯 집을 한 번씩만 지나는 차례를 누른다');
+      this.draw();
+    });
     this.draw();
   }
 

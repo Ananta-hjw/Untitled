@@ -34,6 +34,7 @@ import { FRESH_PRESSURE, bossLunge, bossMovesFor, bossStrikeHit, hasBossString, 
   type BossMoveSet, type BossStrike, type BossStrikeTheme, type PressureState, type StrikePose } from './bossMoves';
 import { footworkId, footworkSpeed, footworkStep, nextFootwork, SLIDE_TURNS, startFootwork, turnVector, type Footwork, type FootworkId } from './bossFootwork';
 import { MobStrikeFx } from './MobStrikeFx';
+import { EarlyMonsterStrike } from './EarlyMonsterStrike';
 import { FRESH_HIT_COUNTER, FROST_WOLF, MOLE_ESCAPE, MOSS_STATUE, ROCK_SHELL, SHOAL_GLIDER, SHOAL_TOAD, SNAIL_SHELL, SNAIL_TRAIL, WATER_MAGPIE,
   airDropOf, featherFanDirections, flankChaseGoal, insideMobEllipse, isMidLateMob, mobStrikeTheme, recordCounterHit, statueWakes, wantsToadHop, wantsAirDrop, wantsWolfPounce,
   type HitCounterState } from './mobPatterns';
@@ -151,6 +152,7 @@ export class Enemy {
   private telegraphG?: Phaser.GameObjects.Graphics;
   private telegraphDirty = false;
   private earlySlashG?: Phaser.GameObjects.Graphics;
+  private readonly earlyStrike?: EarlyMonsterStrike;
   private earlySlashDirty = false;
   private readonly earlySlashPoly: Array<{ x: number; y: number }> = Array.from({ length: 18 }, () => ({ x: 0, y: 0 }));
   private readonly mobFx?: MobStrikeFx;
@@ -294,6 +296,7 @@ export class Enemy {
     this.boss = boss;
     this.midBoss = midBoss;
     this.kind = monsterKind(key);
+    if (!boss && !midBoss) this.earlyStrike = EarlyMonsterStrike.create(scene, this.kind);
     const skilled = skilledBossId(boss, midBoss, this.kind);
     this.skilled = skilled;
     const look = bossLook(skilled);
@@ -1585,6 +1588,7 @@ export class Enemy {
     this.telegraphG?.destroy();
     this.telegraphG = undefined;
     this.earlySlashG?.destroy();
+    this.earlyStrike?.destroy();
     this.earlySlashG = undefined;
     this.burrowMark?.destroy();
     this.burrowMark = undefined;
@@ -1713,6 +1717,7 @@ export class Enemy {
     if (this.telegraphDirty) { this.telegraphG?.clear(); this.telegraphDirty = false; }
     if (this.earlySlashDirty) { this.earlySlashG?.clear(); this.earlySlashDirty = false; }
     this.character.sprite.setPosition(0, 0).setScale(1);
+    this.earlyStrike?.hide();
     if (this.character.sprite instanceof MonsterSprite) this.character.sprite.endStrike();
   }
 
@@ -2391,6 +2396,7 @@ export class Enemy {
     const c = this.character;
     if (this.telegraphDirty) { this.telegraphG?.clear(); this.telegraphDirty = false; }
     if (this.earlySlashDirty) { this.earlySlashG?.clear(); this.earlySlashDirty = false; }
+    this.earlyStrike?.hide();
     const blink = 0.5 + 0.5 * Math.sin(time / 48);
 
     // 1) 돌진형(집행자 포함): 준비 중 바닥에 돌진 경로 띠와 방향선을 선명히 표시한다.
@@ -2442,11 +2448,15 @@ export class Enemy {
       const after = elapsed - windupMs;
       const span = strikeMs + returnMs * 0.65;
       if (after >= span) return;
+      const t = after / Math.max(1, span);
+      if (this.earlyStrike) {
+        this.earlyStrike.draw(c, this.aim, this.stats.height, t);
+        return;
+      }
       const sg = this.earlySlashG ??= this.scene.add.graphics().setName('enemy-early-fx');
       this.earlySlashDirty = true;
       const d = Math.round(c.y) + 2;
       if (sg.depth !== d) sg.setDepth(d);
-      const t = after / Math.max(1, span);
       const swing = Math.min(1, t / 0.38);
       const fade = t < 0.38 ? 1 : 1 - (t - 0.38) / 0.62;
       const base = Math.atan2(this.aim.y, this.aim.x);

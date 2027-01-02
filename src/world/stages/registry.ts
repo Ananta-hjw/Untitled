@@ -50,6 +50,7 @@ import { LANTERN_MAKERS_LEAVE, LANTERN_TWIGS } from './threeLanterns';
 import { NORTH_RUINS_STAGE, NORTH_VILLAGE_GATE } from './northRuins';
 import { NORTH_SANCTUM_STAGE } from './northSanctum';
 import { MIND_RING_STAGE } from './mindRing';
+import { GUILD_TOWN_STAGE } from './guildTown';
 import { PIE_BESIDE_RUAN_STAGE, PIE_CHASE, PIE_KITCHEN } from './pumpkinPie';
 import { WAREHOUSE_STEALTH, WAREHOUSE_WORKER_ART } from './warehouse';
 import { ARIN_POT_STAGE, ARIN_SCAR_STAGE, PILGRIM_ROAD_GATE, WILLOW_DOCK_STORY, WILLOW_STORE_STAGE } from './willowVillage';
@@ -70,6 +71,7 @@ export const MAP_STAGES: StageRegistry = {
   'west-forest': [FOREST_VOICE_STAGE, DEAD_END_STAGE],
   'east-stream': [EAST_PASS_GATE, LANTERN_TWIGS],
   'mind-ring': [MIND_RING_STAGE],
+  'guild-town': [GUILD_TOWN_STAGE],
   // 7장 「북쪽 유적의 문」
   'north-ruins-outer': [NORTH_RUINS_STAGE],
   // 8장 「천 년을 지킨 자」

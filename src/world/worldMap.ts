@@ -139,6 +139,7 @@ export function regionOf(mapId: MapId): RegionId {
   const cave = HIDDEN_CAVES.find(c => c.id === mapId);
   if (cave) return regionOf(cave.outside.map);
   if (mapId === 'north-ruins-sanctum') return 'north-ruins'; // 외곽 회랑의 돌문 안
+  if (mapId === 'guild-town' || mapId === 'guild-hunt') return 'village';
   return REGIONS.find((r) => r.mapId === mapId)?.id ?? 'village';
 }
 

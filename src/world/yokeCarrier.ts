@@ -42,9 +42,12 @@ export class YokeCarrier {
   /** 지금 그림에서 앞뒤 물통의 물이 있는 자리 */
   get pails(): readonly { readonly x: number; readonly y: number; readonly side: -1 | 1 }[] {
     const { image } = this, { footX, footY, waterX, waterY } = poses[this.pose];
-    const y = image.y + (waterY - footY) * image.scaleY;
     // 뒤쪽 물통은 원화의 왼쪽 끝에서 앞쪽 물통이 오른쪽 끝에서 떨어진 만큼 안쪽에 있다.
-    return [{ x: image.x + (image.width - waterX - footX) * image.scaleX, y, side: -1 }, { x: image.x + (waterX - footX) * image.scaleX, y, side: 1 }];
+    const offsetY = (waterY - footY) * image.scaleY, sin = Math.sin(image.rotation), cos = Math.cos(image.rotation);
+    return ([-1, 1] as const).map(side => {
+      const offsetX = ((side < 0 ? image.width - waterX : waterX) - footX) * image.scaleX;
+      return { x: image.x + offsetX * cos - offsetY * sin, y: image.y + offsetX * sin + offsetY * cos, side };
+    });
   }
 
   destroy(): void { this.image.destroy(); }

@@ -77,6 +77,8 @@ export const AREA_LEVELS: Partial<Record<MapId, LevelRange>> = {
   'willow-time-vault': { min: 51, max: 52 },
   'lily-time-sanctum': { min: 52, max: 53 },
   'camp-time-armory': { min: 53, max: 54 },
+  // 별채 길드 터 동행 토벌 (각 의뢰가 자체 레벨을 지정)
+  'guild-hunt': { min: 15, max: 32 },
 };
 
 /** 3장 메인 3 연못골의 보스 시들지 않는 정원지기 */

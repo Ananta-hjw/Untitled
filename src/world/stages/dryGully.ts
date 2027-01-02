@@ -71,6 +71,10 @@ class DryGully implements DryGullyStage {
 
   sync(quests: QuestState): void { this.show(quests); }
 
+  exitBlock(_exit: unknown, quests: QuestState): string | undefined {
+    return slopeActive(quests) ? '비탈 위에서 짐승들이 몰려온다. 끝까지 버티자.' : undefined;
+  }
+
   update(now: number, dt: number): void { this.follow?.update(now, dt * 1000); }
 
   /** 파쇄 일격이 바위 뿌리를 깎아 턱을 세운다: 구르미가 부딪힌다 */
@@ -129,7 +133,7 @@ class HerdFollow {
     switch (this.phase) {
       case 'meet': return this.meet();
       case 'follow':
-        if (this.view?.caught) return;
+        if (!this.view || this.view.caught) return;
         this.march();
         this.noteShelter();
         if (this.tail.arrived) {
@@ -142,8 +146,8 @@ class HerdFollow {
   }
 
   destroy(): void {
-    this.view?.destroy();
-    this.body.destroy();
+    if (this.view) this.view.destroy();
+    else this.body.destroy();
     for (const beast of this.herd) beast.destroy();
     this.climbers.destroy();
   }
@@ -177,17 +181,17 @@ class HerdFollow {
     this.tail = new Sneaker(followPathFrom(this.shelter), FOLLOW.sight);
     this.path = [...followPathFrom(this.shelter), CLIMB_TO];
     this.body.strideTo(this.tail.x, this.tail.y);
-    this.march();
+    this.march(true);
     this.ctx.placeHero(retryPoint(this.shelter));
     this.ctx.scene.cameras.main.fadeIn(350);
     this.startWatching();
   }
 
   /** 앞서 가는 놈들은 꼬리보다 정해진 만큼 앞에 선다 */
-  private march(): void {
+  private march(force = false): void {
     this.herd.forEach((beast, i) => {
       const { ahead, aside } = FOLLOW.herd[i]!, { at, share } = this.placeOf(ahead, aside);
-      if (this.tail.walking || this.phase !== 'follow') beast.strideTo(at.x, at.y);
+      if (force || this.tail.walking || this.phase !== 'follow') beast.strideTo(at.x, at.y);
       beast.setAlpha(this.climbers.show(i, at, share) ? 0 : 1);
     });
   }
