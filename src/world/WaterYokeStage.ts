@@ -74,7 +74,8 @@ export class WaterYokeStage implements MiniGame {
     this.elapsed += stepMs;
     if (input.pressed) this.beat();
     if (this.elapsed >= 0 && this.doneAt === undefined) {
-      for (const event of this.run.step(stepMs)) this.land(event);
+      const dt = Math.min(stepMs, this.elapsed);
+      for (const event of this.run.step(dt)) this.land(event);
       if (this.run.done) this.doneAt = this.elapsed;
     }
     this.at = this.along(this.run.progress);
@@ -86,6 +87,9 @@ export class WaterYokeStage implements MiniGame {
   destroy(): void {
     this.host.scene.input.off('pointerdown', this.press, this);
     for (const part of [this.ui, this.rings, this.carrier, ...this.splashes]) part.destroy();
+    if (this.doneAt === undefined && this.path[0]) {
+      this.host.strideHero(this.path[0].x, this.path[0].y, WALK_SPEED, 0);
+    }
     this.hero.show(true);
   }
 
@@ -117,7 +121,7 @@ export class WaterYokeStage implements MiniGame {
     const { run, last } = this, since = last ? this.elapsed - last.at : Infinity;
     const { x, y, w, h } = BAR, b = this.bars.clear();
     b.fillStyle(0x3a2f26).fillRoundedRect(x, y, w, h, 7).fillRoundedRect(x, y + 25, w, h - 4, 6);
-    b.fillStyle(0x6fc0ea).fillRoundedRect(x, y, Math.max(h, w * run.pails / 2), h, 7);
+    if (run.pails > 0) b.fillStyle(0x6fc0ea).fillRoundedRect(x, y, Math.max(h, w * run.pails / 2), h, 7);
     b.lineStyle(2, 0xffe9a8, 0.9).lineBetween(x + w * 0.75, y - 3, x + w * 0.75, y + h + 3);
     if (run.progress > 0.02) b.fillStyle(0x8fc48a).fillRoundedRect(x, y + 25, w * run.progress, h - 4, 6);
     const status = this.elapsed < 0 ? '물통 둘을 졌다. 하나, 둘…' : run.done ? '다 올라왔다!' : last && since < 380 ? GRADES[last.event.grade].text : `${run.pails.toFixed(1)}통`;

@@ -19,7 +19,7 @@ const INK = '#5b3222';
 const PAPERS = [
   { name: '첫 장 · 「맑음. 참새 셋.」', dots: '점은 꽃이 시든 날', turns: 0, flipped: false },
   { name: '둘째 장 · 「흐림. 참새 셋.」', dots: '점은 창문 끈이 다시 묶인 날', turns: 1, flipped: false },
-  { name: '셋째 장 · 「바람. 참새 셋.」', dots: '점은 몸이 편했던 날', turns: 3, flipped: true },
+  { name: '셋째 장 · 「바람. 참새 셋.」', dots: '점은 반점이 번지지 않고 몸이 편했던 날', turns: 3, flipped: true },
 ] as const;
 /** 원화에 이미 찍힌 점 하나: 달력은 코드로 찍으므로 지운다 */
 const SPARE_DOT = { x: 80, y: 260, size: 24 } as const;

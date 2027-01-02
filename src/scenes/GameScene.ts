@@ -1066,7 +1066,13 @@ export class GameScene extends Phaser.Scene {
     // A rest shot owns the render clock while the game and inputs are frozen.
     if (this.transitions.update(step)) return;
     if (this.miniGame && !this.dialogue.isOpen) {
-      if (this.pauseKeys.some(key => Phaser.Input.Keyboard.JustDown(key))) this.onBackButton();
+      const pauseHit = this.pauseKeys.some(key => Phaser.Input.Keyboard.JustDown(key));
+      const notebook = this.panels?.notebook.made;
+      if (notebook?.isOpen) {
+        if (pauseHit) notebook.close();
+        return;
+      }
+      if (pauseHit) this.onBackButton();
       if (this.panels?.pause.made?.isOpen) return;
       frameRate.fps = PLAY_FPS;
       const pressed = this.attackKeys.map(key => Phaser.Input.Keyboard.JustDown(key)).some(Boolean);
@@ -1367,6 +1373,11 @@ export class GameScene extends Phaser.Scene {
     if (!enemy.character.alive || enemy.untouchable) return;
     const c = enemy.character, distance = Math.hypot(c.x-npc.x, c.y-npc.y) || 1;
     const dx = (c.x-npc.x)/distance, dy = (c.y-npc.y)/distance;
+    const scripted = enemy.scriptedContact(npc.x, npc.y, false, { x: c.x, y: c.y - 65, time });
+    if (scripted?.blocked) {
+      if (scripted.popup) this.feedback.popup(c.x, c.y - 135, scripted.popup, scripted.color ?? '#bfe8ff');
+      return;
+    }
     const taken = monsterDamageTaken(Math.round(damage * staggerDamageMultiplier(enemy.stagger) * (enemy.damageTakenScale ?? 1)), enemy.stats.defense);
     const died = c.hurt(taken);
     this.feedback.damage(c.x, c.y-95, taken, '#bfe9ff', 26);
@@ -1750,7 +1761,11 @@ export class GameScene extends Phaser.Scene {
       turnTo: (at, map, caption) => this.transitionToMorning(at, map, caption),
       speak: (lines, done) => { if (!this.bossRematch.returning) this.speak(lines, done); },
       groundHit: hit => this.groundHit(hit),
-      placeHero: at => { this.player.x = at.x; this.player.y = at.y; },
+      placeHero: at => {
+        this.dodge.stop();
+        this.player.setDodging(false);
+        this.player.placeAt(at.x, at.y);
+      },
       sound: cue => {
         if (cue === 'heavy') this.combatAudio.playHeavyImpact(true);
         else if (cue === 'frost-crack') this.combatAudio.playFrostCrack();
@@ -1776,6 +1791,7 @@ export class GameScene extends Phaser.Scene {
         this.player.endAttack();
         this.heroHurt.clearInternal();
         this.heroHurt.cleanse();
+        this.mobGroundZones?.clear(this.walkArea.obstacles);
         this.drawHud();
       },
       hurtCompanionIn: (inside, source, damage) => {
@@ -2488,6 +2504,7 @@ export class GameScene extends Phaser.Scene {
         this.enterDoor(door);
       },
       pauseMenu: {
+        miniGameOpen: () => !!this.miniGame,
         onCharacter: tab => this.openCharacterPanel(tab, false, true),
         chapters: {
           list: () => this.transitions.replayableChapters(),

@@ -163,12 +163,21 @@ export const STREET_ERRANDS_STAGE: StageDefinition = {
     map.setVisible(routeStep(ctx.quests) === 0);
     return {
       sync,
-      choice: spotId => spotId !== RAZEN_PRICE_ID ? undefined : {
-        title: RAZEN_PRICE_TEXT.title, hint: RAZEN_PRICE_TEXT.hint,
-        options: [
-          { label: RAZEN_PRICE_TEXT.pay, choose: () => ctx.spend(RAZEN_PRICE) ? { lines: RAZEN_PRICE_TEXT.paid, records: 'razen-price' as const } : { lines: RAZEN_PRICE_TEXT.short } },
-          { label: RAZEN_PRICE_TEXT.tell, choose: () => ({ lines: RAZEN_PRICE_TEXT.told, records: 'razen-price' as const }) },
-        ],
+      choice: spotId => {
+        if (spotId !== RAZEN_PRICE_ID) return undefined;
+        const tellOption = { label: RAZEN_PRICE_TEXT.tell, choose: () => ({ lines: RAZEN_PRICE_TEXT.told, records: 'razen-price' as const }) };
+        return {
+          title: RAZEN_PRICE_TEXT.title, hint: RAZEN_PRICE_TEXT.hint,
+          options: [
+            {
+              label: RAZEN_PRICE_TEXT.pay,
+              choose: () => ctx.spend(RAZEN_PRICE)
+                ? { lines: RAZEN_PRICE_TEXT.paid, records: 'razen-price' as const }
+                : { next: { title: RAZEN_PRICE_TEXT.title, hint: RAZEN_PRICE_TEXT.short[0]?.text ?? RAZEN_PRICE_TEXT.hint, options: [tellOption] } },
+            },
+            tellOption,
+          ],
+        };
       },
       playAt(spotId) {
         if (spotId !== 'story-faster-route') return false;

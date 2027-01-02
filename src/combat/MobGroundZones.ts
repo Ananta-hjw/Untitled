@@ -198,10 +198,14 @@ export class MobGroundZones {
     for (let i = zones.length; i < pool.length; i++) pool[i]!.setVisible(false);
   }
 
-  clear(): void {
+  clear(obstacles?: Obstacle[]): void {
     this.stoneImpacts?.clear();
     this.slicks = [];
     this.gravities = [];
+    if (obstacles && this.stones.stones.length > 0) {
+      this.stones.clear(obstacles);
+      this.hadStones = true;
+    }
     this.g.clear();
     for (const pool of Object.values(this.decals)) for (const decal of pool) decal.setVisible(false);
   }

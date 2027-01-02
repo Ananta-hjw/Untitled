@@ -127,7 +127,8 @@ export function slotIconId(slot: EnhanceSlotId, rank: number, armorSet = 0): str
   const r = appearanceStage(rank);
   if (slot === 'weapon') return r === 0 ? 'wooden-sword' : r === 1 ? 'iron-sword' : 'tempered-sword';
   if (slot === 'body') {
-    return ({ 0: 'worn-tunic', 1: 'leather-armor', 3: 'scale-armor' } as Record<number, string>)[appearanceStage(armorSet)] ?? 'travel-cloak';
+    const stage = appearanceStage(armorSet);
+    return stage === 0 ? 'worn-tunic' : stage === 1 ? 'leather-armor' : 'scale-armor';
   }
   if (slot === 'head') return r >= 3 ? 'bronze-helm' : 'cloth-hood';
   if (slot === 'hands') return r >= 1 ? 'bronze-bracers' : 'leather-gloves';

@@ -80,6 +80,7 @@ export const CHAPTER_CARD_TIMING = {
 export class ChapterCardStage {
   private readonly veil: Phaser.GameObjects.Rectangle;
   private art?: Phaser.GameObjects.Image;
+  private loadingArt?: { readonly event: string; readonly listener: () => void };
   /** 그림이 깔린 때(카드 시계). 여기서부터 떠오른다 */
   private artFrom = 0;
   private readonly bars: Phaser.GameObjects.Graphics;
@@ -218,14 +219,24 @@ export class ChapterCardStage {
     const source = CARD_ART[card.id];
     if (!source) return;
     const { scene } = this, { key, url } = source;
+    this.clearArtLoad();
     const place = () => {
+      this.loadingArt = undefined;
       if (this.done || this.card !== card) return;
       this.artFrom = this.elapsed;
       this.art = scene.add.image(0, 0, key).setName('chapter-card-art').setScrollFactor(0).setDepth(DEPTH + 0.5).setAlpha(0);
     };
     if (scene.textures.exists(key)) return place();
-    scene.load.once(`filecomplete-image-${key}`, place);
+    const event = `filecomplete-image-${key}`;
+    this.loadingArt = { event, listener: place };
+    scene.load.once(event, place);
     scene.load.image(key, url).start();
+  }
+
+  private clearArtLoad(): void {
+    if (!this.loadingArt) return;
+    this.scene.load.off(this.loadingArt.event, this.loadingArt.listener);
+    this.loadingArt = undefined;
   }
 
   private fade(at: number): number {
@@ -282,6 +293,7 @@ export class ChapterCardStage {
   private destroy(): void {
     if (this.done) return;
     this.done = true;
+    this.clearArtLoad();
     this.scene.input.keyboard?.off('keydown', this.onKey);
     this.art?.destroy();
     for (const object of [this.veil, this.bars, this.rule, this.heading, this.title, this.hint, ...this.lines, ...this.labels, ...this.values]) object.destroy();

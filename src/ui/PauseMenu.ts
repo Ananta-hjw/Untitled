@@ -28,6 +28,8 @@ export interface PauseMenuOptions {
   notebook?: NotebookMenuOptions;
   /** 기억 속의 대련: 쓰러뜨린 보스를 기록·랭크·무피격 배지 도전으로 다시 겨룬다 (story/bossRematch.ts) */
   rematch?: RematchMenuOptions;
+  /** 미니게임(물지게·탁자 놀이 등) 진행 중인지: 참이면 장 다시 보기·연습·대련 진입을 숨긴다. */
+  miniGameOpen?: () => boolean;
 }
 
 export interface RematchMenuOptions {
@@ -317,11 +319,12 @@ export class PauseMenu {
     const practicePages = Math.max(1, Math.ceil(this.practiceChoices.length / PAGE_SLOTS));
     this.practicePage = Math.max(0, Math.min(practicePages - 1, this.practicePage));
     const pStart = this.practicePage * PAGE_SLOTS, pEnd = pStart + PAGE_SLOTS;
+    const inMiniGame = !!this.options.miniGameOpen?.();
     this.chapterNote.setVisible(chapters);
     this.rematchNote.setVisible(rematch);
-    this.chaptersButton.setVisible(main && !!this.options.chapters);
+    this.chaptersButton.setVisible(main && !inMiniGame && !!this.options.chapters);
     this.notebookButton.setVisible(main && !!this.options.notebook?.owned());
-    this.rematchButton.setVisible(main && allRematches.length > 0);
+    this.rematchButton.setVisible(main && !inMiniGame && allRematches.length > 0);
     const practicing = !!this.options.practice?.active();
     this.shade.setVisible(open);
     this.panel.setVisible(open);
@@ -332,7 +335,7 @@ export class PauseMenu {
     this.stressButton.setVisible(main && !!this.options.stressLabel && !!this.options.onStress);
     this.exitButton.setVisible(main && this.options.canExit);
     this.backButton.setVisible(settings || exit || practice || chapters || rematch);
-    this.practiceButton.setVisible(settings && !!this.options.practice);
+    this.practiceButton.setVisible(settings && !inMiniGame && !!this.options.practice);
     this.practiceEndButton.setVisible((main || practice || rematch) && practicing);
     this.practiceNote.setVisible(practice);
     this.practiceChoices.forEach((choice, i) => choice.button.setVisible(practice && i >= pStart && i < pEnd));

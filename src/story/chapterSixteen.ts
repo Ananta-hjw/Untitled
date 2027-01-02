@@ -341,6 +341,7 @@ export function chapterSixteenDialogue(npc: NpcId, state: QuestState): DialogueL
     case 'iris': return [iris('밥 먹었어? …아니, 진짜로 묻는 거야.')];
     case 'kairen':
       return [say(npc, '카이렌', gully !== undefined ? '밤 순찰은 이리스 경과 시온 님 조입니다. 벽 밑의 밤은 깁니다. 불을 꺼뜨리지 마십시오.'
+        : lines !== undefined ? '종탑 거리의 라젠을 만나고 오십시오. 무리 소식이 있다면 반드시 짚어 두어야 합니다.'
         : '하얀 샘에서 편지가 왔다고 들었습니다. 좋은 소식이기를 바랍니다.')];
     case 'razen':
       if (lines === undefined) return undefined;
