@@ -125,9 +125,13 @@ export function slotDisplayName(slot: EnhanceSlotId, enhance: number, rank: numb
  */
 export function slotIconId(slot: EnhanceSlotId, rank: number, armorSet = 0): string {
   const r = appearanceStage(rank);
-  if (slot === 'weapon') return r === 0 ? 'wooden-sword' : r === 1 ? 'iron-sword' : 'tempered-sword';
+  if (slot === 'weapon') {
+    if (r === 5) return 'radiant-sword';
+    return r === 0 ? 'wooden-sword' : r === 1 ? 'iron-sword' : 'tempered-sword';
+  }
   if (slot === 'body') {
     const stage = appearanceStage(armorSet);
+    if (stage === 5) return 'radiant-armor';
     return stage === 0 ? 'worn-tunic' : stage === 1 ? 'leather-armor' : 'scale-armor';
   }
   if (slot === 'head') return r >= 3 ? 'bronze-helm' : 'cloth-hood';

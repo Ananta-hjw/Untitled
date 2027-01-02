@@ -73,7 +73,9 @@ test('외형은 승급 1·3·5단계에서만 바뀐다', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5].map(appearanceStage), [0, 1, 1, 3, 3, 5]);
   assert.deepEqual([0, 1, 2, 3, 4, 5].map(nextAppearanceRank), [1, 3, 3, 5, 5, null]);
   assert.deepEqual([0, 1, 2, 3, 4, 5].map(r => slotIconId('weapon', r)),
-    ['wooden-sword', 'iron-sword', 'iron-sword', 'tempered-sword', 'tempered-sword', 'tempered-sword']);
+    ['wooden-sword', 'iron-sword', 'iron-sword', 'tempered-sword', 'tempered-sword', 'radiant-sword']);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(set => slotIconId('body', 5, set)),
+    ['worn-tunic', 'leather-armor', 'leather-armor', 'scale-armor', 'scale-armor', 'radiant-armor']);
   assert.match(weaponAppearanceLabel(2), /도란의 검/, '2단계는 도란의 검 외형 그대로');
   assert.match(weaponAppearanceLabel(3), /3단계 진화 \(벼린 강철검\)/);
   assert.match(weaponAppearanceLabel(5), /5단계 진화 \(성광의 검\)/);
