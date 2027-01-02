@@ -1,4 +1,4 @@
-import { paintTemperedScabbard } from './temperedScabbard.ts';
+import { paintScabbard } from './temperedScabbard.ts';
 import { paintArmorMaterials, paintBakedWeapon, type ArmorPalette } from './armorMaterials.ts';
 import type { WeaponId } from './weaponPose.ts';
 
@@ -31,8 +31,11 @@ export function paintArmorFrame(pen: PaintPen, { frames, palette, tint, grounded
   // 몸 그림 안에 든 손 덮개는 몸과 함께 이미 칠해졌다.
   if (detail && frames.some(f => !f.detail && x >= f.x && y >= f.y && x + w <= f.x + f.w && y + h <= f.y + f.h)) return;
   const pixels = pen.getImageData(x, y, w, h);
+  // 원본에서 금속을 찾아야 은백색 갑주가 검이나 칼집으로 잘못 분류되지 않는다.
+  const source = tint && palette && (palette === 'radiant-plate' || tint === 'radiant-sword')
+    ? pixels.data.slice() : pixels.data;
   if (palette) paintArmorMaterials(pixels.data, w, h, palette, detail, grounded);
-  if (tint === 'tempered-sword') paintTemperedScabbard(pixels.data, w, h, name);
-  if (tint && bakedWeapon && blade) paintBakedWeapon(pixels.data, w, h, tint, blade, name.endsWith('-3'));
+  if (tint === 'tempered-sword' || tint === 'radiant-sword') paintScabbard(pixels.data, w, h, name, tint, source);
+  if (tint && bakedWeapon && blade) paintBakedWeapon(pixels.data, w, h, tint, blade, name.endsWith('-3'), source);
   pen.putImageData(pixels, x, y);
 }

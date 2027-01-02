@@ -199,6 +199,46 @@
       "originX": 0.5,
       "originY": 0.76953125,
       "bladeLength": 167.578125
+    },
+    {
+      "name": "radiant-sword-down",
+      "x": 954,
+      "y": 4,
+      "w": 96,
+      "h": 220,
+      "originX": 0.5,
+      "originY": 0.23046875,
+      "bladeLength": 167.578125
+    },
+    {
+      "name": "radiant-sword-down-grip",
+      "x": 954,
+      "y": 228,
+      "w": 96,
+      "h": 220,
+      "originX": 0.5,
+      "originY": 0.23046875,
+      "bladeLength": 167.578125
+    },
+    {
+      "name": "radiant-sword-up",
+      "x": 1054,
+      "y": 4,
+      "w": 96,
+      "h": 220,
+      "originX": 0.5,
+      "originY": 0.76953125,
+      "bladeLength": 167.578125
+    },
+    {
+      "name": "radiant-sword-up-grip",
+      "x": 1054,
+      "y": 228,
+      "w": 96,
+      "h": 220,
+      "originX": 0.5,
+      "originY": 0.76953125,
+      "bladeLength": 167.578125
     }
   ]
 }

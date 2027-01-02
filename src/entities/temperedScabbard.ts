@@ -36,12 +36,14 @@ const BACK_SHEATHS: Readonly<Record<string, Segment>> = {
   'run-up-5': [74, 99, 32, 131],
 };
 
-export function paintTemperedScabbard(pixels: Uint8ClampedArray, width: number, height: number, frame: string): void {
+export function paintScabbard(pixels: Uint8ClampedArray, width: number, height: number, frame: string,
+  weapon: 'tempered-sword' | 'radiant-sword', source = pixels): void {
   const segment = BACK_SHEATHS[frame];
   if (!segment) return;
   const [x0, y0, x1, y1] = segment;
   const dx = x1 - x0, dy = y1 - y0, length = Math.hypot(dx, dy);
   const scaleX = width / 180, scaleY = height / 170;
+  const radiant = weapon === 'radiant-sword';
   for (let y = Math.max(0, Math.floor((Math.min(y0, y1) - 9) * scaleY)); y < Math.min(height, (Math.max(y0, y1) + 9) * scaleY); y++) {
     for (let x = Math.max(0, Math.floor((Math.min(x0, x1) - 9) * scaleX)); x < Math.min(width, (Math.max(x0, x1) + 9) * scaleX); x++) {
       const px = x / scaleX - x0, py = y / scaleY - y0;
@@ -49,17 +51,17 @@ export function paintTemperedScabbard(pixels: Uint8ClampedArray, width: number, 
       const across = Math.abs(px * dy - py * dx) / length;
       const edge = Math.max(0, Math.min(1, (6.9 - across) / 2.4, (t + .04) * 20, (1.05 - t) * 20));
       const i = (y * width + x) * 4;
-      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+      const r = source[i], g = source[i + 1], b = source[i + 2];
       // 칼집에 닿은 머리·붉은 코트의 명암 경계는 유지한다.
       if (edge === 0 || pixels[i + 3] < 150 || r - g > 31 || (g - r > 12 && g - b > 6)) continue;
       const lum = r * .30 + g * .52 + b * .18;
       const fitting = lum > 107;
-      const blue = fitting ? lum * 1.09 : lum * .97 + 19;
-      const green = fitting ? lum * 1.03 : lum * 1.01 + 13;
-      const red = fitting ? lum * .92 : lum * .52;
-      pixels[i] = r + (red - r) * edge;
-      pixels[i + 1] = g + (green - g) * edge;
-      pixels[i + 2] = b + (blue - b) * edge;
+      const blue = radiant ? (fitting ? lum * .90 + 23 : lum + 28) : (fitting ? lum * 1.09 : lum * .97 + 19);
+      const green = radiant ? (fitting ? lum * 1.05 + 29 : lum * .77 + 15) : (fitting ? lum * 1.03 : lum * 1.01 + 13);
+      const red = radiant ? (fitting ? lum * 1.19 + 25 : lum * .59 + 4) : (fitting ? lum * .92 : lum * .52);
+      pixels[i] += (red - pixels[i]) * edge;
+      pixels[i + 1] += (green - pixels[i + 1]) * edge;
+      pixels[i + 2] += (blue - pixels[i + 2]) * edge;
     }
   }
 }

@@ -12,7 +12,8 @@ test('착용 가능한 검만 외형으로 연결하고 승급 단계별 외형�
   assert.equal(weaponVisualForRank(2),'iron-sword', '2단계는 1단계 외형 그대로');
   assert.equal(weaponVisualForRank(3),'tempered-sword');
   assert.equal(weaponVisualForRank(4),'tempered-sword');
-  assert.equal(weaponVisualForRank(5),'tempered-sword');
+  assert.equal(weaponVisualForRank(5),'radiant-sword');
+  assert.equal(weaponLengthScale('radiant-sword'),weaponLengthScale('tempered-sword'));
   assert.ok(weaponLengthScale('short-sword') < weaponLengthScale('iron-sword'));
   assert.ok(weaponLengthScale('long-sword') > weaponLengthScale('iron-sword'));
   for(const f of data.frames){

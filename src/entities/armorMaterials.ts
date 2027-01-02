@@ -1,4 +1,5 @@
 import type { WeaponId } from './weaponPose.ts';
+import radiantArt from '../assets/hero/academy/radiant-materials.json' with { type: 'json' };
 
 /** 승급한 장비의 소재별 색. 원화의 명암과 알파를 그대로 사용한다. */
 function ramp(from: number, to: number, value: number): number {
@@ -6,15 +7,17 @@ function ramp(from: number, to: number, value: number): number {
   return t <= 0 ? 0 : t >= 1 ? 1 : t;
 }
 
-export type ArmorPalette = 'base-match' | 'bronze' | 'scale-steel';
+export type ArmorPalette = 'base-match' | 'bronze' | 'scale-steel' | 'radiant-plate';
 
 export function heroArmorPalette(stage: number): ArmorPalette | undefined {
+  if (stage >= 5) return 'radiant-plate';
   return stage >= 3 ? 'scale-steel' : stage >= 1 ? 'bronze' : undefined;
 }
 const COAT_COLOR: Record<ArmorPalette, readonly [number, number, number]> = {
   'base-match': [132, 53, 52],
   bronze: [54, 72, 105],
   'scale-steel': [39, 83, 74],
+  'radiant-plate': [176, 186, 199],
 };
 
 /** 코트의 중간 명도와 보호대 주변의 천 면적을 같은 패스로 잰다. */
@@ -44,7 +47,8 @@ function measureCloth(pixels: Uint8ClampedArray, width: number, height: number) 
 }
 
 /** 어깨·손목의 금속 면에 밝은 테를 둘러 보호대의 폭을 넓히고 리벳을 박는다. */
-function reinforcePlates(pixels: Uint8ClampedArray, plate: Uint8Array, fabric: Uint8Array, width: number, height: number, steel: boolean): void {
+function reinforcePlates(pixels: Uint8ClampedArray, plate: Uint8Array, fabric: Uint8Array, width: number, height: number,
+  steel: boolean, radiant: boolean): void {
   const radius = Math.max(1, Math.round(height * (steel ? .016 : .012)));
   const queue: number[] = [];
   const edge = new Uint8Array(plate.length);
@@ -81,6 +85,10 @@ function reinforcePlates(pixels: Uint8ClampedArray, plate: Uint8Array, fabric: U
     // 시트에서 한 칸의 보호대가 충분히 보일 때만, 이미 칠해진 금속 면 안쪽에 박는다.
     if (plate[cy * width + cx] !== 2 || plate[cy * width + cx - radius] !== 2 || plate[cy * width + cx + radius] !== 2
       || plate[(cy - radius) * width + cx] !== 2 || plate[(cy + radius) * width + cx] !== 2) continue;
+    if (radiant) {
+      stampRadiantCrest(pixels, plate, width, cx, cy, radius * 2);
+      continue;
+    }
     for (let dy = -radius; dy <= radius; dy++) {
       for (let dx = -radius; dx <= radius; dx++) {
         const dist = Math.hypot(dx, dy) / radius;
@@ -99,9 +107,30 @@ function reinforcePlates(pixels: Uint8ClampedArray, plate: Uint8Array, fabric: U
     if (!edge[at]) continue;
     const p = at * 4;
     const lit = edge[at] === 2;
-    pixels[p] = pixels[p] * .27 + (lit ? (steel ? 164 : 147) : (steel ? 46 : 74));
-    pixels[p + 1] = pixels[p + 1] * .28 + (lit ? (steel ? 170 : 119) : (steel ? 56 : 42));
-    pixels[p + 2] = pixels[p + 2] * .28 + (lit ? (steel ? 176 : 63) : (steel ? 64 : 25));
+    if (radiant) {
+      const gold = radiantArt.gold;
+      for (let c = 0; c < 3; c++) pixels[p + c] = pixels[p + c] * .16 + gold[c]! * (lit ? .98 : .41);
+    } else {
+      pixels[p] = pixels[p] * .27 + (lit ? (steel ? 164 : 147) : (steel ? 46 : 74));
+      pixels[p + 1] = pixels[p + 1] * .28 + (lit ? (steel ? 170 : 119) : (steel ? 56 : 42));
+      pixels[p + 2] = pixels[p + 2] * .28 + (lit ? (steel ? 176 : 63) : (steel ? 64 : 25));
+    }
+  }
+}
+
+/** 원화에서 따온 작은 문장. 실제 보호대 안에만 찍어 손이나 머리 위에 겹치지 않게 한다. */
+function stampRadiantCrest(pixels: Uint8ClampedArray, plate: Uint8Array, width: number,
+  cx: number, cy: number, radius: number): void {
+  const { size, crest } = radiantArt;
+  for (let dy = -radius; dy < radius; dy++) {
+    for (let dx = -radius; dx < radius; dx++) {
+      const x = cx + dx, at = (cy + dy) * width + x;
+      if (x < 0 || x >= width || plate[at] !== 2) continue;
+      const sample = (Math.floor((dy + radius) * size / (2 * radius)) * size
+        + Math.floor((dx + radius) * size / (2 * radius))) * 4;
+      const alpha = crest[sample + 3]! / 255;
+      for (let c = 0; c < 3; c++) pixels[at * 4 + c] += (crest[sample + c]! - pixels[at * 4 + c]) * alpha;
+    }
   }
 }
 
@@ -114,11 +143,13 @@ export function paintArmorMaterials(pixels: Uint8ClampedArray, width: number, he
   const { sums: cloth, redMidpoint } = measureCloth(pixels, width, height);
   const [coatRed, coatGreen, coatBlue] = COAT_COLOR[palette];
   const armored = palette !== 'base-match';
-  const steel = palette === 'scale-steel';
+  const radiant = palette === 'radiant-plate';
+  const steel = palette === 'scale-steel' || radiant;
   const plate = armored && !detail && grounded ? new Uint8Array(width * height) : undefined;
   const clothMask = plate && new Uint8Array(width * height);
   const stride = width + 1;
   const radius = Math.max(5, Math.round(height * .055));
+  const tileScale = radiantArt.size * 3 / height;
   for (let y = 0; y < height; y++) {
     const vertical = y / height;
     const y0 = Math.max(0, y - radius), y1 = Math.min(height, y + radius + 1);
@@ -128,6 +159,8 @@ export function paintArmorMaterials(pixels: Uint8ClampedArray, width: number, he
       if (!pixels[i + 3]) continue;
       const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
       const red = Math.min(r - g, r - b);
+      // 검을 머리 위로 든 원화에서는 볼이 어깨 높이에 놓인다. 그 살색은 금속 마스크에서 제외한다.
+      if (radiant && vertical < .67 && r >= 151 && r - g >= 11 && r - g <= 48 && g - b >= 8 && g - b <= 45) continue;
 
       const x0 = Math.max(0, x - radius), x1 = Math.min(width, x + radius + 1);
       const redNearby = (cloth[bottom + x1] - cloth[bottom + x0] - cloth[top + x1] + cloth[top + x0])
@@ -163,6 +196,25 @@ export function paintArmorMaterials(pixels: Uint8ClampedArray, width: number, he
       }
       if (fabric + alloy + leather < .01) continue;
 
+      if (radiant) {
+        const { size, silver, cloth: threads, gold } = radiantArt;
+        const sample = (Math.floor(y * tileScale) % size) * size + Math.floor(x * tileScale) % size;
+        // 원래 주름의 어두운 면은 청회색 천, 빛을 받는 면은 상아빛 판금으로 이어진다.
+        const fold = Math.max(-98, Math.min(68, shade * 1.27));
+        const edgeLight = silver[sample]! * .24;
+        const thread = threads[sample]! * .18;
+        const plateLight = Math.min(236, 56 + (r * .30 + g * .52 + b * .18) * 1.25 + edgeLight);
+        const trim = ramp(12, 24, r - g) * ramp(18, 30, g - b) * alloy * .92;
+        const metal = alloy - trim;
+        pixels[i] = r + (coatRed + fold + thread - r) * fabric + (plateLight + 15 - r) * metal
+          + (gold[0]! - r) * trim + 6 * leather;
+        pixels[i + 1] = g + (coatGreen + fold * .93 + thread - g) * fabric + (plateLight + 10 - g) * metal
+          + (gold[1]! - g) * trim + 13 * leather;
+        pixels[i + 2] = b + (coatBlue + fold * .84 + thread - b) * fabric + (plateLight + 8 - b) * metal
+          + (gold[2]! - b) * trim + 29 * leather;
+        continue;
+      }
+
       // 3단계는 기존 보호대의 곡면을 유지하면서 은회색 냉간 강철과 검은 가죽을 쓴다.
       const metalLight = Math.min(255, 42 + (.30 * r + .52 * g + .18 * b) * 1.08);
       pixels[i] = r + (clothR - r) * fabric + (steel ? metalLight - r : 36) * alloy - 30 * leather;
@@ -170,7 +222,7 @@ export function paintArmorMaterials(pixels: Uint8ClampedArray, width: number, he
       pixels[i + 2] = b + (clothB - b) * fabric + (steel ? metalLight + 7 - b : -44) * alloy - 16 * leather;
     }
   }
-  if (plate && clothMask) reinforcePlates(pixels, plate, clothMask, width, height, steel);
+  if (plate && clothMask) reinforcePlates(pixels, plate, clothMask, width, height, steel, radiant);
 }
 
 /**
@@ -186,6 +238,7 @@ export function paintBakedWeapon(
   weapon: WeaponId,
   blade: { base: { x: number; y: number }; tip: { x: number; y: number } },
   smearFrame = false,
+  source = pixels,
 ): void {
   if (weapon === 'iron-sword') return;
   const bx = blade.base.x, by = blade.base.y;
@@ -209,7 +262,7 @@ export function paintBakedWeapon(
       const dx = x - cx, dy = y - cy;
       if (dx * dx + dy * dy > rSq) continue;
 
-      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+      const r = source[i], g = source[i + 1], b = source[i + 2];
       const mn = Math.min(r, g, b), mx = Math.max(r, g, b);
       const sat = mx - mn;
       const lum = 0.299 * r + 0.587 * g + 0.114 * b;
@@ -241,6 +294,12 @@ export function paintBakedWeapon(
         pixels[i] = r + (Math.min(255, lum * (1.03 - fuller * .47) + 9) - r) * weight;
         pixels[i + 1] = g + (Math.min(255, lum * (1.08 - fuller * .29) + 13) - g) * weight;
         pixels[i + 2] = b + (Math.min(255, lum * (1.10 - fuller * .22) + 13) - b) * weight;
+      } else if (weapon === 'radiant-sword') {
+        const fuller = a >= 215 && proj > .04 && proj < .85
+          ? 1 - ramp(Math.max(1, len * .008), Math.max(3, len * .021), Math.hypot(dx, dy)) : 0;
+        pixels[i] += (Math.min(255, lum * 1.14 + 20) - pixels[i]) * weight;
+        pixels[i + 1] += (Math.min(255, lum * (1.13 - fuller * .07) + 17) - pixels[i + 1]) * weight;
+        pixels[i + 2] += (Math.min(255, lum * (1.18 - fuller * .41) + 12) - pixels[i + 2]) * weight;
       } else if (weapon === 'long-sword') {
         const lr = Math.min(255, lum * 0.96 + 10);
         const lg = Math.min(255, lum * 1.03 + 14);

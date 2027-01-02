@@ -1,4 +1,4 @@
-import { paintTemperedScabbard } from '../src/entities/temperedScabbard.ts';
+import { paintScabbard } from '../src/entities/temperedScabbard.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -329,9 +329,11 @@ test('경갑 코트는 가드·대기 원화의 색 차이를 맞추고 주름�
     put(10, 12, coat.map(channel => channel - 18).concat(255));
     put(10, 13, coat.map(channel => channel + 30).concat(255));
     put(10, 2, [248, 209, 180, 254]);
+    put(7, 10, [177, 148, 125, 255]); // Raised arms can place a shaded cheek between two sleeves.
     paintArmorMaterials(pixels, 20, 20, palette);
     const read = (x, y) => [...pixels.subarray((y * 20 + x) * 4, (y * 20 + x + 1) * 4)];
-    return { coat: read(10, 10), shadow: read(10, 12), highlight: read(10, 13), skin: read(10, 2), clear: read(0, 0) };
+    return { coat: read(10, 10), shadow: read(10, 12), highlight: read(10, 13),
+      skin: read(10, 2), cheek: read(7, 10), clear: read(0, 0) };
   };
 
   const idle = base([143, 57, 57], 'bronze');
@@ -351,7 +353,13 @@ test('경갑 코트는 가드·대기 원화의 색 차이를 맞추고 주름�
   assert.ok(scaleSteel.coat[1] > scaleSteel.coat[2] && scaleSteel.coat[1] - scaleSteel.coat[0] >= 30);
   assert.deepEqual(scaleSteel.skin, idle.skin);
   assert.deepEqual(scaleSteel.clear, idle.clear);
-  assert.deepEqual([0, 1, 2, 3, 4, 5].map(heroArmorPalette), [undefined, 'bronze', 'bronze', 'scale-steel', 'scale-steel', 'scale-steel']);
+  const radiant = base([143, 57, 57], 'radiant-plate');
+  assert.ok(radiant.coat[0] >= 170 && radiant.coat[2] >= 195, '성광의 갑주는 은백색');
+  assert.ok(radiant.highlight[0] > radiant.coat[0] && radiant.shadow[0] < radiant.coat[0]);
+  assert.deepEqual(radiant.skin, idle.skin);
+  assert.deepEqual(radiant.cheek, [177, 148, 125, 255]);
+  assert.deepEqual(radiant.clear, idle.clear);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(heroArmorPalette), [undefined, 'bronze', 'bronze', 'scale-steel', 'scale-steel', 'radiant-plate']);
 });
 
 test('무기 일체형 시트의 칼날 재채색은 강철 칼날만 나무검·장검 색으로 바꾸고 피부·코트는 보존한다', () => {
@@ -379,6 +387,10 @@ test('무기 일체형 시트의 칼날 재채색은 강철 칼날만 나무검�
   assert.ok(tempered.blade[2] - tempered.blade[0] >= 24, '벼린 강철검의 푸른 홈');
   assert.deepEqual(tempered.skin, iron.skin);
   assert.deepEqual(tempered.coat, iron.coat);
+  const radiant = make('radiant-sword');
+  assert.ok(radiant.blade[0] > tempered.blade[0] + 30 && radiant.blade[0] > radiant.blade[2], '성광의 검에는 금빛 홈이 비친다');
+  assert.deepEqual(radiant.skin, iron.skin);
+  assert.deepEqual(radiant.coat, iron.coat);
 });
 
 test('벼린 강철검의 칼집은 뒷모습 원화의 드러난 가죽만 청록빛으로 칠한다', () => {
@@ -388,12 +400,19 @@ test('벼린 강철검의 칼집은 뒷모습 원화의 드러난 가죽만 청�
   put(75, 102, [73, 60, 54, 240]);
   put(75, 103, [163, 50, 42, 255]);
   put(60, 75, [73, 60, 54, 240]);
-  paintTemperedScabbard(pixels, width, height, 'guard-baked-back');
+  const original = pixels.slice();
+  paintScabbard(pixels, width, height, 'guard-baked-back', 'tempered-sword');
   const [r, g, , alpha] = read(75, 102);
   assert.ok(g - r > 20);
   assert.equal(alpha, 240);
   assert.deepEqual(read(75, 103), [163, 50, 42, 255]);
   assert.deepEqual(read(60, 75), [73, 60, 54, 240]);
+  pixels.set(original);
+  paintScabbard(pixels, width, height, 'guard-baked-back', 'radiant-sword');
+  const [sheathRed, sheathGreen, sheathBlue, sheathAlpha] = read(75, 102);
+  assert.ok(sheathBlue > sheathGreen && sheathGreen > sheathRed, '성광의 칼집은 남청색');
+  assert.equal(sheathAlpha, 240);
+  assert.deepEqual(read(75, 103), [163, 50, 42, 255]);
 });
 
 test('7단 뇌광 발도 전용 6컷 시트(측면·정면·뒷면 각 웅크림·잔심)는 무기 일체형 기준점과 검선을 갖춘다', () => {

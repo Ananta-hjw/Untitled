@@ -7,6 +7,7 @@ const BLADE_LENGTH_SCALE = {
   'short-sword': 0.82,
   'long-sword': 1.14,
   'tempered-sword': 1.14,
+  'radiant-sword': 1.14,
 } as const;
 export type WeaponId = keyof typeof BLADE_LENGTH_SCALE;
 
@@ -19,12 +20,14 @@ export function weaponId(id: string | undefined): WeaponId | null {
  * 강화(+N)로는 외형이 바뀌지 않고, 승급 단계가 1·3·5에 닿을 때만 바뀐다(`appearanceStage`).
  * - 기본(0): 나무검
  * - 1·2단계 진화: 도란의 검 (철검 외형)
- * - 3·4단계 진화: 벼린 강철검. 5단계는 전용 원화가 연결될 때까지 이 외형을 쓴다.
+ * - 3·4단계 진화: 벼린 강철검
+ * - 5단계 진화: 성광의 검
  */
 export function weaponVisualForRank(rank: number): WeaponId {
   const stage = appearanceStage(rank);
   if (stage === 0) return 'wooden-sword';
   if (stage === 1) return 'iron-sword';
+  if (stage === 5) return 'radiant-sword';
   return 'tempered-sword';
 }
 
@@ -39,11 +42,12 @@ export interface WeaponSmearStyle {
   widthScale: number;
 }
 
-/** 4종 무기마다 스윙 스미어·검기의 색감과 두께 개성을 부여한다(B안). */
+/** 무기별 스윙 스미어·검기의 색감과 두께. */
 const WEAPON_SMEAR: Record<WeaponId, WeaponSmearStyle> = {
   'wooden-sword': { outer: 0xd9a85b, mid: 0xffe0a3, core: 0xfff8e6, widthScale: 0.96 },
   'short-sword': { outer: 0x7ac5f0, mid: 0xd8f2ff, core: 0xffffff, widthScale: 0.92 },
   'tempered-sword': { outer: 0x85b8ae, mid: 0xd8eae7, core: 0xffffff, widthScale: 1.16 },
+  'radiant-sword': { outer: 0xd4a358, mid: 0xffe8b4, core: 0xfffdf4, widthScale: 1.25 },
   'long-sword': { outer: 0xb4c7e4, mid: 0xeef5ff, core: 0xffffff, widthScale: 1.16 },
   'iron-sword': { outer: 0xe8c776, mid: 0xfff2c2, core: 0xffffff, widthScale: 1.1 },
 };
